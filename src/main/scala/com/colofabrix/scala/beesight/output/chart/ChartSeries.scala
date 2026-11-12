@@ -26,7 +26,6 @@ private[chart] object ChartSeries {
     color: String,
     groups: Set[String],
   )
-
   private val colors = Vector(
     "rgb(31, 119, 180)",
     "rgb(255, 127, 14)",

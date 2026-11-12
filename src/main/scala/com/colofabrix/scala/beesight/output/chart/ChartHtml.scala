@@ -15,12 +15,27 @@ private[beesight] object ChartHtml {
     finally stream.close()
   }
 
-  private lazy val echartsLib   = resource("/chart/echarts.min.js")
+  private lazy val echartsLib  = resource("/chart/echarts.min.js")
   private lazy val chartInitJs = resource("/chart/chart-init.js")
+  private lazy val leafletLib  = resource("/chart/leaflet.js")
+  private lazy val leafletCss  = resource("/chart/leaflet.css")
+  private lazy val mapInitJs   = resource("/chart/map-init.js")
+  private lazy val swoopPlotsJs = resource("/chart/swoop-plots.js")
 
   private def swoopContent(swoop: Option[SwoopData]): String =
     if swoop.isDefined then ChartInfoTables.swoopTableJs(swoop)
     else """    <p class="placeholder">No swoop detected for this flight.</p>"""
+
+  private def swoopPlots(hasSwoopPlots: Boolean): String =
+    if hasSwoopPlots then
+      """    <div id="swoop-plots">
+         |      <div id="swoop-side" class="swoop-plot"></div>
+         |      <div id="swoop-speeds" class="swoop-plot"></div>
+         |      <div id="swoop-dive" class="swoop-plot"></div>
+         |      <div id="swoop-turn" class="swoop-plot"></div>
+         |      <div id="swoop-heading" class="swoop-plot"></div>
+         |    </div>""".stripMargin
+    else ""
 
   def build[A](
     state: ChartState[A],
@@ -28,6 +43,23 @@ private[beesight] object ChartHtml {
     swoop: Option[SwoopData],
     fileName: String,
   ): String =
+    val track = ChartState.track(state)
+    val mapJson = ChartMap.payloadJson(state, swoop).map(_.noSpaces)
+    val mapBody =
+      if mapJson.isEmpty then """    <p class="placeholder">No GPS track in this file.</p>"""
+      else
+        """    <div id="map-toolbar">
+           |      <button class="pill set" id="map-fit-all">Whole flight</button>
+           |      <button class="pill set" id="map-fit-flight">Flight area</button>
+           |      <button class="pill set" id="map-fit-swoop">Swoop area</button>
+           |      <label><input type="checkbox" id="map-stages" checked> Flight stages</label>
+           |      <label><input type="checkbox" id="map-swoop"> Swoop</label>
+           |      <span id="map-notice"></span>
+           |    </div>
+           |    <div id="map"></div>""".stripMargin
+    val mapScript = mapJson.fold("    var mapGz = null;")(json => s"""    var mapGz = "${ChartPayload.gzipBase64(json)}";""")
+    val swoopJson = ChartSwoopPlots.payloadJson(metrics.getOrElse(Vector.empty), swoop)
+    val swoopScript = swoopJson.fold("    var swoopGz = null;")(json => s"""    var swoopGz = "${ChartPayload.gzipBase64(json.noSpaces)}";""")
     s"""<!DOCTYPE html>
        |<html>
        |<head>
@@ -44,6 +76,8 @@ private[beesight] object ChartHtml {
        |    .tab-panel { display: none; }
        |    .tab-panel.active { display: block; }
        |    .placeholder { margin: 0; padding: 24px; background: white; border-radius: 8px; color: #888; font-size: 14px; }
+       |    #swoop-plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 10px; margin-bottom: 10px; }
+       |    .swoop-plot { height: 260px; background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
        |    .card { background: white; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); max-width: 760px; overflow: hidden; }
        |    .card h3 { margin: 0; padding: 12px 18px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #555; background: #fafafa; border-bottom: 1px solid #eee; }
        |    .card table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -64,6 +98,14 @@ private[beesight] object ChartHtml {
        |    .set { background: #7f8c8d; }
        |    .set.armed { background: #c0392b; }
        |    #chart { width: 100%; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+       |    #map-toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+       |    #map-toolbar label { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
+       |    #map-notice { font-size: 13px; color: #c0392b; }
+       |    #map { width: 100%; height: calc(100vh - 92px); min-height: 320px; border-radius: 8px; background: #e9e9e9; }
+       |    .leaflet-container { font-family: inherit; }
+       |    .leaflet-tooltip.pin-label { background: rgba(255,255,255,0.88); border: none; box-shadow: 0 1px 2px rgba(0,0,0,0.15); padding: 1px 5px; font-size: 11px; color: #333; }
+       |    .leaflet-tooltip.pin-label::before { display: none; }
+       |__LEAFLET_CSS__
        |  </style>
        |</head>
        |<body>
@@ -91,8 +133,11 @@ private[beesight] object ChartHtml {
        |  </div>
        |  <div id="chart"></div>
        |  </section>
-       |  <section id="tab-maps" class="tab-panel"><p class="placeholder">No map content yet.</p></section>
+       |  <section id="tab-maps" class="tab-panel">
+       |${mapBody}
+       |  </section>
        |  <section id="tab-swoop" class="tab-panel">
+       |${swoopPlots(swoopJson.isDefined)}
        |${swoopContent(swoop)}
        |  </section>
        |  <section id="tab-wind" class="tab-panel"><p class="placeholder">No wind content yet.</p></section>
@@ -109,15 +154,22 @@ private[beesight] object ChartHtml {
        |            panel.classList.toggle('active', panel.id === 'tab-' + tab.dataset.tab);
        |          });
        |          tab.blur();
+       |          if (tab.dataset.tab === 'maps' && window.showTrackMap) { window.showTrackMap(); }
+       |          if (tab.dataset.tab === 'swoop' && window.showSwoopPlots) { window.showSwoopPlots(); }
        |          window.dispatchEvent(new Event('resize'));
        |        });
        |      });
        |    })();
        |  </script>
        |  <script>__ECHARTS__</script>
+       |  <script>__LEAFLET__</script>
        |  <script>__CHART_INIT__</script>
+       |  <script>__MAP_INIT__</script>
+       |  <script>__SWOOP_PLOTS__</script>
        |  <script>
        |    var chartDefaults = ${ChartPayload.roundNumbers(ChartOption.chartDefaultsJson(state, metrics)).noSpaces};
+       |${mapScript}
+       |${swoopScript}
        |    var optionGz = "${ChartPayload.gzipBase64(ChartPayload.roundNumbers(ChartOption.option(state, metrics, swoop)).noSpaces)}";
        |    (async function () {
        |      try {
@@ -125,6 +177,11 @@ private[beesight] object ChartHtml {
        |        var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
        |        var option = JSON.parse(await new Response(stream).text());
        |        initChart(option);
+       |        if (swoopGz) {
+       |          var swoopBytes = Uint8Array.from(atob(swoopGz), function (c) { return c.charCodeAt(0); });
+       |          var swoopStream = new Blob([swoopBytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+       |          initSwoopPlots(JSON.parse(await new Response(swoopStream).text()));
+       |        }
        |      } catch (error) {
        |        document.getElementById('chart').textContent = 'Failed to load chart data: ' + error;
        |      }
@@ -132,6 +189,12 @@ private[beesight] object ChartHtml {
        |  </script>
        |</body>
        |</html>
-       |""".stripMargin.replace("__ECHARTS__", echartsLib).replace("__CHART_INIT__", chartInitJs)
+       |""".stripMargin
+         .replace("__ECHARTS__", echartsLib)
+         .replace("__LEAFLET__", if mapJson.isEmpty then "" else leafletLib)
+         .replace("__LEAFLET_CSS__", if mapJson.isEmpty then "" else leafletCss)
+         .replace("__CHART_INIT__", chartInitJs)
+         .replace("__MAP_INIT__", if mapJson.isEmpty then "" else mapInitJs)
+         .replace("__SWOOP_PLOTS__", if swoopJson.isEmpty then "" else swoopPlotsJs)
 
 }

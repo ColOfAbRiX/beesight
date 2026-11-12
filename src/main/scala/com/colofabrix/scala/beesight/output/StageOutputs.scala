@@ -1,4 +1,5 @@
 package com.colofabrix.scala.beesight.output
+
 import com.colofabrix.scala.beesight.model.WorkingPaths
 
 import cats.syntax.all.*
@@ -19,16 +20,17 @@ import java.nio.file.{ Files, Path }
  */
 object StageOutputs {
 
-  def run[A: PointReader: CsvRowEncoder[*, String]](
+  def run[A: PointReader: FlysightReader: CsvRowEncoder[*, String]](
     retained: Vector[(FlightEvents, A)],
     finalEvents: FlightEvents,
     metrics: Option[Vector[FlightMetric]],
     swoop: Option[SwoopData],
     paths: WorkingPaths,
   ): IOConfig[Unit] =
+    val gps = summon[FlysightReader[A]]
     for
       config <- IOConfig.ask
-      _      <- processedOutputs[A](config, retained, metrics, swoop, paths)
+      _      <- processedOutputs[A](config, retained, metrics, swoop, paths, p => Some((gps.lat(p), gps.lon(p))))
       _      <- metricsCsv(config, finalEvents, metrics, paths)
       _      <- swoopJson(config, swoop, paths)
     yield ()
@@ -39,12 +41,13 @@ object StageOutputs {
     metrics: Option[Vector[FlightMetric]],
     swoop: Option[SwoopData],
     paths: WorkingPaths,
+    position: A => Option[(Double, Double)],
   ): IOConfig[Unit] =
     fs2.Stream
       .emits(retained)
       .broadcastThrough(
         OutputCsvWriter(cfg).writePipe(paths.outputFile),
-        ChartGenerator(cfg).chartPipe[A](paths.chartHtml, metrics, swoop),
+        ChartGenerator(cfg).chartPipe[A](paths.chartHtml, metrics, swoop, position),
         SummaryOutput(cfg).printStagesPipe,
       )
       .compile

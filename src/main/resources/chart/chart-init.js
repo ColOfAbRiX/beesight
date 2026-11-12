@@ -194,6 +194,60 @@ function initChart(option) {
     return [start, end];
   }
 
+  var trackXs = null;
+
+  function elapsedOf() {
+    if (trackXs === null) {
+      var altitude = (option.series || []).find(function (series) {
+        return series.yAxisIndex === 0;
+      });
+      trackXs =
+        altitude === undefined
+          ? []
+          : altitude.data
+              .filter(function (item) {
+                return Array.isArray(item);
+              })
+              .map(function (item) {
+                return item[0];
+              });
+    }
+    return trackXs;
+  }
+
+  function firstAtLeast(xs, value) {
+    var lo = 0;
+    var hi = xs.length;
+    while (lo < hi) {
+      var mid = (lo + hi) >> 1;
+      if (xs[mid] < value) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  function lastAtMost(xs, value) {
+    var lo = 0;
+    var hi = xs.length;
+    while (lo < hi) {
+      var mid = (lo + hi) >> 1;
+      if (xs[mid] <= value) lo = mid + 1;
+      else hi = mid;
+    }
+    return Math.max(0, lo - 1);
+  }
+
+  function syncMapWindow() {
+    if (typeof window.applyMapWindow !== 'function') return;
+    var xs = elapsedOf();
+    if (xs.length < 2) return;
+    var span = windowOf();
+    var from = firstAtLeast(xs, span[0]);
+    var to = lastAtMost(xs, span[1]);
+    var full = from <= 0 && to >= xs.length - 1;
+    window.applyMapWindow(full ? -1 : from, to);
+  }
+
   function indexBefore(pairs, value) {
     var lo = 0;
     var hi = pairs.length - 1;
@@ -483,6 +537,7 @@ function initChart(option) {
     zoomFrame = requestAnimationFrame(function () {
       zoomFrame = null;
       applyAxes();
+      syncMapWindow();
     });
   });
 
@@ -735,4 +790,7 @@ function initChart(option) {
   applyAxes();
   updateGuideLines();
   setMode('z');
+
+  window.syncMapWindow = syncMapWindow;
 }
+

@@ -16,7 +16,7 @@ import java.nio.file.Path
  */
 object StagesRunner {
 
-  def run[A: PointReader: GpsReader: CsvRowDecoder[*, String]: CsvRowEncoder[*, String]](
+  def run[A: PointReader: GpsReader: FlysightReader: CsvRowDecoder[*, String]: CsvRowEncoder[*, String]](
     paths: WorkingPaths
   ): IOConfig[Unit] =
     for

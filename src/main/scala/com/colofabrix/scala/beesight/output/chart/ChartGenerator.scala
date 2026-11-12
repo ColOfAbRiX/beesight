@@ -21,11 +21,12 @@ final private[beesight] class ChartGenerator private (config: Config) {
     chartHtml: Path,
     metrics: Option[Vector[FlightMetric]],
     swoop: Option[SwoopData],
+    position: A => Option[(Double, Double)],
   ): fs2.Pipe[IOConfig, (FlightEvents, A), Nothing] =
     stream =>
       if config.command.stages.contains(Stage.Charts) && !config.global.dryRun then
         stream
-          .fold(ChartState.empty[A])(updateChartState[A])
+          .fold(ChartState.empty[A])(updateChartState[A](position))
           .evalMap { state =>
             for
               _       <- IOConfig.blocking(Files.createDirectories(chartHtml.getParent))
@@ -38,12 +39,17 @@ final private[beesight] class ChartGenerator private (config: Config) {
       else
         stream.drain
 
-  private def updateChartState[A: PointReader](state: ChartState[A], data: (FlightEvents, A)): ChartState[A] =
+  private def updateChartState[A: PointReader](
+    position: A => Option[(Double, Double)]
+  )(state: ChartState[A], data: (FlightEvents, A)): ChartState[A] =
     val (events, point) = data
+    val (lat, lon)      = position(point).getOrElse((0.0, 0.0))
     ChartState(
       times = state.times :+ point.time,
       altitudes = state.altitudes :+ point.altitude,
       velDs = state.velDs :+ point.speed.vertical,
+      lats = state.lats :+ lat,
+      lons = state.lons :+ lon,
       stages = events,
     )
 

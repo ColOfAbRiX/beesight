@@ -22,6 +22,8 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     times = Vector(at, at.plusSeconds(1), at.plusSeconds(2)),
     altitudes = Vector(1200.0, 1100.0, 1000.0),
     velDs = Vector(40.0, 42.0, 44.0),
+    lats = Vector(46.100001, 46.100002, 46.100003),
+    lons = Vector(7.200001, 7.200002, 7.200003),
     stages = events,
   )
   private val metrics = Vector(metricAt(0), metricAt(1), metricAt(2))
@@ -45,6 +47,8 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     times = Vector(at.plusSeconds(100), at.plusSeconds(101), at.plusSeconds(102)),
     altitudes = Vector(1000.0, 990.0, 980.0),
     velDs = Vector(40.0, 42.0, 44.0),
+    lats = Vector(46.200001, 46.200002, 46.200003),
+    lons = Vector(7.300001, 7.300002, 7.300003),
     stages = FlightEvents(
       takeoff = Some(point.copy(index = 1000, time = at.plusSeconds(100))),
       freefall = Some(point.copy(index = 4072, time = at.plusSeconds(101))),
@@ -379,12 +383,9 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       List("id=\"toolbar\"", "id=\"chart\"").foreach(container => panel should include(container))
       panel should not include "class=\"info\""
       page should include("Detected Flight Stages")
-      List("maps", "wind").foreach { name =>
-        val other = panelOf(page, name)
-        other should include("class=\"placeholder\"")
-        other should not include "id=\"chart\""
-      }
-      List("maps", "swoop", "wind", "tables").foreach(name => panelOf(page, name) should not include "id=\"chart\"")
+      List("maps", "wind").foreach(name => panelOf(page, name) should not include "id=\"chart\"")
+      panelOf(page, "wind") should include("class=\"placeholder\"")
+      panelOf(page, "maps") should include("id=\"map\"")
       page.indexOf("<div id=\"header\">") should be < page.indexOf("<h1>")
     }
 
@@ -457,6 +458,185 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
 
   }
 
+  "Swoop plots" - {
+
+    "slices the metrics to the swoop window" in {
+      val window = ChartSwoopPlots.windowOf(metrics, swoop)
+
+      window.map(w => (w.from, w.to)) shouldBe Some((1, 2))
+    }
+
+    "carries the swoop quantities point by point" in {
+      val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop))
+
+      def series(field: String): List[Double] = payload.flatMap(_.hcursor.downField(field).as[List[Double]].toOption).getOrElse(Nil)
+
+      List("dist", "alt", "vert", "horiz", "total", "dive", "turn", "course").foreach(field => series(field).size shouldBe 2)
+      series("alt") shouldBe List(1199.5, 1198.5)
+    }
+
+    "grows the distance along the window" in {
+      val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop))
+      val dist    = payload.flatMap(_.hcursor.downField("dist").as[List[Double]].toOption).getOrElse(Nil)
+
+      dist.head shouldBe 0.0
+      dist.last should be > dist.head
+    }
+
+    "is absent without a swoop" in {
+      ChartSwoopPlots.payloadJson(metrics, None) shouldBe None
+    }
+
+    "is embedded in the Swoop tab" in {
+      val page = pageOf(state, Some(metrics), Some(swoop))
+
+      List("id=\"swoop-plots\"", "id=\"swoop-side\"", "id=\"swoop-speeds\"", "id=\"swoop-dive\"", "id=\"swoop-turn\"", "id=\"swoop-heading\"", "var swoopGz = \"", "function initSwoopPlots").foreach(
+        fragment => page should include(fragment)
+      )
+    }
+
+    "is left out when there is no swoop" in {
+      val page = pageOf(state, Some(metrics), None)
+
+      page should not include "id=\"swoop-plots\""
+      page should not include "var swoopGz = \""
+    }
+
+  }
+
+  "Chart map" - {
+
+    "carries the track coordinates" in {
+      val expected = List((46.100001, 7.200001), (46.100002, 7.200002), (46.100003, 7.200003))
+
+      val actual = ChartMap.payloadJson(state, Some(swoop)).map(trackOf)
+
+      actual shouldBe Some(expected)
+    }
+
+    "splits the track into the flight stages" in {
+      val expected = List((0, 1, "#2ca02c"), (1, 2, "#d62728"))
+
+      val actual = ChartMap.payloadJson(state, Some(swoop)).map(segmentsOf)
+
+      actual shouldBe Some(expected)
+    }
+
+    "splits the swoop path into its own colours" in {
+      val expected = List((1, 2, "#ff7f0e"))
+
+      val actual = ChartMap.payloadJson(state, Some(swoop)).map(swoopOf)
+
+      actual shouldBe Some(expected)
+    }
+
+    "drops a boundary detected out of sequence instead of drawing backwards" in {
+      val outOfOrder = swoop.copy(
+        turnInitiation = point.copy(time = at.plusSeconds(2)),
+        divePoint = point.copy(time = at.plusSeconds(1)),
+      )
+
+      val actual = ChartMap.payloadJson(state, Some(outOfOrder)).map(swoopOf(_).forall((from, to, _) => to > from))
+
+      actual shouldBe Some(true)
+    }
+
+    "keeps the swoop path empty when no swoop was detected" in {
+      val actual = ChartMap.payloadJson(state, None).map(swoopOf)
+
+      actual shouldBe Some(Nil)
+    }
+
+    "pins the detected events at their track position" in {
+      val expected = List(
+        ("Takeoff", 0, "rgb(44, 160, 44)"),
+        ("Exit", 1, "rgb(214, 39, 40)"),
+        ("Canopy", 2, "rgb(148, 103, 189)"),
+        ("Landing", 2, "rgb(140, 86, 75)"),
+        ("Dive point", 2, "rgb(255, 127, 14)"),
+        ("Turn initiation", 1, "rgb(214, 39, 40)"),
+        ("Rollout start", 2, "rgb(44, 160, 44)"),
+        ("Bottom of turn", 2, "rgb(148, 103, 189)"),
+      )
+
+      val actual = ChartMap.payloadJson(state, Some(swoop)).map(eventsOf)
+
+      actual shouldBe Some(expected)
+    }
+
+    "drops the points without a GPS fix" in {
+      val gappy = state.copy(
+        lats = Vector(0.0, 46.100002, 46.100003),
+        lons = Vector(0.0, 7.200002, 7.200003),
+      )
+
+      val actual = ChartMap.payloadJson(gappy, None).map(payload => (trackOf(payload).size, segmentsOf(payload)))
+
+      actual shouldBe Some((2, List((0, 1, "#d62728"))))
+    }
+
+    "reports the freefall to landing span used by the Flight area button" in {
+      val expected = List(1, 2)
+
+      val actual = ChartMap.payloadJson(state, Some(swoop)).flatMap(_.hcursor.downField("flight").as[List[Int]].toOption)
+
+      actual shouldBe Some(expected)
+    }
+
+    "reports the swoop span from the turn initiation to the stop" in {
+      val expected = List(1, 2)
+
+      val actual = ChartMap.payloadJson(state, Some(swoop)).flatMap(_.hcursor.downField("swoopArea").as[List[Int]].toOption)
+
+      actual shouldBe Some(expected)
+    }
+
+    "is absent when the flight has no valid coordinates" in {      val noGps = state.copy(lats = state.lats.map(_ => 0.0), lons = state.lons.map(_ => 0.0))
+
+      ChartMap.payloadJson(noGps, Some(swoop)) shouldBe None
+    }
+
+    "embeds the map in the Maps tab" in {
+      val page = pageOf(state, Some(metrics), Some(swoop))
+
+      List(
+        "id=\"map\"",
+        "id=\"map-stages\"",
+        "id=\"map-swoop\"",
+        "id=\"map-fit-all\"",
+        "id=\"map-fit-flight\"",
+        "id=\"map-fit-swoop\"",
+        "Leaflet 1.9.4",
+        "var mapGz = \"",
+      ).foreach(
+        fragment => page should include(fragment)
+      )
+      page should not include "id=\"map-streets\""
+      page should include("World_Boundaries_and_Places")
+      page should include("World_Imagery")
+    }
+
+    "decodes the embedded map payload" in {
+      val page     = pageOf(state, Some(metrics), Some(swoop))
+      val captured = "var mapGz = \"([A-Za-z0-9+/=]+)\"".r.findFirstMatchIn(page)
+
+      captured.isDefined shouldBe true
+      ChartPayload.gunzipBase64(captured.get.group(1)) shouldBe ChartMap.payloadJson(state, Some(swoop)).get.noSpaces
+      captured.get.group(1).length should be < 60000
+    }
+
+    "skips the map when the flight has no coordinates" in {
+      val noGps = state.copy(lats = state.lats.map(_ => 0.0), lons = state.lons.map(_ => 0.0))
+      val page  = pageOf(noGps, Some(metrics), None)
+
+      page should include("No GPS track in this file.")
+      page should not include "id=\"map\""
+      page should not include "Leaflet 1.9.4"
+      page should not include "var mapGz = \""
+    }
+
+  }
+
   private def pageOf[A](
     state: ChartState[A],
     metrics: Option[Vector[FlightMetric]],
@@ -467,6 +647,38 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
   private def panelOf(page: String, name: String): String =
     val start = page.indexOf(s"<section id=\"tab-$name\"")
     page.slice(start, page.indexOf("</section>", start))
+
+  private def trackOf(payload: Json): List[(Double, Double)] =
+    payload.hcursor
+      .downField("track")
+      .as[List[(Double, Double)]]
+      .getOrElse(Nil)
+
+  private def segmentsOf(payload: Json): List[(Int, Int, String)] =
+    pairsOf(payload, "segments")
+
+  private def swoopOf(payload: Json): List[(Int, Int, String)] =
+    pairsOf(payload, "swoop")
+
+  private def pairsOf(payload: Json, field: String): List[(Int, Int, String)] =
+    payload.hcursor
+      .downField(field)
+      .as[List[Json]]
+      .getOrElse(Nil)
+      .map(segment =>
+        (
+          segment.hcursor.get[Int]("a").getOrElse(-1),
+          segment.hcursor.get[Int]("b").getOrElse(-1),
+          segment.hcursor.get[String]("c").getOrElse(""),
+        )
+      )
+
+  private def eventsOf(payload: Json): List[(String, Int, String)] =
+    payload.hcursor
+      .downField("events")
+      .as[List[Json]]
+      .getOrElse(Nil)
+      .map(event => (event.hcursor.get[String]("n").getOrElse(""), event.hcursor.get[Int]("i").getOrElse(-1), event.hcursor.get[String]("c").getOrElse("")))
 
   private def boundsOf(values: Vector[Double]): (Double, Double) =
     val pad = math.max((values.max - values.min) * 0.02, 0.1)
