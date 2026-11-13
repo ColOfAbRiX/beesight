@@ -15,6 +15,9 @@ function initSwoopPlots(payload) {
   var charts = {};
   var dots = {};
   var expandedId = null;
+  var mode = 'z';
+  var selections = {};
+  var syncing = false;
 
   function units() {
     var values = typeof window.chartValues === 'function' ? window.chartValues() : null;
@@ -153,6 +156,18 @@ function initSwoopPlots(payload) {
           if (!item || !item.value) return '';
           return 'East: ' + sig4(item.value[0]) + ' ' + hUnit + '<br/>North: ' + sig4(item.value[1]) + ' ' + hUnit;
         }),
+        toolbox: { show: false },
+        dataZoom: [
+          {
+            type: 'inside',
+            xAxisIndex: 0,
+            filterMode: 'none',
+            zoomOnMouseWheel: true,
+            moveOnMouseWheel: false,
+            moveOnMouseMove: false,
+          },
+        ],
+        brush: { xAxisIndex: 0, brushType: 'lineX', brushMode: 'single', transformable: false, throttleType: 'debounce', toolbox: [] },
         xAxis: Object.assign(axis('Distance east (' + hUnit + ')'), { splitLine: { show: false } }),
         yAxis: axis('Distance north (' + hUnit + ')'),
         series: series,
@@ -200,6 +215,18 @@ function initSwoopPlots(payload) {
       title: titleOf(panel),
       grid: { left: 70, right: 20, top: 34, bottom: 52 },
       tooltip: tooltipConfig(tooltipFormatter),
+      toolbox: { show: false },
+      dataZoom: [
+        {
+          type: 'inside',
+          xAxisIndex: 0,
+          filterMode: 'none',
+          zoomOnMouseWheel: true,
+          moveOnMouseWheel: false,
+          moveOnMouseMove: false,
+        },
+      ],
+      brush: { xAxisIndex: 0, brushType: 'lineX', brushMode: 'single', transformable: false, throttleType: 'debounce', toolbox: [] },
       legend: { show: series.length > 1, top: 18, textStyle: { fontSize: 10 } },
       xAxis: Object.assign(
         axis(xName),
@@ -306,6 +333,186 @@ function initSwoopPlots(payload) {
     });
   }
 
+  function statsBox(panelId) {
+    var panel = document.getElementById(panelId + '-panel');
+    if (!panel) return null;
+    var box = panel.querySelector('.swoop-stats');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'swoop-stats';
+      panel.appendChild(box);
+    }
+    return box;
+  }
+
+  function clearStats(panelId) {
+    var box = statsBox(panelId);
+    if (box) box.innerHTML = '';
+  }
+
+  function clearSelections() {
+    panels.forEach(function (panel) {
+      var chart = charts[panel.id];
+      if (chart) chart.dispatchAction({ type: 'brush', areas: [] });
+      clearStats(panel.id);
+    });
+  }
+
+  function armBrushMode() {
+    panels.forEach(function (panel) {
+      var chart = charts[panel.id];
+      if (!chart) return;
+      chart.dispatchAction({
+        type: 'takeGlobalCursor',
+        key: 'brush',
+        brushOption: { brushType: 'lineX', brushMode: 'single' },
+      });
+      chart.setOption({ dataZoom: [{ disabled: mode === 'm' }] });
+    });
+  }
+
+  /** Statistics of the selected x interval, one row per curve of the plot. */
+  function selectionStats(panel, from, to) {
+    var chart = charts[panel.id];
+    var series = chart.getOption().series || [];
+    var low = Math.min(from, to);
+    var high = Math.max(from, to);
+    return series.map(function (item) {
+      var picked = (item.data || []).filter(function (point) {
+        return point[0] >= low && point[0] <= high;
+      });
+      var values = picked.map(function (point) {
+        return point[1];
+      });
+      if (values.length === 0) return null;
+      var sum = values.reduce(function (total, value) {
+        return total + value;
+      }, 0);
+      return {
+        name: item.name,
+        color: item.color || (item.lineStyle && item.lineStyle.color),
+        from: values[0],
+        to: values[values.length - 1],
+        min: Math.min.apply(null, values),
+        max: Math.max.apply(null, values),
+        mean: sum / values.length,
+        count: values.length,
+      };
+    }).filter(Boolean);
+  }
+
+  function showStats(panel, rows, low, high) {
+    var box = statsBox(panel.id);
+    if (!box) return;
+    var head = '<tr><th>' + sig4(low) + ' → ' + sig4(high) + '</th><th>start</th><th>end</th><th>min</th><th>max</th><th>mean</th></tr>';
+    var body = rows
+      .map(function (row) {
+        var marker = '<span class="swoop-stat-dot" style="background:' + row.color + '"></span>';
+        return (
+          '<tr><td>' + marker + row.name + '</td><td>' + sig4(row.from) + '</td><td>' + sig4(row.to) + '</td><td>' +
+          sig4(row.min) + '</td><td>' + sig4(row.max) + '</td><td>' + sig4(row.mean) + '</td></tr>'
+        );
+      })
+      .join('');
+    box.innerHTML = '<table>' + head + body + '</table>';
+  }
+
+  function onBrushEnd(panel, params) {
+    var area = params.areas && params.areas[0];
+    if (!area || !area.coordRange) return;
+    var chart = charts[panel.id];
+    if (!chart) return;
+    var low = area.coordRange[0];
+    var high = area.coordRange[1];
+    if (mode === 'm') {
+      showStats(panel, selectionStats(panel, low, high), low, high);
+      return;
+    }
+    chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, startValue: low, endValue: high });
+    chart.dispatchAction({ type: 'brush', areas: [] });
+  }
+
+  /** Applies one zoom window to every plot, mapping the sample range through each chart's own x axis. */
+  function syncZoom(sourceId, start, end) {
+    if (syncing) return;
+    syncing = true;
+    try {
+      applyZoom(sourceId, start, end);
+    } finally {
+      syncing = false;
+    }
+  }
+
+  function applyZoom(sourceId, start, end) {
+    var sourcePanel = panels.filter(function (panel) {
+      return panel.id === sourceId;
+    })[0];
+    var sourceChart = charts[sourceId];
+    if (!sourcePanel || !sourceChart) return;
+    var sourceData = sourceChart.getOption().series[0].data || [];
+    if (sourceData.length === 0) return;
+
+    var first = start * (sourceData.length - 1) + (sourcePanel.offset || 0);
+    var last = end * (sourceData.length - 1) + (sourcePanel.offset || 0);
+    if (last < first) return;
+
+    panels.forEach(function (panel) {
+      if (panel.id === sourceId) return;
+      var chart = charts[panel.id];
+      if (!chart) return;
+      var data = chart.getOption().series[0].data || [];
+      if (data.length < 2) return;
+      var span = data.length - 1;
+      var low = (first - (panel.offset || 0)) / span;
+      var high = (last - (panel.offset || 0)) / span;
+      if (high <= 0 || low >= 1) {
+        chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, start: 100, end: 100 });
+        return;
+      }
+      chart.dispatchAction({
+        type: 'dataZoom',
+        dataZoomIndex: 0,
+        start: Math.max(0, Math.min(100, low * 100)),
+        end: Math.max(0, Math.min(100, high * 100)),
+      });
+    });
+  }
+
+  function wireModes() {
+    panels.forEach(function (panel) {
+      var chart = charts[panel.id];
+      if (!chart) return;
+      chart.off('brushEnd');
+      chart.on('brushEnd', function (params) {
+        onBrushEnd(panel, params);
+      });
+      chart.off('dataZoom');
+      chart.on('dataZoom', function () {
+        var zoom = chart.getModel().getComponent('dataZoom', 0).option;
+        syncZoom(panel.id, (zoom.start || 0) / 100, (zoom.end === undefined ? 100 : zoom.end) / 100);
+      });
+      chart.getZr().off('dblclick');
+      chart.getZr().on('dblclick', function () {
+        if (mode !== 'z') return;
+        chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, start: 0, end: 100 });
+        syncZoom(panel.id, 0, 1);
+        chart.dispatchAction({ type: 'brush', areas: [] });
+        clearStats(panel.id);
+      });
+    });
+  }
+
+  window.setSwoopMode = function (next) {
+    mode = next;
+    refreshModePills();
+    clearSelections();
+    armBrushMode();
+    panels.forEach(function (panel) {
+      var chart = charts[panel.id];
+      if (chart) chart.dispatchAction({ type: 'brush', areas: [] });
+    });
+  };
+
   /** Index of the point closest, on the x axis, to the given value. */
   function nearestIndex(data, value) {
     var best = 0;
@@ -396,6 +603,24 @@ function initSwoopPlots(payload) {
       if (event.key !== 'Escape' || expandedId === null) return;
       togglePanel(expandedId);
     });
+
+    var modes = document.getElementById('swoop-modes');
+    if (modes) {
+      modes.addEventListener('click', function (event) {
+        var button = event.target.closest ? event.target.closest('[data-mode]') : null;
+        if (!button) return;
+        if (window.setChartMode) window.setChartMode(button.dataset.mode);
+        else window.setSwoopMode(button.dataset.mode);
+      });
+    }
+  }
+
+  function refreshModePills() {
+    var modes = document.getElementById('swoop-modes');
+    if (!modes) return;
+    modes.querySelectorAll('[data-mode]').forEach(function (button) {
+      button.classList.toggle('active', button.dataset.mode === mode);
+    });
   }
 
   function render() {
@@ -439,6 +664,8 @@ function initSwoopPlots(payload) {
       render();
       linkCursors();
       watchSizes();
+      wireModes();
+      armBrushMode();
       rendered = true;
       shownUnits = key;
     } else {

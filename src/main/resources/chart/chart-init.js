@@ -154,7 +154,12 @@ function initChart(option) {
       heightUnit: heightUnit,
       speedUnit: speedUnit,
       measurementSystem: localeMeasurementSystem(),
+      mode: mode,
     };
+  };
+
+  window.setChartMode = function (next) {
+    setMode(next);
   };
 
   var seriesIndexByName = {};
@@ -466,7 +471,7 @@ function initChart(option) {
 
   function setMode(next) {
     mode = next;
-    armBrush();
+    if (window.setSwoopMode) window.setSwoopMode(next);    armBrush();
     chart.setOption({ dataZoom: [{ disabled: next === 'm' }] });
     if (next === 'm') {
       tooltipToggle.checked = true;

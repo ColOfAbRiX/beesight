@@ -44,7 +44,11 @@ private[beesight] object ChartHtml {
         }
         .mkString("\n")
 
-      s"""    <div id="swoop-plots">
+      s"""    <div id="swoop-modes">
+         |      <button class="pill mode-z active" data-mode="z">Zoom (Z)</button>
+         |      <button class="pill mode-m" data-mode="m">Measure (M)</button>
+         |    </div>
+         |    <div id="swoop-plots">
          |$body
          |    </div>""".stripMargin
     else ""
@@ -96,6 +100,14 @@ private[beesight] object ChartHtml {
        |    body.has-expanded-panel { overflow: hidden; }
        |    .swoop-expand { position: absolute; left: 6px; top: 4px; z-index: 2; border: none; background: transparent; color: #888; font-size: 14px; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
        |    .swoop-expand:hover { background: #f0f0f0; color: #333; }
+       |    .swoop-stats { position: absolute; left: 74px; bottom: 58px; z-index: 3; font-size: 11px; color: #333; pointer-events: none; }
+       |    .swoop-stats table { border-collapse: collapse; background: rgba(255,255,255,0.94); border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.18); }
+       |    .swoop-stats th { font-weight: 600; color: #666; text-align: right; padding: 3px 7px; border-bottom: 1px solid #e6e6e6; }
+       |    .swoop-stats th:first-child { text-align: left; }
+       |    .swoop-stats td { padding: 2px 7px; text-align: right; font-variant-numeric: tabular-nums; }
+       |    .swoop-stats td:first-child { text-align: left; }
+       |    .swoop-stat-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
+       |    #swoop-modes { display: flex; gap: 6px; margin: 6px 0 16px 8px; }
        |    .card { background: white; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); max-width: 760px; overflow: hidden; }
        |    .card h3 { margin: 0; padding: 12px 18px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #555; background: #fafafa; border-bottom: 1px solid #eee; }
        |    .card table { width: 100%; border-collapse: collapse; font-size: 13px; }
