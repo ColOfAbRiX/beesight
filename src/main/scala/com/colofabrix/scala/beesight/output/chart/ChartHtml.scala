@@ -25,15 +25,27 @@ private[beesight] object ChartHtml {
   private def swoopContent(swoop: Option[SwoopData]): String =
     if swoop.isDefined then ChartInfoTables.swoopTableJs(swoop)
     else """    <p class="placeholder">No swoop detected for this flight.</p>"""
-
   private def swoopPlots(hasSwoopPlots: Boolean): String =
     if hasSwoopPlots then
-      """    <div id="swoop-plots">
-         |      <div id="swoop-side" class="swoop-plot"></div>
-         |      <div id="swoop-speeds" class="swoop-plot"></div>
-         |      <div id="swoop-dive" class="swoop-plot"></div>
-         |      <div id="swoop-turn" class="swoop-plot"></div>
-         |      <div id="swoop-heading" class="swoop-plot"></div>
+      val panels = List(
+        "swoop-overhead" -> "Overhead",
+        "swoop-dive"     -> "Dive Speed",
+        "swoop-swoop"    -> "Swoop Speed",
+        "swoop-angle"    -> "Dive Angle",
+        "swoop-turn"     -> "Turn Rate",
+        "swoop-heading"  -> "Heading",
+      )
+      val body = panels
+        .map { case (id, _) =>
+          s"""    <div class="swoop-panel" id="$id-panel">
+             |      <button class="swoop-expand" data-panel="$id" title="Expand">⤢</button>
+             |      <div class="swoop-plot" id="$id"></div>
+             |    </div>""".stripMargin
+        }
+        .mkString("\n")
+
+      s"""    <div id="swoop-plots">
+         |$body
          |    </div>""".stripMargin
     else ""
 
@@ -58,7 +70,7 @@ private[beesight] object ChartHtml {
            |    </div>
            |    <div id="map"></div>""".stripMargin
     val mapScript = mapJson.fold("    var mapGz = null;")(json => s"""    var mapGz = "${ChartPayload.gzipBase64(json)}";""")
-    val swoopJson = ChartSwoopPlots.payloadJson(metrics.getOrElse(Vector.empty), swoop)
+    val swoopJson = ChartSwoopPlots.payloadJson(metrics.getOrElse(Vector.empty), swoop, state)
     val swoopScript = swoopJson.fold("    var swoopGz = null;")(json => s"""    var swoopGz = "${ChartPayload.gzipBase64(json.noSpaces)}";""")
     s"""<!DOCTYPE html>
        |<html>
@@ -77,7 +89,12 @@ private[beesight] object ChartHtml {
        |    .tab-panel.active { display: block; }
        |    .placeholder { margin: 0; padding: 24px; background: white; border-radius: 8px; color: #888; font-size: 14px; }
        |    #swoop-plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 10px; margin-bottom: 10px; }
-       |    .swoop-plot { height: 260px; background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+       |    .swoop-panel { position: relative; background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+       |    .swoop-plot { height: 260px; }
+       |    .swoop-panel.expanded { grid-column: 1 / -1; }
+       |    .swoop-panel.expanded .swoop-plot { height: calc(100vh - 240px); }
+       |    .swoop-expand { position: absolute; right: 6px; top: 4px; z-index: 2; border: none; background: transparent; color: #888; font-size: 14px; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+       |    .swoop-expand:hover { background: #f0f0f0; color: #333; }
        |    .card { background: white; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); max-width: 760px; overflow: hidden; }
        |    .card h3 { margin: 0; padding: 12px 18px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #555; background: #fafafa; border-bottom: 1px solid #eee; }
        |    .card table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -87,6 +104,7 @@ private[beesight] object ChartHtml {
        |    .card th:first-child, .card td:first-child { text-align: left; }
        |    .card tbody tr:hover td { background: #f5f9fd; }
        |    .card td.muted { color: #aaa; font-style: italic; }
+       |    .tab-panel .card { max-width: none; }
        |    #toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
        |    #toolbar label { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
        |    #toolbar select { font-size: 13px; font-family: inherit; }
@@ -156,6 +174,7 @@ private[beesight] object ChartHtml {
        |          tab.blur();
        |          if (tab.dataset.tab === 'maps' && window.showTrackMap) { window.showTrackMap(); }
        |          if (tab.dataset.tab === 'swoop' && window.showSwoopPlots) { window.showSwoopPlots(); }
+       |          if (typeof window.syncTableUnits === 'function') { window.syncTableUnits(); }
        |          window.dispatchEvent(new Event('resize'));
        |        });
        |      });
@@ -166,6 +185,18 @@ private[beesight] object ChartHtml {
        |  <script>__CHART_INIT__</script>
        |  <script>__MAP_INIT__</script>
        |  <script>__SWOOP_PLOTS__</script>
+       |  <script>
+       |    (function () {
+       |      var height = document.getElementById('unit-height');
+       |      if (height)
+        height.addEventListener('change', function () {
+          setTimeout(function () {
+            if (typeof window.syncTableUnits === 'function') window.syncTableUnits();
+          }, 0);
+        });
+       |      window.syncTableUnits();
+       |    })();
+       |  </script>
        |  <script>
        |    var chartDefaults = ${ChartPayload.roundNumbers(ChartOption.chartDefaultsJson(state, metrics)).noSpaces};
        |${mapScript}
@@ -182,6 +213,7 @@ private[beesight] object ChartHtml {
        |          var swoopStream = new Blob([swoopBytes]).stream().pipeThrough(new DecompressionStream('gzip'));
        |          initSwoopPlots(JSON.parse(await new Response(swoopStream).text()));
        |        }
+       |        if (typeof window.syncTableUnits === 'function') window.syncTableUnits();
        |      } catch (error) {
        |        document.getElementById('chart').textContent = 'Failed to load chart data: ' + error;
        |      }

@@ -105,7 +105,8 @@ function initTrackMap(payload) {
   renderPins();
 
   var bounds = L.latLngBounds(payload.track);
-  host.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 });
+  var flightSpan = payload.flight && payload.flight[1] > payload.flight[0] ? payload.flight : [0, payload.track.length - 1];
+  host.fitBounds(L.latLngBounds(slice(flightSpan[0], flightSpan[1])), { padding: [24, 24], maxZoom: 17 });
 
   function fitRange(from, to) {
     var points = slice(from, to);
@@ -119,6 +120,7 @@ function initTrackMap(payload) {
 
   window.refitMapWindow = function () {
     if (state.from >= 0) fitRange(state.from, state.to);
+    else fitFlight();
   };
 
   function swoopRange() {
@@ -155,13 +157,17 @@ function initTrackMap(payload) {
     renderPins();
   });
 
+  function fitFlight() {
+    host.fitBounds(L.latLngBounds(slice(flightSpan[0], flightSpan[1])), { padding: [24, 24], maxZoom: 17 });
+  }
+
   window.applyMapWindow = function (from, to) {
     if (from < 0 || to <= from) {
       state.from = -1;
       state.to = -1;
       renderColours();
       renderPins();
-      if (mapVisible()) host.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 });
+      if (mapVisible()) fitFlight();
       return;
     }
     state.from = from;

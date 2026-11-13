@@ -35,7 +35,7 @@ private[chart] object ChartInfoTables {
   private def tableJs(caption: String, rows: List[(String, Option[EventPoint])], extraRows: String): String =
     val body = rows.map {
       case (event, Some(point)) =>
-        s"""        <tr><td>$event</td><td>${point.index}</td><td>${formatAltitude(point.altitude)}</td></tr>"""
+        s"""        <tr><td>$event</td><td>${point.index}</td><td data-m="${point.altitude}">${formatAltitude(point.altitude)}</td></tr>"""
       case (event, None) =>
         s"""        <tr><td>$event</td><td colspan="2" class="muted">Not detected</td></tr>"""
     }.mkString("\n")
@@ -45,7 +45,7 @@ private[chart] object ChartInfoTables {
     s"""    <div class="card">
        |      <h3>$caption</h3>
        |      <table>
-       |        <thead><tr><th>Event</th><th>Point</th><th>Altitude (m)</th></tr></thead>
+       |        <thead><tr><th>Event</th><th>Point</th><th>Altitude (<span class="unit-height-label">m</span>)</th></tr></thead>
        |        <tbody>
        |$body$extras
        |        </tbody>

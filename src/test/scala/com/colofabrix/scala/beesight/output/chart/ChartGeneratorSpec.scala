@@ -402,7 +402,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
 
       List(
         "Detected Flight Stages",
-        "<th>Altitude (m)</th>",
+        "<th>Altitude (<span class=\"unit-height-label\">m</span>)</th>",
         "<tr><td>Takeoff</td>",
         "class=\"card\"",
       ).foreach(fragment => tables should include(fragment))
@@ -416,7 +416,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
 
       List(
         "Swoop Analysis",
-        "<tr><td>Pattern entry</td><td>1</td><td>1,200.00</td></tr>",
+        "<tr><td>Pattern entry</td><td>1</td><td data-m=\"1200.0\">1,200.00</td></tr>",
         "1,200.00",
         "315.00° Right",
         "class=\"card\"",
@@ -467,16 +467,16 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     }
 
     "carries the swoop quantities point by point" in {
-      val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop))
+      val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), state)
 
       def series(field: String): List[Double] = payload.flatMap(_.hcursor.downField(field).as[List[Double]].toOption).getOrElse(Nil)
 
       List("dist", "alt", "vert", "horiz", "total", "dive", "turn", "course").foreach(field => series(field).size shouldBe 2)
-      series("alt") shouldBe List(1199.5, 1198.5)
+      series("alt") shouldBe List(1099.5, 1098.5)
     }
 
     "grows the distance along the window" in {
-      val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop))
+      val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), state)
       val dist    = payload.flatMap(_.hcursor.downField("dist").as[List[Double]].toOption).getOrElse(Nil)
 
       dist.head shouldBe 0.0
@@ -484,15 +484,45 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     }
 
     "is absent without a swoop" in {
-      ChartSwoopPlots.payloadJson(metrics, None) shouldBe None
+      ChartSwoopPlots.payloadJson(metrics, None, state) shouldBe None
     }
 
     "is embedded in the Swoop tab" in {
       val page = pageOf(state, Some(metrics), Some(swoop))
 
-      List("id=\"swoop-plots\"", "id=\"swoop-side\"", "id=\"swoop-speeds\"", "id=\"swoop-dive\"", "id=\"swoop-turn\"", "id=\"swoop-heading\"", "var swoopGz = \"", "function initSwoopPlots").foreach(
-        fragment => page should include(fragment)
-      )
+      List(
+        "id=\"swoop-plots\"",
+        "id=\"swoop-overhead\"",
+        "id=\"swoop-dive\"",
+        "id=\"swoop-swoop\"",
+        "id=\"swoop-angle\"",
+        "id=\"swoop-turn\"",
+        "id=\"swoop-heading\"",
+        "class=\"swoop-expand\"",
+        "var swoopGz = \"",
+        "function initSwoopPlots",
+      ).foreach(fragment => page should include(fragment))
+    }
+
+    "marks the swoop points and finds where the swoop speed starts" in {
+      val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), state)
+
+      def indices(field: String): List[Int] =
+        payload.flatMap(_.hcursor.downField(field).as[List[Int]].toOption).getOrElse(Nil)
+
+      payload.flatMap(_.hcursor.downField("speedFrom").as[Int].toOption) shouldBe Some(1)
+      indices("marks").forall(index => index > 0) shouldBe true
+    }
+
+    "carries the ground path for the overhead view" in {
+      val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), state)
+
+      def series(field: String): List[Double] = payload.flatMap(_.hcursor.downField(field).as[List[Double]].toOption).getOrElse(Nil)
+
+      series("x").size shouldBe 2
+      series("y").size shouldBe 2
+      series("x").head shouldBe 0.0
+      series("y").head shouldBe 0.0
     }
 
     "is left out when there is no swoop" in {
