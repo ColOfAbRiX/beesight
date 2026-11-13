@@ -4,15 +4,17 @@
  */
 function initSwoopPlots(payload) {
   var panels = [
-    { id: 'swoop-overhead', title: 'Overhead', x: 'distance', y: 'distance', offset: 0 },
-    { id: 'swoop-dive', title: 'Dive Speed', x: 'altitude', y: 'speed', offset: 0 },
-    { id: 'swoop-swoop', title: 'Swoop Speed', x: 'distance', y: 'speed', offset: 0 },
-    { id: 'swoop-angle', title: 'Dive Angle', x: 'altitude', y: 'angle', offset: 0 },
-    { id: 'swoop-turn', title: 'Turn Rate', x: 'altitude', y: 'rate', offset: 0 },
-    { id: 'swoop-heading', title: 'Heading', x: 'altitude', y: 'heading', offset: 0 },
+    { id: 'swoop-overhead', title: 'Overhead', axis: 'distance', offset: 0 },
+    { id: 'swoop-dive', title: 'Dive Speed', axis: 'altitude', offset: 0 },
+    { id: 'swoop-swoop', title: 'Swoop Speed', axis: 'distance', offset: 0 },
+    { id: 'swoop-angle', title: 'Dive Angle', axis: 'altitude', offset: 0 },
+    { id: 'swoop-turn', title: 'Turn Rate', axis: 'altitude', offset: 0 },
+    { id: 'swoop-heading', title: 'Heading', axis: 'altitude', offset: 0 },
   ];
 
   var charts = {};
+  var dots = {};
+  var expandedId = null;
 
   function units() {
     var values = typeof window.chartValues === 'function' ? window.chartValues() : null;
@@ -40,10 +42,11 @@ function initSwoopPlots(payload) {
       type: 'value',
       name: name,
       nameLocation: 'middle',
-      nameGap: 26,
+      nameGap: 44,
       scale: true,
+      axisLine: { onZero: false },
       axisLabel: { fontSize: 10 },
-      nameTextStyle: { fontSize: 10 },
+      nameTextStyle: { fontSize: 11, color: '#555' },
       splitLine: { lineStyle: { color: '#eee' } },
     };
   }
@@ -74,25 +77,42 @@ function initSwoopPlots(payload) {
     params.forEach(function (item) {
       lines.push(item.marker + item.seriesName + ': ' + sig4(item.value[1]));
     });
-    return lines.filter(function (line) {
-      return line !== '';
-    }).join('<br/>');
+    return lines
+      .filter(function (line) {
+        return line !== '';
+      })
+      .join('<br/>');
   }
 
-  function marksOf(series, offset) {
+  /** Marks the swoop points with a dot on the curve, never with a guide line. */
+  function markPoints(series, offset) {
     var marks = payload.marks || [];
-    series.markLine = {
-      silent: true,
-      symbol: 'none',
+    series.markPoint = {
+      symbol: 'circle',
+      symbolSize: 7,
+      itemStyle: { color: '#d62728', borderColor: '#fff', borderWidth: 1 },
       label: { show: false },
-      lineStyle: { type: 'dashed', width: 1, color: '#999' },
+      silent: true,
+      tooltip: { show: false },
       data: marks
         .filter(function (index) {
           return index >= offset && series.data[index - offset] !== undefined;
         })
         .map(function (index) {
-          return { xAxis: series.data[index - offset][0] };
+          return { coord: series.data[index - offset] };
         }),
+    };
+  }
+
+  function tooltipConfig(formatter) {
+    return {
+      trigger: 'axis',
+      axisPointer: {
+        type: 'line',
+        lineStyle: { type: 'dashed', color: '#888', width: 1 },
+        label: { show: false },
+      },
+      formatter: formatter,
     };
   }
 
@@ -100,15 +120,15 @@ function initSwoopPlots(payload) {
     var altitude = scaled(payload.alt, heightFactor(u.heightUnit));
     var distance = scaled(payload.dist, heightFactor(u.heightUnit));
     var fast = speedFactor(u.speedUnit);
-    var xUnit = u.heightUnit;
-    var speedUnit = u.speedUnit;
+    var hUnit = u.heightUnit;
+    var sUnit = u.speedUnit;
 
     var xData;
     var series;
     var xName;
+    var yName;
 
     if (panel.id === 'swoop-overhead') {
-      xName = 'Distance east (' + xUnit + ')';
       var overhead = payload.x.map(function (value, index) {
         return [value * heightFactor(u.heightUnit), payload.y[index] * heightFactor(u.heightUnit)];
       });
@@ -117,151 +137,94 @@ function initSwoopPlots(payload) {
           name: 'Path',
           type: 'line',
           showSymbol: false,
-          lineStyle: { color: '#1f77b4', width: 2 },
-          itemStyle: { color: '#1f77b4' },
           color: '#1f77b4',
+          itemStyle: { color: '#1f77b4' },
+          lineStyle: { color: '#1f77b4', width: 2 },
           data: overhead,
-          markPoint: {
-            symbol: 'circle',
-            symbolSize: 7,
-            itemStyle: { color: '#d62728', borderColor: '#fff', borderWidth: 1 },
-            label: { show: false },
-            data: (payload.marks || [])
-              .filter(function (index) {
-                return overhead[index] !== undefined;
-              })
-              .map(function (index) {
-                return { coord: overhead[index] };
-              }),
-          },
         },
       ];
+      markPoints(series[0], 0);
       return {
         animation: false,
-        title: { text: panel.title, left: 'center', top: 4, textStyle: { fontSize: 12, fontWeight: 'normal', color: '#444' } },
-        grid: { left: 60, right: 16, top: 34, bottom: 42 },
-        tooltip: {
-          trigger: 'axis',
-          axisPointer: {
-            type: 'line',
-            lineStyle: { type: 'dashed', color: '#888', width: 1 },
-            label: { show: false },
-          },
-          formatter: function (params) {
-            var item = params && params[0];
-            if (!item || !item.value) return '';
-            return 'East: ' + sig4(item.value[0]) + ' ' + xUnit + '<br/>North: ' + sig4(item.value[1]) + ' ' + xUnit;
-          },
-        },
-        xAxis: axis(xName),
-        yAxis: axis('Distance north (' + xUnit + ')'),
+        title: titleOf(panel),
+        grid: { left: 70, right: 20, top: 34, bottom: 52 },
+        tooltip: tooltipConfig(function (params) {
+          var item = params && params[0];
+          if (!item || !item.value) return '';
+          return 'East: ' + sig4(item.value[0]) + ' ' + hUnit + '<br/>North: ' + sig4(item.value[1]) + ' ' + hUnit;
+        }),
+        xAxis: Object.assign(axis('Distance east (' + hUnit + ')'), { splitLine: { show: false } }),
+        yAxis: axis('Distance north (' + hUnit + ')'),
         series: series,
       };
     }
 
     if (panel.id === 'swoop-dive') {
       xData = altitude;
+      xName = 'Altitude (' + hUnit + ')';
+      yName = 'Speed (' + sUnit + ')';
       series = [
-        line('Vertical (' + speedUnit + ')', '#ff7f0e', xData, scaled(payload.vert, fast)),
-        line('Horizontal (' + speedUnit + ')', '#2ca02c', xData, scaled(payload.horiz, fast)),
-        line('Total (' + speedUnit + ')', '#d62728', xData, scaled(payload.total, fast)),
+        line('Vertical (' + sUnit + ')', '#ff7f0e', xData, scaled(payload.vert, fast)),
+        line('Horizontal (' + sUnit + ')', '#2ca02c', xData, scaled(payload.horiz, fast)),
+        line('Total (' + sUnit + ')', '#d62728', xData, scaled(payload.total, fast)),
       ];
     } else if (panel.id === 'swoop-swoop') {
-      var from = payload.speedFrom || 0;
-      panel.offset = from;
-      xData = distance.slice(from);
-      series = [line('Horizontal (' + speedUnit + ')', '#2ca02c', xData, scaled(payload.horiz, fast).slice(from))];
-      series.forEach(function (item) {
-        marksOf(item, from);
-      });
+      panel.offset = payload.speedFrom || 0;
+      xData = distance.slice(panel.offset);
+      xName = 'Distance to landing (' + hUnit + ')';
+      yName = 'Horizontal speed (' + sUnit + ')';
+      series = [line('Horizontal (' + sUnit + ')', '#2ca02c', xData, scaled(payload.horiz, fast).slice(panel.offset))];
     } else if (panel.id === 'swoop-angle') {
       xData = altitude;
+      xName = 'Altitude (' + hUnit + ')';
+      yName = 'Dive angle (deg)';
       series = [line('Dive angle (deg)', '#9467bd', xData, payload.dive)];
     } else if (panel.id === 'swoop-turn') {
       xData = altitude;
+      xName = 'Altitude (' + hUnit + ')';
+      yName = 'Turn rate (deg/s)';
       series = [line('Turn rate (deg/s)', '#17becf', xData, payload.turn)];
     } else {
       xData = altitude;
+      xName = 'Altitude (' + hUnit + ')';
+      yName = 'Heading (deg)';
       series = [line('Heading (deg)', '#8c564b', xData, payload.course)];
     }
 
     series.forEach(function (item) {
-      marksOf(item, 0);
+      markPoints(item, panel.offset || 0);
     });
 
     return {
       animation: false,
-      title: { text: panel.title, left: 'center', top: 4, textStyle: { fontSize: 12, fontWeight: 'normal', color: '#444' } },
-      grid: { left: 56, right: 16, top: 34, bottom: 42 },
-      tooltip: {
-        trigger: 'axis',
-        axisPointer: {
-          type: 'line',
-          lineStyle: { type: 'dashed', color: '#888', width: 1 },
-          label: { show: false },
-        },
-        formatter: tooltipFormatter,
-      },
-      legend: { show: series.length > 1, top: 20, textStyle: { fontSize: 10 } },
+      title: titleOf(panel),
+      grid: { left: 70, right: 20, top: 34, bottom: 52 },
+      tooltip: tooltipConfig(tooltipFormatter),
+      legend: { show: series.length > 1, top: 18, textStyle: { fontSize: 10 } },
       xAxis: Object.assign(
-        axis(panel.id === 'swoop-swoop' ? 'Distance to landing (' + xUnit + ')' : 'Altitude (' + xUnit + ')'),
-        panel.x === 'altitude'
+        axis(xName),
+        panel.axis === 'altitude'
           ? {
               min: function (value) {
                 return value.min < 0 ? value.min : 0;
               },
             }
           : {},
+        { splitLine: { show: false } },
       ),
-      yAxis: axis(''),
+      yAxis: axis(yName),
       series: series,
     };
   }
 
-  function render() {
-    var u = units();
-    panels.forEach(function (panel) {
-      var node = document.getElementById(panel.id);
-      if (node === null) return;
-      var chart = charts[panel.id] || echarts.getInstanceByDom(node);
-      if (!chart) chart = echarts.init(node, null, { useDirtyRect: true });
-      charts[panel.id] = chart;
-      chart.setOption(optionFor(panel, u), true);
-      chart.resize();
-      ensureDots(panel);
-    });
+  function titleOf(panel) {
+    return {
+      text: panel.title,
+      left: 'center',
+      top: 4,
+      textStyle: { fontSize: 12, fontWeight: 'normal', color: '#444' },
+    };
   }
-
-  /** Keeps the canvas in step with the panel whenever it changes size, expanded or not. */
-  function watchSizes() {
-    if (typeof ResizeObserver !== 'function') return;
-    panels.forEach(function (panel) {
-      var node = document.getElementById(panel.id);
-      if (node === null || node.dataset.watched === 'yes') return;
-      node.dataset.watched = 'yes';
-      new ResizeObserver(function () {
-        var chart = charts[panel.id];
-        if (chart) chart.resize();
-      }).observe(node);
-    });
-  }
-
-  /** Index of the point of `series` closest, on the x axis, to the given value. */
-  function nearestIndex(data, value) {
-    var best = 0;
-    var bestGap = Infinity;
-    for (var i = 0; i < data.length; i += 1) {
-      var gap = Math.abs(data[i][0] - value);
-      if (gap < bestGap) {
-        bestGap = gap;
-        best = i;
-      }
-    }
-    return best;
-  }
-
-  var dots = {};
-  var expandedId = null;
 
   /** One dot per series of the plot, parked off-screen until the cursor lands on a point. */
   function ensureDots(panel) {
@@ -275,7 +238,7 @@ function initSwoopPlots(payload) {
     dots[panel.id] = series.map(function (item) {
       var dot = new echarts.graphic.Circle({
         shape: { cx: -50, cy: -50, r: 3.5 },
-        style: { fill: item.color || item.lineStyle.color, stroke: '#fff', lineWidth: 1 },
+        style: { fill: item.color || (item.lineStyle && item.lineStyle.color), stroke: '#fff', lineWidth: 1 },
         silent: true,
         z: 100,
       });
@@ -324,18 +287,7 @@ function initSwoopPlots(payload) {
 
   /** Puts the cursor of one data index on every plot that should follow it, dots included. */
   function updateCursors(sourceId, index) {
-    if (expandedId !== null) {
-      panels.forEach(function (panel) {
-        if (panel.id === expandedId) return;
-        var chart = charts[panel.id];
-        if (!chart) return;
-        chart.dispatchAction({ type: 'hideTip' });
-        (dots[panel.id] || []).forEach(function (dot) {
-          dot.ignore = true;
-        });
-        chart.getZr().refresh();
-      });
-    }
+    if (expandedId !== null) hideCursors(expandedId);
     panels.forEach(function (panel) {
       if (expandedId !== null && panel.id !== expandedId) return;
       placeDots(panel)(index);
@@ -352,6 +304,20 @@ function initSwoopPlots(payload) {
       if (!pixel) return;
       chart.dispatchAction({ type: 'showTip', x: pixel[0], y: pixel[1] });
     });
+  }
+
+  /** Index of the point closest, on the x axis, to the given value. */
+  function nearestIndex(data, value) {
+    var best = 0;
+    var bestGap = Infinity;
+    for (var i = 0; i < data.length; i += 1) {
+      var gap = Math.abs(data[i][0] - value);
+      if (gap < bestGap) {
+        bestGap = gap;
+        best = i;
+      }
+    }
+    return best;
   }
 
   /** One cursor for every plot: the pointer is resolved to a data index, then replayed on the other plots. */
@@ -380,43 +346,83 @@ function initSwoopPlots(payload) {
     });
   }
 
+  function togglePanel(panelId) {
+    var panel = document.getElementById(panelId + '-panel');
+    if (!panel) return;
+    var expanding = !panel.classList.contains('expanded');
+
+    document.querySelectorAll('.swoop-panel').forEach(function (other) {
+      other.classList.remove('expanded');
+      var plot = other.querySelector('.swoop-plot');
+      if (plot) plot.style.height = '';
+    });
+    document.body.classList.remove('has-expanded-panel');
+    expandedId = null;
+    hideCursors(null);
+
+    if (expanding) {
+      panel.classList.add('expanded');
+      document.body.classList.add('has-expanded-panel');
+      expandedId = panelId;
+      var plot = panel.querySelector('.swoop-plot');
+      if (plot) plot.style.height = window.innerHeight - 26 + 'px';
+      hideCursors(expandedId);
+    }
+
+    resizeAll();
+  }
+
+  function resizeAll() {
+    panels.forEach(function (panel) {
+      var chart = charts[panel.id];
+      if (chart) chart.resize();
+    });
+    requestAnimationFrame(function () {
+      panels.forEach(function (panel) {
+        var chart = charts[panel.id];
+        if (chart) chart.resize();
+      });
+    });
+  }
+
   function setupExpand() {
     document.addEventListener('click', function (event) {
       var button = event.target && event.target.closest ? event.target.closest('.swoop-expand') : null;
       if (!button) return;
-      var panel = document.getElementById(button.dataset.panel + '-panel');
-      if (!panel) return;
-      var expanding = !panel.classList.contains('expanded');
+      togglePanel(button.dataset.panel);
+    });
 
-      document.querySelectorAll('.swoop-panel').forEach(function (other) {
-        other.classList.remove('expanded');
-        var plot = other.querySelector('.swoop-plot');
-        if (plot) plot.style.height = '';
-      });
-      document.body.classList.remove('has-expanded-panel');
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape' || expandedId === null) return;
+      togglePanel(expandedId);
+    });
+  }
 
-      if (expanding) {
-        panel.classList.add('expanded');
-        document.body.classList.add('has-expanded-panel');
-        expandedId = panel.querySelector('.swoop-plot').id;
-        var plot = panel.querySelector('.swoop-plot');
-        if (plot) plot.style.height = window.innerHeight - 26 + 'px';
-        hideCursors(expandedId);
-      } else {
-        expandedId = null;
-        hideCursors(null);
-      }
+  function render() {
+    var u = units();
+    panels.forEach(function (panel) {
+      var node = document.getElementById(panel.id);
+      if (node === null) return;
+      var chart = charts[panel.id] || echarts.getInstanceByDom(node);
+      if (!chart) chart = echarts.init(node, null, { useDirtyRect: true });
+      charts[panel.id] = chart;
+      chart.setOption(optionFor(panel, u), true);
+      chart.resize();
+      ensureDots(panel);
+    });
+  }
 
-      panels.forEach(function (item) {
-        var chart = charts[item.id];
+  /** Keeps the canvas in step with the panel whenever it changes size, expanded or not. */
+  function watchSizes() {
+    if (typeof ResizeObserver !== 'function') return;
+    panels.forEach(function (panel) {
+      var node = document.getElementById(panel.id);
+      if (node === null || node.dataset.watched === 'yes') return;
+      node.dataset.watched = 'yes';
+      new ResizeObserver(function () {
+        var chart = charts[panel.id];
         if (chart) chart.resize();
-      });
-      requestAnimationFrame(function () {
-        panels.forEach(function (item) {
-          var chart = charts[item.id];
-          if (chart) chart.resize();
-        });
-      });
+      }).observe(node);
     });
   }
 
@@ -436,11 +442,12 @@ function initSwoopPlots(payload) {
       rendered = true;
       shownUnits = key;
     } else {
-      panels.forEach(function (panel) {
-        var chart = charts[panel.id];
-        if (chart) chart.resize();
-      });
+      resizeAll();
     }
+  };
+
+  window.swoopValues = function () {
+    return { expanded: expandedId, charts: Object.keys(charts) };
   };
 }
 
