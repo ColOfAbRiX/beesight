@@ -475,12 +475,12 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       series("alt") shouldBe List(1099.5, 1098.5)
     }
 
-    "grows the distance along the window" in {
+    "measures the distance from the landing point" in {
       val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), state)
       val dist    = payload.flatMap(_.hcursor.downField("dist").as[List[Double]].toOption).getOrElse(Nil)
 
-      dist.head shouldBe 0.0
-      dist.last should be > dist.head
+      dist.last shouldBe 0.0
+      dist.head should be < dist.last
     }
 
     "is absent without a swoop" in {
@@ -514,15 +514,15 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       indices("marks").forall(index => index > 0) shouldBe true
     }
 
-    "carries the ground path for the overhead view" in {
+    "carries the ground path for the overhead view, with the landing at the origin" in {
       val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), state)
 
       def series(field: String): List[Double] = payload.flatMap(_.hcursor.downField(field).as[List[Double]].toOption).getOrElse(Nil)
 
       series("x").size shouldBe 2
       series("y").size shouldBe 2
-      series("x").head shouldBe 0.0
-      series("y").head shouldBe 0.0
+      series("x").last shouldBe 0.0
+      series("y").last shouldBe 0.0
     }
 
     "is left out when there is no swoop" in {

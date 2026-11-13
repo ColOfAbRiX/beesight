@@ -93,7 +93,7 @@ private[beesight] object ChartHtml {
        |    .swoop-plot { height: 260px; }
        |    .swoop-panel.expanded { grid-column: 1 / -1; }
        |    .swoop-panel.expanded .swoop-plot { height: calc(100vh - 240px); }
-       |    .swoop-expand { position: absolute; right: 6px; top: 4px; z-index: 2; border: none; background: transparent; color: #888; font-size: 14px; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+       |    .swoop-expand { position: absolute; left: 6px; top: 4px; z-index: 2; border: none; background: transparent; color: #888; font-size: 14px; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
        |    .swoop-expand:hover { background: #f0f0f0; color: #333; }
        |    .card { background: white; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); max-width: 760px; overflow: hidden; }
        |    .card h3 { margin: 0; padding: 12px 18px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #555; background: #fafafa; border-bottom: 1px solid #eee; }
