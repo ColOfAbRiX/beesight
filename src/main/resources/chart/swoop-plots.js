@@ -143,7 +143,7 @@ function initSwoopPlots(payload) {
         tooltip: {
           trigger: 'axis',
           axisPointer: {
-            type: 'cross',
+            type: 'line',
             lineStyle: { type: 'dashed', color: '#888', width: 1 },
             label: { show: false },
           },
@@ -196,7 +196,7 @@ function initSwoopPlots(payload) {
       tooltip: {
         trigger: 'axis',
         axisPointer: {
-          type: 'cross',
+          type: 'line',
           lineStyle: { type: 'dashed', color: '#888', width: 1 },
           label: { show: false },
         },
@@ -228,6 +228,7 @@ function initSwoopPlots(payload) {
       charts[panel.id] = chart;
       chart.setOption(optionFor(panel, u), true);
       chart.resize();
+      ensureDots(panel);
     });
   }
 
@@ -259,28 +260,97 @@ function initSwoopPlots(payload) {
     return best;
   }
 
-  function hideOthers(fromId) {
-    panels.forEach(function (other) {
-      if (other.id === fromId) return;
-      var target = charts[other.id];
-      if (target) target.dispatchAction({ type: 'hideTip' });
+  var dots = {};
+  var expandedId = null;
+
+  /** One dot per series of the plot, parked off-screen until the cursor lands on a point. */
+  function ensureDots(panel) {
+    var chart = charts[panel.id];
+    if (!chart) return;
+    var zr = chart.getZr();
+    (dots[panel.id] || []).forEach(function (dot) {
+      zr.remove(dot);
+    });
+    var series = chart.getOption().series || [];
+    dots[panel.id] = series.map(function (item) {
+      var dot = new echarts.graphic.Circle({
+        shape: { cx: -50, cy: -50, r: 3.5 },
+        style: { fill: item.color || item.lineStyle.color, stroke: '#fff', lineWidth: 1 },
+        silent: true,
+        z: 100,
+      });
+      dot.ignore = true;
+      zr.add(dot);
+      return dot;
     });
   }
 
-  /** Replays one data index on every other plot, converting the point back to a pixel. */
-  function broadcast(fromId, index) {
-    panels.forEach(function (other) {
-      if (other.id === fromId) return;
-      var target = charts[other.id];
-      if (!target) return;
-      var data = target.getOption().series[0].data || [];
+  function placeDots(panel) {
+    var chart = charts[panel.id];
+    var list = dots[panel.id] || [];
+    return function (index) {
+      if (!chart || list.length === 0) return;
+      var series = chart.getOption().series || [];
+      var local = index - (panel.offset || 0);
+      var placed = false;
+      list.forEach(function (dot, si) {
+        var data = (series[si] && series[si].data) || [];
+        var point = data[Math.max(0, Math.min(data.length - 1, local))];
+        var pixel = point ? chart.convertToPixel({ seriesIndex: si }, point) : null;
+        if (!pixel) {
+          dot.ignore = true;
+          return;
+        }
+        dot.attr({ shape: { cx: pixel[0], cy: pixel[1], r: 3.5 } });
+        dot.ignore = false;
+        placed = true;
+      });
+      if (placed) chart.getZr().refresh();
+    };
+  }
+
+  function hideCursors(exceptId) {
+    panels.forEach(function (panel) {
+      if (panel.id === exceptId) return;
+      var chart = charts[panel.id];
+      if (!chart) return;
+      chart.dispatchAction({ type: 'hideTip' });
+      (dots[panel.id] || []).forEach(function (dot) {
+        dot.ignore = true;
+      });
+      chart.getZr().refresh();
+    });
+  }
+
+  /** Puts the cursor of one data index on every plot that should follow it, dots included. */
+  function updateCursors(sourceId, index) {
+    if (expandedId !== null) {
+      panels.forEach(function (panel) {
+        if (panel.id === expandedId) return;
+        var chart = charts[panel.id];
+        if (!chart) return;
+        chart.dispatchAction({ type: 'hideTip' });
+        (dots[panel.id] || []).forEach(function (dot) {
+          dot.ignore = true;
+        });
+        chart.getZr().refresh();
+      });
+    }
+    panels.forEach(function (panel) {
+      if (expandedId !== null && panel.id !== expandedId) return;
+      placeDots(panel)(index);
+      if (panel.id === sourceId) return;
+      var chart = charts[panel.id];
+      if (!chart) return;
+      var series = chart.getOption().series || [];
+      var data = (series[0] && series[0].data) || [];
       if (data.length === 0) return;
-      var local = index - (other.offset || 0);
+      var local = index - (panel.offset || 0);
       var point = data[Math.max(0, Math.min(data.length - 1, local))];
       if (!point) return;
-      var pixel = target.convertToPixel({ seriesIndex: 0 }, point);
+      var pixel = chart.convertToPixel({ seriesIndex: 0 }, point);
       if (!pixel) return;
-      target.dispatchAction({ type: 'showTip', x: pixel[0], y: pixel[1] });
+      chart.dispatchAction({ type: 'showTip', x: pixel[0], y: pixel[1] });
     });
   }
 
@@ -296,21 +366,13 @@ function initSwoopPlots(payload) {
       panel.mouseMove = function (event) {
         var data = chart.getOption().series[0].data || [];
         if (data.length === 0) return;
-        var index;
-        if (panel.id === 'swoop-overhead') {
-          var value = chart.convertFromPixel({ seriesIndex: 0 }, [event.offsetX, event.offsetY]);
-          if (!value) return;
-          index = nearestIndex(data, value[0]);
-        } else {
-          var axis = chart.convertFromPixel({ seriesIndex: 0 }, [event.offsetX, event.offsetY]);
-          if (!axis) return;
-          index = nearestIndex(data, axis[0]);
-        }
-        broadcast(panel.id, index + (panel.offset || 0));
+        var value = chart.convertFromPixel({ seriesIndex: 0 }, [event.offsetX, event.offsetY]);
+        if (!value) return;
+        updateCursors(panel.id, nearestIndex(data, value[0]) + (panel.offset || 0));
       };
 
       panel.mouseOut = function () {
-        hideOthers(panel.id);
+        hideCursors(panel.id);
       };
 
       zr.on('mousemove', panel.mouseMove);
@@ -336,8 +398,13 @@ function initSwoopPlots(payload) {
       if (expanding) {
         panel.classList.add('expanded');
         document.body.classList.add('has-expanded-panel');
+        expandedId = panel.querySelector('.swoop-plot').id;
         var plot = panel.querySelector('.swoop-plot');
         if (plot) plot.style.height = window.innerHeight - 26 + 'px';
+        hideCursors(expandedId);
+      } else {
+        expandedId = null;
+        hideCursors(null);
       }
 
       panels.forEach(function (item) {
