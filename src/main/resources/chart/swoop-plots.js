@@ -140,7 +140,19 @@ function initSwoopPlots(payload) {
         animation: false,
         title: { text: panel.title, left: 'center', top: 4, textStyle: { fontSize: 12, fontWeight: 'normal', color: '#444' } },
         grid: { left: 60, right: 16, top: 34, bottom: 42 },
-        tooltip: { trigger: 'none' },
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: {
+            type: 'cross',
+            lineStyle: { type: 'dashed', color: '#888', width: 1 },
+            label: { show: false },
+          },
+          formatter: function (params) {
+            var item = params && params[0];
+            if (!item || !item.value) return '';
+            return 'East: ' + sig4(item.value[0]) + ' ' + xUnit + '<br/>North: ' + sig4(item.value[1]) + ' ' + xUnit;
+          },
+        },
         xAxis: axis(xName),
         yAxis: axis('Distance north (' + xUnit + ')'),
         series: series,
@@ -181,7 +193,15 @@ function initSwoopPlots(payload) {
       animation: false,
       title: { text: panel.title, left: 'center', top: 4, textStyle: { fontSize: 12, fontWeight: 'normal', color: '#444' } },
       grid: { left: 56, right: 16, top: 34, bottom: 42 },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'line' }, formatter: tooltipFormatter },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: {
+          type: 'cross',
+          lineStyle: { type: 'dashed', color: '#888', width: 1 },
+          label: { show: false },
+        },
+        formatter: tooltipFormatter,
+      },
       legend: { show: series.length > 1, top: 20, textStyle: { fontSize: 10 } },
       xAxis: Object.assign(
         axis(panel.id === 'swoop-swoop' ? 'Distance to landing (' + xUnit + ')' : 'Altitude (' + xUnit + ')'),
@@ -226,8 +246,7 @@ function initSwoopPlots(payload) {
   }
 
   /** Index of the point of `series` closest, on the x axis, to the given value. */
-  function nearestIndex(series, value) {
-    var data = series;
+  function nearestIndex(data, value) {
     var best = 0;
     var bestGap = Infinity;
     for (var i = 0; i < data.length; i += 1) {
@@ -240,6 +259,15 @@ function initSwoopPlots(payload) {
     return best;
   }
 
+  function hideOthers(fromId) {
+    panels.forEach(function (other) {
+      if (other.id === fromId) return;
+      var target = charts[other.id];
+      if (target) target.dispatchAction({ type: 'hideTip' });
+    });
+  }
+
+  /** Replays one data index on every other plot, converting the point back to a pixel. */
   function broadcast(fromId, index) {
     panels.forEach(function (other) {
       if (other.id === fromId) return;
@@ -262,25 +290,31 @@ function initSwoopPlots(payload) {
       var chart = charts[panel.id];
       if (!chart) return;
       var zr = chart.getZr();
+      if (panel.mouseMove) zr.off('mousemove', panel.mouseMove);
+      if (panel.mouseOut) zr.off('globalout', panel.mouseOut);
 
-      zr.off('mousemove');
-      zr.off('globalout');
-
-      zr.on('mousemove', function (event) {
-        if (panel.id === 'swoop-overhead') return;
+      panel.mouseMove = function (event) {
         var data = chart.getOption().series[0].data || [];
         if (data.length === 0) return;
-        var value = chart.convertFromPixel({ seriesIndex: 0 }, [event.offsetX, event.offsetY]);
-        if (!value) return;
-        broadcast(panel.id, nearestIndex(data, value[0]));
-      });
+        var index;
+        if (panel.id === 'swoop-overhead') {
+          var value = chart.convertFromPixel({ seriesIndex: 0 }, [event.offsetX, event.offsetY]);
+          if (!value) return;
+          index = nearestIndex(data, value[0]);
+        } else {
+          var axis = chart.convertFromPixel({ seriesIndex: 0 }, [event.offsetX, event.offsetY]);
+          if (!axis) return;
+          index = nearestIndex(data, axis[0]);
+        }
+        broadcast(panel.id, index + (panel.offset || 0));
+      };
 
-      zr.on('globalout', function () {
-        panels.forEach(function (other) {
-          var target = charts[other.id];
-          if (target) target.dispatchAction({ type: 'hideTip' });
-        });
-      });
+      panel.mouseOut = function () {
+        hideOthers(panel.id);
+      };
+
+      zr.on('mousemove', panel.mouseMove);
+      zr.on('globalout', panel.mouseOut);
     });
   }
 
@@ -291,17 +325,21 @@ function initSwoopPlots(payload) {
       var panel = document.getElementById(button.dataset.panel + '-panel');
       if (!panel) return;
       var expanding = !panel.classList.contains('expanded');
+
       document.querySelectorAll('.swoop-panel').forEach(function (other) {
         other.classList.remove('expanded');
         var plot = other.querySelector('.swoop-plot');
         if (plot) plot.style.height = '';
       });
+      document.body.classList.remove('has-expanded-panel');
+
       if (expanding) {
         panel.classList.add('expanded');
+        document.body.classList.add('has-expanded-panel');
         var plot = panel.querySelector('.swoop-plot');
-        var top = panel.getBoundingClientRect().top;
-        if (plot) plot.style.height = Math.max(300, window.innerHeight - top - 24) + 'px';
+        if (plot) plot.style.height = window.innerHeight - 26 + 'px';
       }
+
       panels.forEach(function (item) {
         var chart = charts[item.id];
         if (chart) chart.resize();

@@ -91,8 +91,9 @@ private[beesight] object ChartHtml {
        |    #swoop-plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 10px; margin-bottom: 10px; }
        |    .swoop-panel { position: relative; background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
        |    .swoop-plot { height: 260px; }
-       |    .swoop-panel.expanded { grid-column: 1 / -1; }
-       |    .swoop-panel.expanded .swoop-plot { height: calc(100vh - 240px); }
+       |    .swoop-panel.expanded { position: fixed; inset: 0; z-index: 50; background: #f5f5f5; padding: 8px 10px 10px; border-radius: 0; box-shadow: none; }
+       |    .swoop-panel.expanded .swoop-plot { height: calc(100vh - 26px); }
+       |    body.has-expanded-panel { overflow: hidden; }
        |    .swoop-expand { position: absolute; left: 6px; top: 4px; z-index: 2; border: none; background: transparent; color: #888; font-size: 14px; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
        |    .swoop-expand:hover { background: #f0f0f0; color: #333; }
        |    .card { background: white; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); max-width: 760px; overflow: hidden; }
