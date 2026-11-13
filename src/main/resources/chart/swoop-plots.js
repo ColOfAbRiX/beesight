@@ -80,17 +80,15 @@ function initSwoopPlots(payload) {
     return isFinite(number) ? String(Number(number.toPrecision(4))) : '-';
   }
 
-  function tooltipFormatter(params) {
-    if (!params || params.length === 0) return '';
-    var lines = [params[0].axisValueLabel === undefined ? '' : params[0].axisValueLabel];
-    params.forEach(function (item) {
-      lines.push(item.marker + item.seriesName + ': ' + sig4(item.value[1]));
-    });
-    return lines
-      .filter(function (line) {
-        return line !== '';
-      })
-      .join('<br/>');
+  function tooltipFormatter(xName) {
+    return function (params) {
+      if (!params || params.length === 0) return '';
+      var lines = [xName + ': ' + sig4(params[0].axisValue)];
+      params.forEach(function (item) {
+        lines.push(item.marker + item.seriesName + ': ' + sig4(item.value[1]));
+      });
+      return lines.join('<br/>');
+    };
   }
 
   /** Marks the swoop points with a dot on the curve, never with a guide line. */
@@ -156,13 +154,15 @@ function initSwoopPlots(payload) {
       return {
         animation: false,
         title: titleOf(panel),
-        grid: { left: 70, right: 20, top: 34, bottom: 52 },
+        grid: { left: 70, right: 30, top: 34, bottom: 58 },
         tooltip: tooltipConfig(function (params) {
           var item = params && params[0];
           if (!item || !item.value) return '';
-          return 'East: ' + sig4(item.value[0]) + ' ' + hUnit + '<br/>North: ' + sig4(item.value[1]) + ' ' + hUnit;
+          return 'Distance east (' + hUnit + '): ' + sig4(item.value[0]) + '<br/>Distance north (' + hUnit + '): ' + sig4(item.value[1]);
         }),
         toolbox: { show: false },
+        brush: { xAxisIndex: 0, brushType: 'lineX', brushMode: 'single', transformable: false, throttleType: 'debounce', toolbox: [] },
+        dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseWheel: false, moveOnMouseMove: false }],
         xAxis: Object.assign(axis('Distance east (' + hUnit + ')'), { splitLine: { show: false } }),
         yAxis: axis('Distance north (' + hUnit + ')'),
         series: series,
@@ -208,8 +208,8 @@ function initSwoopPlots(payload) {
     return {
       animation: false,
       title: titleOf(panel),
-      grid: { left: 70, right: 20, top: 34, bottom: 52 },
-      tooltip: tooltipConfig(tooltipFormatter),
+      grid: { left: 70, right: 30, top: 34, bottom: 58 },
+      tooltip: tooltipConfig(tooltipFormatter(xName)),
       toolbox: { show: false },
       dataZoom: [
         {
@@ -357,10 +357,6 @@ function initSwoopPlots(payload) {
     panels.forEach(function (panel) {
       var chart = charts[panel.id];
       if (!chart) return;
-      if (panel.id === 'swoop-overhead') {
-        chart.dispatchAction({ type: 'takeGlobalCursor', key: 'brush', brushOption: { brushType: false } });
-        return;
-      }
       chart.dispatchAction({
         type: 'takeGlobalCursor',
         key: 'brush',
@@ -427,7 +423,12 @@ function initSwoopPlots(payload) {
       showStats(panel, selectionStats(panel, low, high), low, high);
       return;
     }
-    chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, startValue: low, endValue: high });
+    if (panel.id === 'swoop-overhead') {
+      var window = sampleWindow(panel.id, low, high);
+      if (window) applyWindow(panel.id, window.first, window.last);
+    } else {
+      chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, startValue: low, endValue: high });
+    }
     scheduleRescale();
     chart.dispatchAction({ type: 'brush', areas: [] });
   }
@@ -582,6 +583,12 @@ function initSwoopPlots(payload) {
   function applyZoom(sourceId, low, high) {
     var window = sampleWindow(sourceId, low, high);
     if (!window) return;
+    applyWindow(sourceId, window.first, window.last);
+  }
+
+  /** Replays a range of samples, given as absolute indices, on every plot. */
+  function applyWindow(sourceId, absFirst, absLast) {
+    var window = { first: absFirst, last: absLast };
 
     panels.forEach(function (panel) {
       if (panel.id === sourceId) return;
@@ -594,12 +601,13 @@ function initSwoopPlots(payload) {
       var offset = panel.offset || 0;
       var first = window.first - offset;
       var last = window.last - offset;
-      if (last < 0 || first > span) {
-        if (panel.id !== 'swoop-overhead') {
-          chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, start: 100, end: 100 });
+      if (last < 0) {
+        if (panel.id === 'swoop-swoop') {
+          chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, start: 0, end: 100 });
         }
         return;
       }
+      if (first > span) return;
 
       if (panel.id === 'swoop-overhead') {
         if (!fullPath) return;
