@@ -429,10 +429,71 @@ function initSwoopPlots(payload) {
       return;
     }
     chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, startValue: low, endValue: high });
+    scheduleRescale();
     chart.dispatchAction({ type: 'brush', areas: [] });
   }
 
   /** Applies one zoom window to every plot, mapping the sample range through each chart's own x axis. */
+  var rescaleFrame = null;
+  var rescaleKey = {};
+
+  /** Fits each y axis to the data inside the current window, the way the flight data chart does. */
+  function rescaleAxes() {
+    rescaleFrame = null;
+    clearDots();
+    panels.forEach(function (panel) {
+      var chart = charts[panel.id];
+      if (!chart) return;
+      var zoom = chart.getModel().getComponent('dataZoom', 0).option;
+      var start = zoom.start || 0;
+      var end = zoom.end === undefined ? 100 : zoom.end;
+      var key = panel.id + ':' + start.toFixed(2) + ':' + end.toFixed(2);
+      if (rescaleKey[panel.id] === key) return;
+      rescaleKey[panel.id] = key;
+
+      if (start <= 0.01 && end >= 99.99) {
+        chart.setOption({ yAxis: { min: null, max: null } });
+        return;
+      }
+
+      var series = chart.getOption().series || [];
+      var low = Infinity;
+      var high = -Infinity;
+      series.forEach(function (item) {
+        var data = item.data || [];
+        if (data.length < 2) return;
+        var first = Math.max(0, Math.floor((start / 100) * (data.length - 1)));
+        var last = Math.min(data.length - 1, Math.ceil((end / 100) * (data.length - 1)));
+        for (var i = first; i <= last; i += 1) {
+          var value = data[i][1];
+          if (typeof value !== 'number' || !isFinite(value)) continue;
+          if (value < low) low = value;
+          if (value > high) high = value;
+        }
+      });
+
+      if (!isFinite(low) || !isFinite(high)) return;
+      var pad = (high - low) * 0.02 || Math.abs(high) * 0.02 || 1;
+      chart.setOption({ yAxis: { min: low - pad, max: high + pad } });
+    });
+  }
+
+  function clearDots() {
+    panels.forEach(function (panel) {
+      var chart = charts[panel.id];
+      if (!chart) return;
+      (dots[panel.id] || []).forEach(function (dot) {
+        dot.ignore = true;
+      });
+      chart.getZr().refresh();
+    });
+  }
+
+  function scheduleRescale() {
+    if (rescaleFrame !== null) return;
+    rescaleFrame = requestAnimationFrame(rescaleAxes);
+  }
+
   function syncZoom(sourceId, start, end) {
     if (syncing) return;
     syncing = true;
@@ -490,12 +551,14 @@ function initSwoopPlots(payload) {
       chart.on('dataZoom', function () {
         var zoom = chart.getModel().getComponent('dataZoom', 0).option;
         syncZoom(panel.id, (zoom.start || 0) / 100, (zoom.end === undefined ? 100 : zoom.end) / 100);
+        scheduleRescale();
       });
       chart.getZr().off('dblclick');
       chart.getZr().on('dblclick', function () {
         if (mode !== 'z') return;
         chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, start: 0, end: 100 });
         syncZoom(panel.id, 0, 1);
+        scheduleRescale();
         chart.dispatchAction({ type: 'brush', areas: [] });
         clearStats(panel.id);
       });
