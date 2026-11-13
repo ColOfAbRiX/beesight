@@ -14,6 +14,7 @@ function initSwoopPlots(payload) {
 
   var charts = {};
   var dots = {};
+  var fullPath = null;
   var expandedId = null;
   var mode = 'z';
   var selections = {};
@@ -48,7 +49,12 @@ function initSwoopPlots(payload) {
       nameGap: 44,
       scale: true,
       axisLine: { onZero: false },
-      axisLabel: { fontSize: 10 },
+      axisLabel: {
+        fontSize: 10,
+        formatter: function (value) {
+          return sig4(value);
+        },
+      },
       nameTextStyle: { fontSize: 11, color: '#555' },
       splitLine: { lineStyle: { color: '#eee' } },
     };
@@ -157,17 +163,6 @@ function initSwoopPlots(payload) {
           return 'East: ' + sig4(item.value[0]) + ' ' + hUnit + '<br/>North: ' + sig4(item.value[1]) + ' ' + hUnit;
         }),
         toolbox: { show: false },
-        dataZoom: [
-          {
-            type: 'inside',
-            xAxisIndex: 0,
-            filterMode: 'none',
-            zoomOnMouseWheel: true,
-            moveOnMouseWheel: false,
-            moveOnMouseMove: false,
-          },
-        ],
-        brush: { xAxisIndex: 0, brushType: 'lineX', brushMode: 'single', transformable: false, throttleType: 'debounce', toolbox: [] },
         xAxis: Object.assign(axis('Distance east (' + hUnit + ')'), { splitLine: { show: false } }),
         yAxis: axis('Distance north (' + hUnit + ')'),
         series: series,
@@ -362,6 +357,10 @@ function initSwoopPlots(payload) {
     panels.forEach(function (panel) {
       var chart = charts[panel.id];
       if (!chart) return;
+      if (panel.id === 'swoop-overhead') {
+        chart.dispatchAction({ type: 'takeGlobalCursor', key: 'brush', brushOption: { brushType: false } });
+        return;
+      }
       chart.dispatchAction({
         type: 'takeGlobalCursor',
         key: 'brush',
@@ -444,7 +443,12 @@ function initSwoopPlots(payload) {
     panels.forEach(function (panel) {
       var chart = charts[panel.id];
       if (!chart) return;
-      var zoom = chart.getModel().getComponent('dataZoom', 0).option;
+      var component = chart.getModel().getComponent('dataZoom', 0);
+      if (!component) {
+        chart.setOption({ yAxis: { min: null, max: null } });
+        return;
+      }
+      var zoom = component.option;
       var start = zoom.start || 0;
       var end = zoom.end === undefined ? 100 : zoom.end;
       var key = panel.id + ':' + start.toFixed(2) + ':' + end.toFixed(2);
@@ -494,48 +498,120 @@ function initSwoopPlots(payload) {
     rescaleFrame = requestAnimationFrame(rescaleAxes);
   }
 
-  function syncZoom(sourceId, start, end) {
+  /** The x values at the two edges of a plot's current window. */
+  function zoomRange(chart, dz) {
+    if (dz.startValue !== undefined && dz.endValue !== undefined) {
+      return [dz.startValue, dz.endValue];
+    }
+    var axis = chart.getModel().getComponent('xAxis', 0).axis;
+    if (!axis) return null;
+    var extent = axis.scale.getExtent();
+    var start = dz.start === undefined ? 0 : dz.start;
+    var end = dz.end === undefined ? 100 : dz.end;
+    return [extent[0] + ((extent[1] - extent[0]) * start) / 100, extent[0] + ((extent[1] - extent[0]) * end) / 100];
+  }
+
+  /** Drops the window on every plot. */
+  function resetZoom() {
+    syncing = true;
+    try {
+      if (fullPath) {
+        var overheadChart = charts['swoop-overhead'];
+        if (overheadChart) overheadChart.setOption({ series: [{ data: fullPath.slice() }] });
+      }
+      panels.forEach(function (panel) {
+        var chart = charts[panel.id];
+        if (!chart || panel.id === 'swoop-overhead') return;
+        var data = chart.getOption().series[0].data || [];
+        if (data.length < 2) return;
+        var xs = data.map(function (point) {
+          return point[0];
+        });
+        chart.dispatchAction({
+          type: 'dataZoom',
+          dataZoomIndex: 0,
+          startValue: Math.min.apply(null, xs),
+          endValue: Math.max.apply(null, xs),
+        });
+      });
+    } finally {
+      syncing = false;
+    }
+    scheduleRescale();
+  }
+
+  function syncZoom(sourceId, low, high) {
     if (syncing) return;
     syncing = true;
     try {
-      applyZoom(sourceId, start, end);
+      applyZoom(sourceId, low, high);
     } finally {
       syncing = false;
     }
   }
 
-  function applyZoom(sourceId, start, end) {
-    var sourcePanel = panels.filter(function (panel) {
-      return panel.id === sourceId;
+  /** Samples covered by a value range on the x axis of one plot. */
+  function sampleWindow(panelId, low, high) {
+    var chart = charts[panelId];
+    var panel = panels.filter(function (item) {
+      return item.id === panelId;
     })[0];
-    var sourceChart = charts[sourceId];
-    if (!sourcePanel || !sourceChart) return;
-    var sourceData = sourceChart.getOption().series[0].data || [];
-    if (sourceData.length === 0) return;
+    if (!chart || !panel) return null;
+    var data = chart.getOption().series[0].data || [];
+    if (data.length === 0) return null;
 
-    var first = start * (sourceData.length - 1) + (sourcePanel.offset || 0);
-    var last = end * (sourceData.length - 1) + (sourcePanel.offset || 0);
-    if (last < first) return;
+    var lo = Math.min(low, high);
+    var hi = Math.max(low, high);
+    var first = -1;
+    var last = -1;
+    for (var i = 0; i < data.length; i += 1) {
+      var x = data[i][0];
+      if (x >= lo && x <= hi) {
+        if (first < 0) first = i;
+        last = i;
+      }
+    }
+    if (first < 0) return null;
+    return { first: first + (panel.offset || 0), last: last + (panel.offset || 0) };
+  }
+
+  /**
+   * Replays one selection on the other plots. The window is a set of samples, so each plot receives it on its own x
+   * axis: altitude stays altitude, distance stays distance, and nothing is mirrored.
+   */
+  function applyZoom(sourceId, low, high) {
+    var window = sampleWindow(sourceId, low, high);
+    if (!window) return;
 
     panels.forEach(function (panel) {
       if (panel.id === sourceId) return;
       var chart = charts[panel.id];
       if (!chart) return;
       var data = chart.getOption().series[0].data || [];
-      if (data.length < 2) return;
       var span = data.length - 1;
-      var low = (first - (panel.offset || 0)) / span;
-      var high = (last - (panel.offset || 0)) / span;
-      if (high <= 0 || low >= 1) {
-        chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, start: 100, end: 100 });
+      if (span < 1) return;
+
+      var offset = panel.offset || 0;
+      var first = window.first - offset;
+      var last = window.last - offset;
+      if (last < 0 || first > span) {
+        if (panel.id !== 'swoop-overhead') {
+          chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, start: 100, end: 100 });
+        }
         return;
       }
-      chart.dispatchAction({
-        type: 'dataZoom',
-        dataZoomIndex: 0,
-        start: Math.max(0, Math.min(100, low * 100)),
-        end: Math.max(0, Math.min(100, high * 100)),
-      });
+
+      if (panel.id === 'swoop-overhead') {
+        if (!fullPath) return;
+        var a = Math.max(0, window.first - offset);
+        var b = Math.min(fullPath.length - 1, window.last - offset);
+        chart.setOption({ series: [{ data: fullPath.slice(Math.max(0, a), b + 1) }] });
+        return;
+      }
+
+      var from = data[Math.max(0, Math.min(span, first))][0];
+      var to = data[Math.max(0, Math.min(span, last))][0];
+      chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, startValue: from, endValue: to });
     });
   }
 
@@ -549,18 +625,32 @@ function initSwoopPlots(payload) {
       });
       chart.off('dataZoom');
       chart.on('dataZoom', function () {
-        var zoom = chart.getModel().getComponent('dataZoom', 0).option;
-        syncZoom(panel.id, (zoom.start || 0) / 100, (zoom.end === undefined ? 100 : zoom.end) / 100);
+        var component = chart.getModel().getComponent('dataZoom', 0);
+        if (!component) return;
+        var range = zoomRange(chart, component.option);
+        if (range) syncZoom(panel.id, range[0], range[1]);
         scheduleRescale();
       });
       chart.getZr().off('dblclick');
       chart.getZr().on('dblclick', function () {
         if (mode !== 'z') return;
-        chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, start: 0, end: 100 });
-        syncZoom(panel.id, 0, 1);
-        scheduleRescale();
+        resetZoom();
         chart.dispatchAction({ type: 'brush', areas: [] });
         clearStats(panel.id);
+      });
+
+      var lastClick = 0;
+      chart.getZr().off('click');
+      chart.getZr().on('click', function () {
+        var now = Date.now();
+        if (mode === 'z' && now - lastClick < 400) {
+          resetZoom();
+          chart.dispatchAction({ type: 'brush', areas: [] });
+          clearStats(panel.id);
+          lastClick = 0;
+          return;
+        }
+        lastClick = now;
       });
     });
   }
@@ -697,6 +787,9 @@ function initSwoopPlots(payload) {
       chart.setOption(optionFor(panel, u), true);
       chart.resize();
       ensureDots(panel);
+      if (panel.id === 'swoop-overhead') {
+        fullPath = (chart.getOption().series[0].data || []).slice();
+      }
     });
   }
 
@@ -738,6 +831,10 @@ function initSwoopPlots(payload) {
 
   window.swoopValues = function () {
     return { expanded: expandedId, charts: Object.keys(charts) };
+  };
+
+  window.swoopResetZoom = function () {
+    resetZoom();
   };
 }
 
