@@ -91,9 +91,15 @@ function initSwoopPlots(payload) {
     };
   }
 
+  /** The Settings tab owns the swoop points; the marks follow its toggle. */
+  function swoopPointsShown() {
+    var toggle = document.getElementById('swoop-points-toggle');
+    return !toggle || toggle.checked;
+  }
+
   /** Marks the swoop points with a dot on the curve, never with a guide line. */
   function markPoints(series, offset) {
-    var marks = payload.marks || [];
+    var marks = swoopPointsShown() ? payload.marks || [] : [];
     series.markPoint = {
       symbol: 'circle',
       symbolSize: 7,
@@ -819,6 +825,15 @@ function initSwoopPlots(payload) {
   var shownUnits = null;
 
   setupExpand();
+
+  var swoopPointsToggle = document.getElementById('swoop-points-toggle');
+  if (swoopPointsToggle) {
+    swoopPointsToggle.addEventListener('change', function () {
+      if (!rendered) return;
+      render();
+      if (expandedId !== null) hideCursors(expandedId);
+    });
+  }
 
   window.showSwoopPlots = function () {
     if (payload === null || payload === undefined) return;

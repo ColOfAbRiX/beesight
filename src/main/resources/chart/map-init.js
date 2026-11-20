@@ -76,12 +76,19 @@ function initTrackMap(payload) {
     });
   }
 
+  function settingChecked(id, fallback) {
+    var toggle = document.getElementById(id);
+    return toggle ? toggle.checked : fallback;
+  }
+
   function renderPins() {
     pinGroup.clearLayers();
     var windowed = state.from >= 0;
+    var jumpOn = settingChecked('points-toggle', true);
+    var swoopOn = settingChecked('swoop-points-toggle', true);
     pins.forEach(function (pin) {
       var groups = pin.data.g || [];
-      var shown = (state.stages && groups.indexOf('jump') >= 0) || (state.swoop && groups.indexOf('swoop') >= 0);
+      var shown = (jumpOn && groups.indexOf('jump') >= 0) || (swoopOn && groups.indexOf('swoop') >= 0);
       if (!shown) return;
       var inside = !windowed || (pin.data.i >= state.from && pin.data.i <= state.to);
       L.circleMarker(payload.track[pin.data.i], {
@@ -155,6 +162,11 @@ function initTrackMap(payload) {
     state.swoop = e.target.checked;
     renderColours();
     renderPins();
+  });
+
+  ['points-toggle', 'swoop-points-toggle'].forEach(function (id) {
+    var toggle = document.getElementById(id);
+    if (toggle) toggle.addEventListener('change', renderPins);
   });
 
   function fitFlight() {

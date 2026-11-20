@@ -361,8 +361,8 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "id=\"pill-measure\"",
         "id=\"pill-exit\"",
         "id=\"pill-ground\"",
-        "<input type=\"checkbox\" id=\"points-toggle\">",
-        "<input type=\"checkbox\" id=\"swoop-points-toggle\">",
+        "<input type=\"checkbox\" id=\"points-toggle\" checked>",
+        "<input type=\"checkbox\" id=\"swoop-points-toggle\" checked>",
         "id=\"unit-height\"",
         "id=\"unit-speed\"",
         "<button class=\"tab active\" data-tab=\"flight\">Flight Data</button>",
@@ -370,11 +370,13 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "<button class=\"tab\" data-tab=\"swoop\">Swoop</button>",
         "<button class=\"tab\" data-tab=\"wind\">Wind</button>",
         "<button class=\"tab\" data-tab=\"tables\">Tables</button>",
+        "<button class=\"tab\" data-tab=\"settings\">Settings</button>",
         "<section id=\"tab-flight\" class=\"tab-panel active\">",
         "<section id=\"tab-maps\" class=\"tab-panel\">",
         "<section id=\"tab-swoop\" class=\"tab-panel\">",
         "<section id=\"tab-wind\" class=\"tab-panel\">",
         "<section id=\"tab-tables\" class=\"tab-panel\">",
+        "<section id=\"tab-settings\" class=\"tab-panel\">",
       )
         .foreach(container => page should include(container))
       page should not include "id=\"stats\""
@@ -382,6 +384,15 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       val panel = page.slice(page.indexOf("<section id=\"tab-flight\""), page.indexOf("\n  </section>"))
       List("id=\"toolbar\"", "id=\"chart\"").foreach(container => panel should include(container))
       panel should not include "class=\"info\""
+      List("points-toggle", "swoop-points-toggle", "unit-height", "unit-speed").foreach(moved =>
+        panel should not include s"id=\"$moved\"",
+      )
+      val settings = panelOf(page, "settings")
+      List("points-toggle", "swoop-points-toggle", "unit-height", "unit-speed").foreach(control =>
+        settings should include(s"id=\"$control\""),
+      )
+      settings should include("Show jump points")
+      settings should include("Show swoop points")
       page should include("Detected Flight Stages")
       List("maps", "wind").foreach(name => panelOf(page, name) should not include "id=\"chart\"")
       panelOf(page, "wind") should include("class=\"placeholder\"")

@@ -118,6 +118,10 @@ private[beesight] object ChartHtml {
        |    .card tbody tr:hover td { background: #f5f9fd; }
        |    .card td.muted { color: #aaa; font-style: italic; }
        |    .tab-panel .card { max-width: none; }
+       |    #tab-settings .card { max-width: 420px; margin-bottom: 12px; }
+       |    .setting-rows { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; }
+       |    .setting-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #333; cursor: pointer; }
+       |    .setting-row span:first-child { min-width: 120px; }
        |    #toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
        |    #toolbar label { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
        |    #toolbar select { font-size: 13px; font-family: inherit; }
@@ -147,6 +151,7 @@ private[beesight] object ChartHtml {
        |      <button class="tab" data-tab="swoop">Swoop</button>
        |      <button class="tab" data-tab="wind">Wind</button>
        |      <button class="tab" data-tab="tables">Tables</button>
+       |      <button class="tab" data-tab="settings">Settings</button>
        |    </nav>
        |    <h1>Flight Analysis - ${fileName}</h1>
        |  </div>
@@ -157,10 +162,6 @@ private[beesight] object ChartHtml {
        |    <button id="pill-exit" class="pill set">Set Exit time (X)</button>
        |    <button id="pill-ground" class="pill set">Set Ground (N)</button>
        |    <label><input type="checkbox" id="tooltip-toggle" checked> Tooltip</label>
-       |    <label><input type="checkbox" id="points-toggle"> Jump Points</label>
-       |    <label><input type="checkbox" id="swoop-points-toggle"> Swoop Points</label>
-       |    <label>Height <select id="unit-height"><option value="m">m</option><option value="ft">ft</option></select></label>
-       |    <label>Speed <select id="unit-speed"><option value="m/s">m/s</option><option value="km/h">km/h</option><option value="mph">mph</option></select></label>
        |  </div>
        |  <div id="chart"></div>
        |  </section>
@@ -174,6 +175,22 @@ private[beesight] object ChartHtml {
        |  <section id="tab-wind" class="tab-panel"><p class="placeholder">No wind content yet.</p></section>
        |  <section id="tab-tables" class="tab-panel">
        |${ChartInfoTables.stagesTableJs(state.stages)}
+       |  </section>
+       |  <section id="tab-settings" class="tab-panel">
+       |    <div class="card">
+       |      <h3>Points</h3>
+       |      <div class="setting-rows">
+       |        <label class="setting-row"><input type="checkbox" id="points-toggle" checked> <span>Show jump points</span></label>
+       |        <label class="setting-row"><input type="checkbox" id="swoop-points-toggle" checked> <span>Show swoop points</span></label>
+       |      </div>
+       |    </div>
+       |    <div class="card">
+       |      <h3>Unit of measure</h3>
+       |      <div class="setting-rows">
+       |        <label class="setting-row"><span>Height</span><select id="unit-height"><option value="m">m</option><option value="ft">ft</option></select></label>
+       |        <label class="setting-row"><span>Speed</span><select id="unit-speed"><option value="m/s">m/s</option><option value="km/h">km/h</option><option value="mph">mph</option></select></label>
+       |      </div>
+       |    </div>
        |  </section>
        |  <script>
        |    (function () {
