@@ -46,14 +46,30 @@ echo "native-image: ${NATIVE_IMAGE_VERSION%%$'\n'*}"
 echo ""
 
 cd "$PROJECT_DIR"
-sbt --no-colors "; test; set graalVMNativeImageCommand := \"$GRAALVM_HOME/bin/native-image\"; nativeImage"
+BUILD_LOG="$(mktemp)"
+sbt --no-colors "; test; set graalVMNativeImageCommand := \"$GRAALVM_HOME/bin/native-image\"; nativeImage" 2>&1 | tee "$BUILD_LOG"
 
 echo ""
 echo "=== Installing to dist/ ==="
 
-BINARY="$(find "$PROJECT_DIR/target" -type f -path '*/graalvm-native-image/beesight' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2- || true)"
+BINARY="$(grep -oE '/[^ ]+ \(executable, [0-9.]+[KMG]iB\)' "$BUILD_LOG" | tail -1 | sed -E 's/ \(executable.*$//' || true)"
 if [ -z "$BINARY" ]; then
-  echo "No native image found under target/ — did 'sbt nativeImage' succeed?" >&2
+  BINARY="$(
+    {
+      find "$PROJECT_DIR/target" -type f -path '*/graalvm-native-image/beesight' -printf '%T@ %p\n' 2>/dev/null || true
+      find "$HOME/.sbt/projects" -type f -path '*/graalvm-native-image/beesight' -printf '%T@ %p\n' 2>/dev/null || true
+    } | sort -rn | head -1 | cut -d' ' -f2-
+  )"
+fi
+if [ -z "$BINARY" ] || [ ! -f "$BINARY" ]; then
+  echo "No native image found — did 'sbt nativeImage' succeed?" >&2
+  exit 1
+fi
+
+NEWEST_SOURCE="$(find "$PROJECT_DIR/src" "$PROJECT_DIR/beesight-detection/src" "$PROJECT_DIR/build.sbt" -newer "$BINARY" -print -quit 2>/dev/null || true)"
+if [ -n "$NEWEST_SOURCE" ]; then
+  echo "error: the native image at $BINARY is older than $NEWEST_SOURCE" >&2
+  echo "The build did not pick up the latest sources; refusing to install a stale binary." >&2
   exit 1
 fi
 
