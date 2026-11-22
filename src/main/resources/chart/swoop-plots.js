@@ -4,7 +4,9 @@
  */
 function initSwoopPlots(payload) {
   var panels = [
-    { id: 'swoop-overhead', title: 'Overhead', axis: 'distance', offset: 0 },
+    { id: 'swoop-overhead', title: 'Overhead', axis: 'path', offset: 0 },
+    { id: 'swoop-front', title: 'Front view', axis: 'path', offset: 0 },
+    { id: 'swoop-side', title: 'Side view', axis: 'path', offset: 0 },
     { id: 'swoop-dive', title: 'Dive Speed', axis: 'altitude', offset: 0 },
     { id: 'swoop-swoop', title: 'Swoop Speed', axis: 'distance', offset: 0 },
     { id: 'swoop-angle', title: 'Dive Angle', axis: 'altitude', offset: 0 },
@@ -14,7 +16,7 @@ function initSwoopPlots(payload) {
 
   var charts = {};
   var dots = {};
-  var fullPath = null;
+  var fullPaths = {};
   var expandedId = null;
   var mode = 'z';
   var selections = {};
@@ -141,10 +143,46 @@ function initSwoopPlots(payload) {
     var xName;
     var yName;
 
-    if (panel.id === 'swoop-overhead') {
-      var overhead = payload.x.map(function (value, index) {
-        return [value * heightFactor(u.heightUnit), payload.y[index] * heightFactor(u.heightUnit)];
+    if (panel.axis === 'path') {
+      var along = payload.x.map(function (value) {
+        return value * heightFactor(u.heightUnit);
       });
+      var side = payload.y.map(function (value) {
+        return value * heightFactor(u.heightUnit);
+      });
+      var up = altitude;
+      var data;
+      var xLabel;
+      var yLabel;
+      var tip;
+      if (panel.id === 'swoop-overhead') {
+        data = along.map(function (value, index) {
+          return [value, side[index]];
+        });
+        xLabel = 'x distance from landing (' + hUnit + ')';
+        yLabel = 'y distance from landing (' + hUnit + ')';
+        tip = function (item) {
+          return xLabel + ': ' + sig4(item.value[0]) + '<br/>' + yLabel + ': ' + sig4(item.value[1]);
+        };
+      } else if (panel.id === 'swoop-front') {
+        data = side.map(function (value, index) {
+          return [-value, up[index]];
+        });
+        xLabel = 'y distance from landing (' + hUnit + ')';
+        yLabel = 'Altitude (' + hUnit + ')';
+        tip = function (item) {
+          return xLabel + ': ' + sig4(-item.value[0]) + '<br/>' + yLabel + ': ' + sig4(item.value[1]);
+        };
+      } else {
+        data = along.map(function (value, index) {
+          return [value, up[index]];
+        });
+        xLabel = 'x distance from landing (' + hUnit + ')';
+        yLabel = 'Altitude (' + hUnit + ')';
+        tip = function (item) {
+          return xLabel + ': ' + sig4(item.value[0]) + '<br/>' + yLabel + ': ' + sig4(item.value[1]);
+        };
+      }
       series = [
         {
           name: 'Path',
@@ -153,7 +191,7 @@ function initSwoopPlots(payload) {
           color: '#1f77b4',
           itemStyle: { color: '#1f77b4' },
           lineStyle: { color: '#1f77b4', width: 2 },
-          data: overhead,
+          data: data,
         },
       ];
       markPoints(series[0], 0);
@@ -164,13 +202,13 @@ function initSwoopPlots(payload) {
         tooltip: tooltipConfig(function (params) {
           var item = params && params[0];
           if (!item || !item.value) return '';
-          return 'Distance east (' + hUnit + '): ' + sig4(item.value[0]) + '<br/>Distance north (' + hUnit + '): ' + sig4(item.value[1]);
+          return tip(item);
         }),
         toolbox: { show: false },
         brush: { xAxisIndex: 0, brushType: 'lineX', brushMode: 'single', transformable: false, throttleType: 'debounce', toolbox: [] },
         dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseWheel: false, moveOnMouseMove: false }],
-        xAxis: Object.assign(axis('Distance east (' + hUnit + ')'), { splitLine: { show: false } }),
-        yAxis: axis('Distance north (' + hUnit + ')'),
+        xAxis: Object.assign(axis(xLabel), { splitLine: { show: false } }),
+        yAxis: axis(yLabel),
         series: series,
       };
     }
@@ -429,7 +467,7 @@ function initSwoopPlots(payload) {
       showStats(panel, selectionStats(panel, low, high), low, high);
       return;
     }
-    if (panel.id === 'swoop-overhead') {
+    if (panel.axis === 'path') {
       var window = sampleWindow(panel.id, low, high);
       if (window) applyWindow(panel.id, window.first, window.last);
     } else {
@@ -522,13 +560,14 @@ function initSwoopPlots(payload) {
   function resetZoom() {
     syncing = true;
     try {
-      if (fullPath) {
-        var overheadChart = charts['swoop-overhead'];
-        if (overheadChart) overheadChart.setOption({ series: [{ data: fullPath.slice() }] });
-      }
       panels.forEach(function (panel) {
         var chart = charts[panel.id];
-        if (!chart || panel.id === 'swoop-overhead') return;
+        if (!chart) return;
+        if (panel.axis === 'path') {
+          var full = fullPaths[panel.id];
+          if (full) chart.setOption({ series: [{ data: full.slice() }] });
+          return;
+        }
         var data = chart.getOption().series[0].data || [];
         if (data.length < 2) return;
         var xs = data.map(function (point) {
@@ -615,11 +654,12 @@ function initSwoopPlots(payload) {
       }
       if (first > span) return;
 
-      if (panel.id === 'swoop-overhead') {
-        if (!fullPath) return;
+      if (panel.axis === 'path') {
+        var full = fullPaths[panel.id];
+        if (!full) return;
         var a = Math.max(0, window.first - offset);
-        var b = Math.min(fullPath.length - 1, window.last - offset);
-        chart.setOption({ series: [{ data: fullPath.slice(Math.max(0, a), b + 1) }] });
+        var b = Math.min(full.length - 1, window.last - offset);
+        chart.setOption({ series: [{ data: full.slice(Math.max(0, a), b + 1) }] });
         return;
       }
 
@@ -801,8 +841,8 @@ function initSwoopPlots(payload) {
       chart.setOption(optionFor(panel, u), true);
       chart.resize();
       ensureDots(panel);
-      if (panel.id === 'swoop-overhead') {
-        fullPath = (chart.getOption().series[0].data || []).slice();
+      if (panel.axis === 'path') {
+        fullPaths[panel.id] = (chart.getOption().series[0].data || []).slice();
       }
     });
   }

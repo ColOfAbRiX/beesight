@@ -494,6 +494,49 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       dist.head should be < dist.last
     }
 
+    "measures the ground path along the landing direction" in {
+      val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), state)
+
+      def axis(field: String): List[Double] =
+        payload.flatMap(_.hcursor.downField(field).as[List[Double]].toOption).getOrElse(Nil)
+
+      val along = axis("x")
+      val side  = axis("y")
+
+      along.last shouldBe 0.0
+      side.last shouldBe 0.0
+      along.head should be < along.last
+    }
+
+    "puts a straight approach on the landing axis" in {
+      val straight = state.copy(
+        lats = Vector(46.100000, 46.100010, 46.100020),
+        lons = Vector(7.200000, 7.200000, 7.200000),
+      )
+      val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), straight)
+
+      val side = payload.flatMap(_.hcursor.downField("y").as[List[Double]].toOption).getOrElse(Nil)
+
+      side.foreach(value => math.abs(value) should be < 0.5)
+    }
+
+    "turns the path with the landing direction" in {
+      val flyingEast = state.copy(
+        lats = Vector(46.100000, 46.100000, 46.100000),
+        lons = Vector(7.200000, 7.200010, 7.200020),
+      )
+      val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), flyingEast)
+
+      def axis(field: String): List[Double] =
+        payload.flatMap(_.hcursor.downField(field).as[List[Double]].toOption).getOrElse(Nil)
+
+      val along = axis("x")
+      val side  = axis("y")
+
+      along.head should be < 0.0
+      side.foreach(value => math.abs(value) should be < 0.5)
+    }
+
     "is absent without a swoop" in {
       ChartSwoopPlots.payloadJson(metrics, None, state) shouldBe None
     }
@@ -504,6 +547,8 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       List(
         "id=\"swoop-plots\"",
         "id=\"swoop-overhead\"",
+        "id=\"swoop-front\"",
+        "id=\"swoop-side\"",
         "id=\"swoop-dive\"",
         "id=\"swoop-swoop\"",
         "id=\"swoop-angle\"",
@@ -513,6 +558,10 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "var swoopGz = \"",
         "function initSwoopPlots",
       ).foreach(fragment => page should include(fragment))
+
+      page.indexOf("id=\"swoop-overhead\"") should be < page.indexOf("id=\"swoop-front\"")
+      page.indexOf("id=\"swoop-front\"") should be < page.indexOf("id=\"swoop-side\"")
+      page.indexOf("id=\"swoop-side\"") should be < page.indexOf("id=\"swoop-dive\"")
     }
 
     "marks the swoop points and finds where the swoop speed starts" in {

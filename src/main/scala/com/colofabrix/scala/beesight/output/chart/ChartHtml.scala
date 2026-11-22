@@ -29,6 +29,8 @@ private[beesight] object ChartHtml {
     if hasSwoopPlots then
       val panels = List(
         "swoop-overhead" -> "Overhead",
+        "swoop-front"    -> "Front view",
+        "swoop-side"     -> "Side view",
         "swoop-dive"     -> "Dive Speed",
         "swoop-swoop"    -> "Swoop Speed",
         "swoop-angle"    -> "Dive Angle",

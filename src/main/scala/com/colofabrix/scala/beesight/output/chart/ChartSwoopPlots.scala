@@ -65,7 +65,6 @@ private[chart] object ChartSwoopPlots {
         "speedFrom" -> Json.fromInt(math.max(0, math.min(rows.size - 1, swoop.maxHorizontalSpeed.idx.toInt - window.from))),
       )
     }
-
   /** The landing point, or the last point of the window when the landing was not detected. */
   private def landingIndex[A](state: ChartState[A], window: Window): Int =
     state.stages.landing
@@ -83,6 +82,10 @@ private[chart] object ChartSwoopPlots {
     flown.map(total => total - zero)
 
   /** Positions of the window in metres, with the landing point at the origin. */
+  /**
+   * The ground path in the landing frame: the x axis runs along the landing direction and the y axis is orthogonal to
+   * it, both measured from the landing point.
+   */
   private def groundPath[A](state: ChartState[A], rows: Vector[FlightMetric], landing: Int): Vector[(Double, Double)] =
     val positions: Map[Instant, (Double, Double)] =
       state.times
@@ -90,19 +93,59 @@ private[chart] object ChartSwoopPlots {
         .collect { case (time, (lat, lon)) if lat != 0.0 && lon != 0.0 => time -> (lat, lon) }
         .toMap
 
+    val lat0 = positions.values.headOption.map(_._1).getOrElse(0.0)
+    val lon0 = positions.values.headOption.map(_._2).getOrElse(0.0)
+
     val local = rows.map { row =>
       positions.get(row.time) match
         case Some((lat, lon)) =>
-          val lat0 = positions.values.headOption.map(_._1).getOrElse(lat)
-          val lon0 = positions.values.headOption.map(_._2).getOrElse(lon)
-          val x    = math.toRadians(lon - lon0) * math.cos(math.toRadians(lat0)) * 6371000.0
-          val y    = math.toRadians(lat - lat0) * 6371000.0
+          val x = math.toRadians(lon - lon0) * math.cos(math.toRadians(lat0)) * 6371000.0
+          val y = math.toRadians(lat - lat0) * 6371000.0
           (x, y)
         case None => (0.0, 0.0)
     }
 
     val (x0, y0) = local.lift(math.max(0, math.min(landing, local.size - 1))).getOrElse((0.0, 0.0))
-    local.map((x, y) => (x - x0, y - y0))
+    val fromLanding = local.map((x, y) => (x - x0, y - y0))
+
+    val (east, north) = landingDirection(rows, landing, positions)
+    fromLanding.map { case (x, y) =>
+      val along = x * east + y * north
+      val side  = -x * north + y * east
+      (along, side)
+    }
+
+  /**
+   * The unit vector of the landing direction, taken from the fixes just before touchdown and falling back to the course
+   * of the landing sample.
+   */
+  private def landingDirection(
+    rows: Vector[FlightMetric],
+    landing: Int,
+    positions: Map[Instant, (Double, Double)],
+  ): (Double, Double) =
+    val last = math.max(0, math.min(landing, rows.size - 1))
+    val fixes: Vector[(Instant, Double, Double)] =
+      rows.take(last + 1).flatMap { row =>
+        positions.get(row.time).map((lat, lon) => (row.time, lat, lon))
+      }
+    val tail = fixes.takeRight(math.min(fixes.size, 10))
+
+    val bearing: Option[Double] =
+      if (tail.size >= 2 && tail.head._1 != tail.last._1) {
+        val (_, latA, lonA) = tail.head
+        val (_, latB, lonB) = tail.last
+        val dx = math.toRadians(lonB - lonA) * math.cos(math.toRadians((latA + latB) / 2.0))
+        val dy = math.toRadians(latB - latA)
+        Some(math.atan2(dx, dy))
+      } else None
+
+    bearing
+      .orElse(rows.lift(last).map(_.course).filter(c => !c.isNaN && !c.isInfinite).map(c => math.toRadians(c)))
+      .map { angle =>
+        (math.sin(angle), math.cos(angle))
+      }
+      .getOrElse((1.0, 0.0))
 
   private def round(value: Double): Json =
     Json.fromBigDecimal(BigDecimal(if value.isNaN || value.isInfinite then 0.0 else value).setScale(4, BigDecimal.RoundingMode.HALF_UP))
