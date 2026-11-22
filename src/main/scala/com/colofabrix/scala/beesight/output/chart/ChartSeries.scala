@@ -40,6 +40,8 @@ private[chart] object ChartSeries {
     "rgb(102, 51, 153)",
     "rgb(255, 215, 0)",
     "rgb(0, 128, 128)",
+    "rgb(204, 102, 119)",
+    "rgb(102, 204, 238)",
   )
 
   def traceSpecs[A](state: ChartState[A], metrics: Option[Vector[FlightMetric]]): List[TraceSpec] =
@@ -51,15 +53,17 @@ private[chart] object ChartSeries {
           TraceSpec("Vertical speed (m/s)", pick(_.verticalSpeed), "m/s", colors(1), on = true),
           TraceSpec("Horizontal speed (m/s)", pick(_.horizontalSpeed), "m/s", colors(2), on = false),
           TraceSpec("Total speed (m/s)", pick(_.totalSpeed), "m/s", colors(3), on = false),
-          TraceSpec("Glide ratio", pick(_.glideRatio), "ratio / coeff", colors(4), on = false),
-          TraceSpec("Lift coefficient", pick(_.liftCoefficient), "ratio / coeff", colors(5), on = false),
-          TraceSpec("Drag coefficient", pick(_.dragCoefficient), "ratio / coeff", colors(6), on = false),
-          TraceSpec("Dive angle (deg)", pick(_.diveAngle), "deg", colors(7), on = false),
-          TraceSpec("Dive rate (deg/s)", pick(_.diveRate), "deg/s", colors(8), on = false),
-          TraceSpec("Turn rate (deg/s)", pick(_.turnRate), "deg/s", colors(9), on = false),
-          TraceSpec("Acceleration H (m/s²)", pick(_.acceleration.horizontal), "m/s²", colors(10), on = false),
-          TraceSpec("Acceleration V (m/s²)", pick(_.acceleration.vertical), "m/s²", colors(11), on = false),
-          TraceSpec("Total energy (J/kg)", pick(_.totalEnergy), "J/kg", colors(12), on = false),
+          TraceSpec("Course (deg)", pick(_.course), "deg", colors(4), on = false),
+          TraceSpec("Course rate (deg/s)", pick(_.courseRate), "deg/s", colors(5), on = false),
+          TraceSpec("Glide ratio", pick(_.glideRatio), "ratio / coeff", colors(6), on = false),
+          TraceSpec("Lift coefficient", pick(_.liftCoefficient), "ratio / coeff", colors(7), on = false),
+          TraceSpec("Drag coefficient", pick(_.dragCoefficient), "ratio / coeff", colors(8), on = false),
+          TraceSpec("Dive angle (deg)", pick(_.diveAngle), "deg", colors(9), on = false),
+          TraceSpec("Dive rate (deg/s)", pick(_.diveRate), "deg/s", colors(10), on = false),
+          TraceSpec("Turn rate (deg/s)", pick(_.turnRate), "deg/s", colors(11), on = false),
+          TraceSpec("Acceleration H (m/s²)", pick(_.acceleration.horizontal), "m/s²", colors(12), on = false),
+          TraceSpec("Acceleration V (m/s²)", pick(_.acceleration.vertical), "m/s²", colors(13), on = false),
+          TraceSpec("Total energy (J/kg)", pick(_.totalEnergy), "J/kg", colors(14), on = false),
         )
       case None =>
         List(

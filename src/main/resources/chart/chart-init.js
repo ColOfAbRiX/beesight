@@ -752,11 +752,13 @@ function initChart(option) {
   heightSelect.addEventListener('change', function () {
     heightUnit = heightSelect.value;
     applyAxes();
+    window.dispatchEvent(new CustomEvent('beesight-units'));
   });
 
   speedSelect.addEventListener('change', function () {
     speedUnit = speedSelect.value;
     applyAxes();
+    window.dispatchEvent(new CustomEvent('beesight-units'));
   });
 
   document.addEventListener('keydown', function (event) {

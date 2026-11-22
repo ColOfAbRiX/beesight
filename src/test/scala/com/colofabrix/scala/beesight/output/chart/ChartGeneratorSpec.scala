@@ -75,27 +75,31 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     "rgb(102, 51, 153)",
     "rgb(255, 215, 0)",
     "rgb(0, 128, 128)",
+    "rgb(204, 102, 119)",
+    "rgb(102, 204, 238)",
   )
 
-  private val metricNames: List[(String, Int)] = List(
-    ("Altitude (m)", 0),
-    ("Vertical speed (m/s)", 1),
-    ("Horizontal speed (m/s)", 2),
-    ("Total speed (m/s)", 3),
-    ("Glide ratio", 4),
-    ("Lift coefficient", 5),
-    ("Drag coefficient", 6),
-    ("Dive angle (deg)", 7),
-    ("Dive rate (deg/s)", 8),
-    ("Turn rate (deg/s)", 9),
-    ("Acceleration H (m/s²)", 10),
-    ("Acceleration V (m/s²)", 11),
-    ("Total energy (J/kg)", 12),
+  private val metricNames: List[(String, Int, String)] = List(
+    ("Altitude (m)", 0, "rgb(31, 119, 180)"),
+    ("Vertical speed (m/s)", 1, "rgb(255, 127, 14)"),
+    ("Horizontal speed (m/s)", 2, "rgb(44, 160, 44)"),
+    ("Total speed (m/s)", 3, "rgb(214, 39, 40)"),
+    ("Course (deg)", 4, "rgb(148, 103, 189)"),
+    ("Course rate (deg/s)", 5, "rgb(140, 86, 75)"),
+    ("Glide ratio", 6, "rgb(227, 119, 194)"),
+    ("Lift coefficient", 7, "rgb(127, 127, 127)"),
+    ("Drag coefficient", 8, "rgb(188, 189, 34)"),
+    ("Dive angle (deg)", 9, "rgb(23, 190, 207)"),
+    ("Dive rate (deg/s)", 10, "rgb(102, 51, 153)"),
+    ("Turn rate (deg/s)", 11, "rgb(255, 215, 0)"),
+    ("Acceleration H (m/s²)", 12, "rgb(0, 128, 128)"),
+    ("Acceleration V (m/s²)", 13, "rgb(204, 102, 119)"),
+    ("Total energy (J/kg)", 14, "rgb(102, 204, 238)"),
   )
 
-  private val basicNames: List[(String, Int)] = List(
-    ("Altitude (m)", 0),
-    ("Vertical speed (m/s)", 1),
+  private val basicNames: List[(String, Int, String)] = List(
+    ("Altitude (m)", 0, "rgb(31, 119, 180)"),
+    ("Vertical speed (m/s)", 1, "rgb(255, 127, 14)"),
   )
 
   "ChartOption option" - {
@@ -137,6 +141,8 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         boundsOf(Vector.fill(3)(40.0)),
         boundsOf(Vector.fill(3)(30.0)),
         boundsOf(Vector.fill(3)(50.0)),
+        boundsOf(Vector.fill(3)(315.0)),
+        boundsOf(Vector.fill(3)(12.5)),
         boundsOf(Vector.fill(3)(0.75)),
         boundsOf(Vector.fill(3)(0.4)),
         boundsOf(Vector.fill(3)(0.1)),
@@ -152,6 +158,8 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "m/s",
         "m/s",
         "m/s",
+        "deg",
+        "deg/s",
         "ratio / coeff",
         "ratio / coeff",
         "ratio / coeff",
@@ -162,7 +170,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "m/s²",
         "J/kg",
       )
-      val traceOn = List(true, true) ++ List.fill(11)(false)
+      val traceOn = List(true, true) ++ List.fill(13)(false)
       val expected = Json.obj(
         "animation" -> Json.False,
         "tooltip" -> Json.obj(
@@ -219,7 +227,16 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       )
 
       val option = ChartOption.option(state, Some(metrics), None)
-      val actual = option.asObject.map(_.remove("series").remove("legend").asJson).getOrElse(Json.Null)
+      val actual = option.asObject.map(_.remove("series").remove("legend").remove("times").asJson).getOrElse(Json.Null)
+
+      actual shouldBe expected
+    }
+
+    "carries the absolute timestamp of every sample" in {
+      val expected = List("2026-01-15T10:00:00Z", "2026-01-15T10:00:01Z", "2026-01-15T10:00:02Z")
+
+      val option = ChartOption.option(state, Some(metrics), None)
+      val actual = option.hcursor.downField("times").as[List[String]].getOrElse(Nil)
 
       actual shouldBe expected
     }
@@ -369,13 +386,13 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "<button class=\"tab\" data-tab=\"maps\">Maps</button>",
         "<button class=\"tab\" data-tab=\"swoop\">Swoop</button>",
         "<button class=\"tab\" data-tab=\"wind\">Wind</button>",
-        "<button class=\"tab\" data-tab=\"tables\">Tables</button>",
+        "<button class=\"tab\" data-tab=\"data\">Data</button>",
         "<button class=\"tab\" data-tab=\"settings\">Settings</button>",
         "<section id=\"tab-flight\" class=\"tab-panel active\">",
         "<section id=\"tab-maps\" class=\"tab-panel\">",
         "<section id=\"tab-swoop\" class=\"tab-panel\">",
         "<section id=\"tab-wind\" class=\"tab-panel\">",
-        "<section id=\"tab-tables\" class=\"tab-panel\">",
+        "<section id=\"tab-data\" class=\"tab-panel\">",
         "<section id=\"tab-settings\" class=\"tab-panel\">",
       )
         .foreach(container => page should include(container))
@@ -407,18 +424,25 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         .foreach(fragment => page should include(fragment))
     }
 
-    "renders the flight stages table in the Tables tab" in {
-      val page = pageOf(state, Some(metrics), Some(swoop))
-      val tables = panelOf(page, "tables")
+    "keeps the flight stages in the Flight Data tab and the raw table in the Data tab" in {
+      val page   = pageOf(state, Some(metrics), Some(swoop))
+      val flight = panelOf(page, "flight")
+      val data   = panelOf(page, "data")
 
       List(
         "Detected Flight Stages",
         "<th>Altitude (<span class=\"unit-height-label\">m</span>)</th>",
         "<tr><td>Takeoff</td>",
         "class=\"card\"",
-      ).foreach(fragment => tables should include(fragment))
-      tables should not include "Swoop Analysis"
+      ).foreach(fragment => flight should include(fragment))
+      flight should not include "Swoop Analysis"
+
+      data should not include "Detected Flight Stages"
+      data should include("id=\"data-card\"")
       page should not include "<li>"
+      List("id=\"data-columns\"", "id=\"data-table-wrap\"", "function initDataTab", "window.showDataTable").foreach(fragment =>
+        page should include(fragment),
+      )
     }
 
     "renders the swoop table in the Swoop tab" in {
@@ -798,8 +822,8 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
   private def seriesOf(option: Json): List[Json] =
     option.hcursor.downField("series").as[List[Json]].getOrElse(Nil)
 
-  private def configsOf(names: List[(String, Int)]): List[(String, Int, String)] =
-    names.zip(palette).map { case ((name, axis), color) => (name, axis, color) }
+  private def configsOf(names: List[(String, Int, String)]): List[(String, Int, String)] =
+    names
 
   private def configOf(series: Json): (String, Int, String) =
     (

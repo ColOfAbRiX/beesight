@@ -96,6 +96,7 @@ private[chart] object ChartOption {
         ),
       ),
       "series"   -> Json.fromValues(ChartSeries.seriesJson(traces, markers, xs, t0)),
+      "times"    -> Json.fromValues(state.times.map(_.toString.asJson)),
     )
 
   def chartDefaultsJson[A](state: ChartState[A], metrics: Option[Vector[FlightMetric]]): Json =

@@ -21,6 +21,7 @@ private[beesight] object ChartHtml {
   private lazy val leafletCss  = resource("/chart/leaflet.css")
   private lazy val mapInitJs   = resource("/chart/map-init.js")
   private lazy val swoopPlotsJs = resource("/chart/swoop-plots.js")
+  private lazy val dataTableJs  = resource("/chart/data-table.js")
 
   private def swoopContent(swoop: Option[SwoopData]): String =
     if swoop.isDefined then ChartInfoTables.swoopTableJs(swoop)
@@ -121,6 +122,20 @@ private[beesight] object ChartHtml {
        |    .card td.muted { color: #aaa; font-style: italic; }
        |    .tab-panel .card { max-width: none; }
        |    #tab-settings .card { max-width: 420px; margin-bottom: 12px; }
+       |    #data-card { margin-top: 12px; display: flex; flex-direction: column; }
+       |    #data-card h3 { flex: none; }
+       |    #flight-stages { margin-top: 8px; }
+       |    #data-columns { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 18px; border-bottom: 1px solid #eee; font-size: 12px; color: #444; }
+       |    #data-columns label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+       |    #data-columns label.data-column-fixed { color: #999; cursor: default; }
+       |    #data-table-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
+       |    .data-table { font-size: 12px; }
+       |    .data-table th, .data-table td { padding: 4px 12px; }
+       |    .data-table thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
+       |    .data-table tr.row-jump td { background: #eef6ec; }
+       |    .data-table tr.row-swoop td { background: #fff4e8; }
+       |    .event-tag { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; background: #dfeedd; color: #2f5c28; }
+       |    .data-table tr.row-swoop .event-tag { background: #fde3c8; color: #7a4a10; }
        |    .setting-rows { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; }
        |    .setting-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #333; cursor: pointer; }
        |    .setting-row span:first-child { min-width: 120px; }
@@ -152,7 +167,7 @@ private[beesight] object ChartHtml {
        |      <button class="tab" data-tab="maps">Maps</button>
        |      <button class="tab" data-tab="swoop">Swoop</button>
        |      <button class="tab" data-tab="wind">Wind</button>
-       |      <button class="tab" data-tab="tables">Tables</button>
+       |      <button class="tab" data-tab="data">Data</button>
        |      <button class="tab" data-tab="settings">Settings</button>
        |    </nav>
        |    <h1>Flight Analysis - ${fileName}</h1>
@@ -166,6 +181,9 @@ private[beesight] object ChartHtml {
        |    <label><input type="checkbox" id="tooltip-toggle" checked> Tooltip</label>
        |  </div>
        |  <div id="chart"></div>
+       |  <div id="flight-stages">
+       |${ChartInfoTables.stagesTableJs(state.stages)}
+       |  </div>
        |  </section>
        |  <section id="tab-maps" class="tab-panel">
        |${mapBody}
@@ -175,8 +193,12 @@ private[beesight] object ChartHtml {
        |${swoopContent(swoop)}
        |  </section>
        |  <section id="tab-wind" class="tab-panel"><p class="placeholder">No wind content yet.</p></section>
-       |  <section id="tab-tables" class="tab-panel">
-       |${ChartInfoTables.stagesTableJs(state.stages)}
+       |  <section id="tab-data" class="tab-panel">
+       |    <div class="card" id="data-card">
+       |      <h3>Flight Data</h3>
+       |      <div id="data-columns"></div>
+       |      <div id="data-table-wrap"></div>
+       |    </div>
        |  </section>
        |  <section id="tab-settings" class="tab-panel">
        |    <div class="card">
@@ -206,6 +228,7 @@ private[beesight] object ChartHtml {
        |          tab.blur();
        |          if (tab.dataset.tab === 'maps' && window.showTrackMap) { window.showTrackMap(); }
        |          if (tab.dataset.tab === 'swoop' && window.showSwoopPlots) { window.showSwoopPlots(); }
+       |          if (tab.dataset.tab === 'data' && window.showDataTable) { window.showDataTable(); }
        |          if (typeof window.syncTableUnits === 'function') { window.syncTableUnits(); }
        |          window.dispatchEvent(new Event('resize'));
        |        });
@@ -217,6 +240,7 @@ private[beesight] object ChartHtml {
        |  <script>__CHART_INIT__</script>
        |  <script>__MAP_INIT__</script>
        |  <script>__SWOOP_PLOTS__</script>
+       |  <script>__DATA_TABLE__</script>
        |  <script>
        |    (function () {
        |      var height = document.getElementById('unit-height');
@@ -239,7 +263,20 @@ private[beesight] object ChartHtml {
        |        var bytes = Uint8Array.from(atob(optionGz), function (c) { return c.charCodeAt(0); });
        |        var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
        |        var option = JSON.parse(await new Response(stream).text());
+       |        var chartTimes = option.times || [];
+       |        delete option.times;
        |        initChart(option);
+       |        var dataShown = false;
+       |        window.showDataTable = function () {
+       |          if (typeof initDataTab === 'function') {
+       |            if (!dataShown) {
+       |              dataShown = true;
+       |              initDataTab(option, chartTimes);
+       |            } else if (typeof window.showDataTableFit === 'function') {
+       |              window.showDataTableFit();
+       |            }
+       |          }
+       |        };
        |        if (swoopGz) {
        |          var swoopBytes = Uint8Array.from(atob(swoopGz), function (c) { return c.charCodeAt(0); });
        |          var swoopStream = new Blob([swoopBytes]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -260,5 +297,6 @@ private[beesight] object ChartHtml {
          .replace("__CHART_INIT__", chartInitJs)
          .replace("__MAP_INIT__", if mapJson.isEmpty then "" else mapInitJs)
          .replace("__SWOOP_PLOTS__", if swoopJson.isEmpty then "" else swoopPlotsJs)
+         .replace("__DATA_TABLE__", dataTableJs)
 
 }
