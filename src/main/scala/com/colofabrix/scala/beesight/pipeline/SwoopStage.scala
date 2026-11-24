@@ -4,6 +4,7 @@ import cats.effect.IO
 import cats.syntax.all.*
 import com.colofabrix.scala.beesight.*
 import com.colofabrix.scala.beesight.IOConfig
+import com.colofabrix.scala.beesight.detection.config.Altitude
 import com.colofabrix.scala.beesight.detection.model.*
 import com.colofabrix.scala.beesight.detection.readers.*
 import com.colofabrix.scala.beesight.detection.swoop.SwoopAnalyser
@@ -25,7 +26,12 @@ object SwoopStage {
         val stages = config.command.resolvedStages
 
         if stages.wants(Stage.Swoop) || stages.wants(Stage.Charts) then
-          SwoopAnalyser(config.detectionConfig.swoop)
+          val ground =
+            events
+              .landing
+              .map(point => Altitude(point.altitude))
+
+          SwoopAnalyser(config.detectionConfig.swoop, ground)
             .analyse[IO, A](events, fs2.Stream.emits[IO, A](points))
             .to[IOConfig]
             .map(swoop => AnalysedSwoop(swoop))

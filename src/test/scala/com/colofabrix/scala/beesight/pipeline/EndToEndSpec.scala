@@ -4,7 +4,7 @@ import cats.effect.unsafe.implicits.global
 import com.colofabrix.scala.beesight.FileProcessor
 import com.colofabrix.scala.beesight.config.{ Command, Config, GlobalOptions }
 import com.colofabrix.scala.beesight.detection.config.Speed
-import com.colofabrix.scala.beesight.metadata.{ MetadataFile, MetadataFileJson }
+import com.colofabrix.scala.beesight.metadata.{ MetadataFile, MetadataFileJson, StoredSwoopData }
 import io.circe.parser
 import java.nio.file.{ Files, Path, Paths }
 import org.scalatest.freespec.AnyFreeSpec
@@ -70,6 +70,19 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
       val metadataFile = readMetadataFile(inputFile)
       metadataFile.map(_.jumpevents.isDefined) shouldBe Some(true)
       metadataFile.map(_.cut.isDefined) shouldBe Some(true)
+    }
+
+    "takes the swoop ground from the landing point detected for the flight" in withWorkspace("swoop-ground") {
+      (inputFile, inputDir, outputDir) =>
+        run(inputFile, inputDir, outputDir, Command.Analyse)
+
+        val landingAltitude = readMetadataFile(inputFile).flatMap(_.jumpevents).flatMap(_.landing).map(_.altitude)
+        val swoopGround     = parser
+          .decode[StoredSwoopData](Files.readString(outputDir.resolve("in").resolve("flysight_sample.swoop.json")))
+          .toOption
+          .map(_.ground)
+
+        swoopGround shouldBe landingAltitude
     }
 
     "writes nothing on a dry run" in withWorkspace("dryrun") { (inputFile, inputDir, outputDir) =>
