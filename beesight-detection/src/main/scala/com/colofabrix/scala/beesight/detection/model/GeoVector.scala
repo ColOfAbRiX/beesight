@@ -117,12 +117,13 @@ object GeoVector {
       val vert  = new Array[Double](n)
 
       var i = 0
-      while i < n do
+      while (i < n) {
         val v = values(i)
         north(i) = v.north
-        east(i) = v.east
-        vert(i) = v.vertical
-        i += 1
+        east(i)  = v.east
+        vert(i)  = v.vertical
+        i        += 1
+      }
 
       GeoVector(
         north = north.median,

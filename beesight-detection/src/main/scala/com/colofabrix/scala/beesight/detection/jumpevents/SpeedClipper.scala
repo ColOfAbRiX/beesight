@@ -23,7 +23,7 @@ private[jumpevents] class SpeedClipper private (config: JumpEventsConfig) {
       val clipped =
         window match {
           case filled: NonEmptyFilled[IndexedPoint] => clipWindow(filled)
-          case other                                => other
+          case other => other
         }
 
       clipped

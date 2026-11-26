@@ -10,14 +10,14 @@ import java.time.*
 /**
  * Dekunu Data Point, see https://github.com/ColOfAbRiX/dekunu-flysight-fix/blob/master/dekunu_to_flysight.py
  *
- * @param gpsTime          GPS time as Unix timestamp (seconds)
- * @param gpsLatitude      Latitude in micro-degrees (decimal degrees * 10^6)
- * @param gpsLongitude     Longitude in micro-degrees (decimal degrees * 10^6)
+ * @param gpsTime GPS time as Unix timestamp (seconds)
+ * @param gpsLatitude Latitude in micro-degrees (decimal degrees * 10^6)
+ * @param gpsLongitude Longitude in micro-degrees (decimal degrees * 10^6)
  * @param gpsAltitudeMeters Altitude above sea level (m)
- * @param gpsSpeedKnot     Ground speed (knots)
- * @param gpsAngleDegree   Course angle (degrees, 0 = North, 90 = East)
- * @param instVertSpeed    Instantaneous vertical speed (m/s), optional in the source file
- * @param gpsNumOfSats     Number of satellites used in the fix, optional in the source file
+ * @param gpsSpeedKnot Ground speed (knots)
+ * @param gpsAngleDegree Course angle (degrees, 0 = North, 90 = East)
+ * @param instVertSpeed Instantaneous vertical speed (m/s), optional in the source file
+ * @param gpsNumOfSats Number of satellites used in the fix, optional in the source file
  */
 final private[beesight] case class DekunuPoint(
   gpsTime: Long,
@@ -77,10 +77,13 @@ private[beesight] object DekunuPoint {
       .toSet
 
   given dekunuPointReader: FlysightReader[DekunuPoint] with {
+
     def time(point: DekunuPoint): Instant =
       Instant.ofEpochSecond(point.gpsTime)
+
     def altitude(point: DekunuPoint): Double =
       point.gpsAltitudeMeters
+
     def speed(point: DekunuPoint): GeoVector =
       val speedMs    = point.gpsSpeedKnot * KnotsToMs
       val headingRad = Math.toRadians(point.gpsAngleDegree)
@@ -89,24 +92,34 @@ private[beesight] object DekunuPoint {
         east = speedMs * Math.sin(headingRad),
         vertical = point.instVertSpeed.getOrElse(0.0),
       )
+
     def lat(point: DekunuPoint): Double =
       point.gpsLatitude / 1000000.0
+
     def lon(point: DekunuPoint): Double =
       point.gpsLongitude / 1000000.0
+
     def heading(point: DekunuPoint): Double =
       point.gpsAngleDegree
+
     def gpsFix(point: DekunuPoint): Option[Int] =
       None
+
     def horizontalAccuracy(point: DekunuPoint): Option[Double] =
       None
+
     def verticalAccuracy(point: DekunuPoint): Option[Double] =
       None
+
     def speedAccuracy(point: DekunuPoint): Option[Double] =
       None
+
     def courseAccuracy(point: DekunuPoint): Option[Double] =
       None
+
     def satellites(point: DekunuPoint): Option[Int] =
       point.gpsNumOfSats
+
   }
 
   given csvRowDecoder: CsvRowDecoder[DekunuPoint, String] with {
@@ -121,17 +134,18 @@ private[beesight] object DekunuPoint {
         gpsAngle      <- gpsAngleField.decode(row)
         instVertSpeed <- instVertSpeedField.decode(row)
         gpsNumOfSats  <- gpsNumOfSatsField.decode(row)
-      yield DekunuPoint(
-        gpsTime = gpsTime,
-        gpsLatitude = gpsLatitude,
-        gpsLongitude = gpsLongitude,
-        gpsAltitudeMeters = gpsAltitude,
-        gpsSpeedKnot = gpsSpeed,
-        gpsAngleDegree = gpsAngle,
-        instVertSpeed = instVertSpeed,
-        gpsNumOfSats = gpsNumOfSats,
-        extra = List.empty,
-      )
+      yield
+        DekunuPoint(
+          gpsTime = gpsTime,
+          gpsLatitude = gpsLatitude,
+          gpsLongitude = gpsLongitude,
+          gpsAltitudeMeters = gpsAltitude,
+          gpsSpeedKnot = gpsSpeed,
+          gpsAngleDegree = gpsAngle,
+          instVertSpeed = instVertSpeed,
+          gpsNumOfSats = gpsNumOfSats,
+          extra = List.empty,
+        )
 
   }
 

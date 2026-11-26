@@ -15,7 +15,11 @@ trait IOConfigValues {
   self: Suite =>
 
   private given testRuntime: IORuntime =
-    cats.effect.unsafe.implicits.global
+    cats
+      .effect
+      .unsafe
+      .implicits
+      .global
 
   extension [A](self: IOConfig[A]) {
 

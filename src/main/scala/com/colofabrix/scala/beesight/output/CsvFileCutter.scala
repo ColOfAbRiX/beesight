@@ -1,10 +1,10 @@
 package com.colofabrix.scala.beesight.output
 
+import com.colofabrix.scala.beesight.IOConfig
 import com.colofabrix.scala.beesight.config.*
 import com.colofabrix.scala.beesight.detection.model.*
 import com.colofabrix.scala.beesight.output.CsvFileCutter.*
 import scala.collection.immutable.Queue
-import com.colofabrix.scala.beesight.IOConfig
 
 /**
  * Cuts flight data streams to retain only flight-relevant points from takeoff to landing.
@@ -18,14 +18,14 @@ final private[beesight] class CsvFileCutter private (config: Config) {
     stream =>
       stream
         .fold(Vector.empty[RichRow[A]])(_ :+ _)
-        .flatMap { allPoints => 
+        .flatMap { allPoints =>
           fs2.Stream.emits(cutVector(allPoints).retained)
         }
 
   /**
    * Cuts the given points and reports what was kept, for the metadata file.
    */
-  def cutVector[A](points: Vector[RichRow[A]]): CutResult[A] = {
+  def cutVector[A](points: Vector[RichRow[A]]): CutResult[A] =
     val cut     = applyCutting(points)
     val ratio   = if points.isEmpty then 1.0 else cut.size.toDouble / points.size
     val applied = ratio >= config.dataCutterConfig.minRetainedPoints.value
@@ -44,7 +44,6 @@ final private[beesight] class CsvFileCutter private (config: Config) {
       ),
       retained = retained.map(_._2),
     )
-  }
 
   private def applyCutting[A](points: Vector[RichRow[A]]): Vector[Retained[A]] =
     fs2.Stream
@@ -86,9 +85,17 @@ final private[beesight] class CsvFileCutter private (config: Config) {
         .exists(l => index > l)
 
     if takeoffDetected then
-      val keep       = config.dataCutterConfig.keepBeforeTakeoff.value
-      val keptPoints = state.preBuffer.toVector.takeRight(keep)
-      val newState   = CutterState[A](CutterPhase.InFlight, Queue.empty, afterLandingCount = 0)
+      val keep =
+        config
+          .dataCutterConfig
+          .keepBeforeTakeoff
+          .value
+      val keptPoints =
+        state
+          .preBuffer
+          .toVector
+          .takeRight(keep)
+      val newState = CutterState[A](CutterPhase.InFlight, Queue.empty, afterLandingCount = 0)
       (newState, keptPoints :+ ((index, row)))
     else if landingPassed then
       val keptPoints                = state.preBuffer.toVector
@@ -141,11 +148,11 @@ private[beesight] object CsvFileCutter {
     retained: Vector[RichRow[A]],
   )
 
-  private type RichRow[A] = 
+  private type RichRow[A] =
     (FlightEvents, A)
 
   /** A retained row together with its zero-based position in the input data. */
-  private type Retained[A] = 
+  private type Retained[A] =
     (Long, RichRow[A])
 
   private type StreamState[A] =

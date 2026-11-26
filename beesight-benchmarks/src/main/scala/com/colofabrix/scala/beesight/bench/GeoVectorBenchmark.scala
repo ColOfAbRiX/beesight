@@ -24,7 +24,7 @@ class GeoVectorBenchmark {
 
   @Setup(Level.Trial)
   def setup(): Unit =
-    vec = GeoVector(12.3, 45.6, 78.9)
+    vec       = GeoVector(12.3, 45.6, 78.9)
     threshold = 100.0
 
   @Benchmark

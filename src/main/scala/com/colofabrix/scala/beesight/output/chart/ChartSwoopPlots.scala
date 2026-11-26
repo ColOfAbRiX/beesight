@@ -15,18 +15,16 @@ private[chart] object ChartSwoopPlots {
   final private[chart] case class Window(from: Int, to: Int)
 
   def windowOf(metrics: Vector[FlightMetric], swoop: SwoopData): Option[Window] =
-    Option.when(metrics.nonEmpty) {
-      val last = metrics.size - 1
-      val from = math.max(0, math.min(math.min(swoop.turnInitiation.index.toInt, swoop.stop.index.toInt), last))
-      val to   = math.min(last, math.max(from, swoop.stop.index.toInt))
-      Window(from, to)
-    }.filter(window => window.to > window.from)
+    Option
+      .when(metrics.nonEmpty) {
+        val last = metrics.size - 1
+        val from = math.max(0, math.min(math.min(swoop.turnInitiation.index.toInt, swoop.stop.index.toInt), last))
+        val to   = math.min(last, math.max(from, swoop.stop.index.toInt))
+        Window(from, to)
+      }
+      .filter(window => window.to > window.from)
 
-  def payloadJson[A](
-    metrics: Vector[FlightMetric],
-    swoop: Option[SwoopData],
-    state: ChartState[A],
-  ): Option[Json] =
+  def payloadJson[A](metrics: Vector[FlightMetric], swoop: Option[SwoopData], state: ChartState[A]): Option[Json] =
     for
       data   <- swoop
       window <- windowOf(metrics, data)
@@ -43,69 +41,94 @@ private[chart] object ChartSwoopPlots {
     val ground = swoop.ground.value
 
     Option.when(rows.nonEmpty) {
-      val landing  = landingIndex(state, window)
-      val dist     = distances(rows, landing - window.from)
-      val path     = groundPath(state, rows, landing - window.from)
-      val marks    = List(swoop.divePoint, swoop.turnInitiation, swoop.rolloutStart, swoop.bottomOfTurn, swoop.stop)
-        .map(point => point.index.toInt - window.from)
-        .filter(index => index > 0 && index < rows.size)
+      val landing = landingIndex(state, window)
+      val dist    = distances(rows, landing - window.from)
+      val path    = groundPath(state, rows, landing - window.from)
+
+      val marks =
+        List(swoop.divePoint, swoop.turnInitiation, swoop.rolloutStart, swoop.bottomOfTurn, swoop.stop)
+          .map(point => point.index.toInt - window.from)
+          .filter(index => index > 0 && index < rows.size)
 
       Json.obj(
-        "alt"       -> Json.fromValues(rows.map(row => round(row.altitude - ground))),
-        "vert"      -> Json.fromValues(rows.map(row => round(row.verticalSpeed))),
-        "horiz"     -> Json.fromValues(rows.map(row => round(row.horizontalSpeed))),
-        "total"     -> Json.fromValues(rows.map(row => round(row.totalSpeed))),
-        "dive"      -> Json.fromValues(rows.map(row => round(row.diveAngle))),
-        "turn"      -> Json.fromValues(rows.map(row => round(row.turnRate))),
-        "course"    -> Json.fromValues(rows.map(row => round(row.course))),
-        "dist"      -> Json.fromValues(dist.map(round)),
-        "x"         -> Json.fromValues(path.map((x, _) => round(x))),
-        "y"         -> Json.fromValues(path.map((_, y) => round(y))),
-        "marks"     -> Json.fromValues(marks.map(_.asJson)),
-        "speedFrom" -> Json.fromInt(math.max(0, math.min(rows.size - 1, swoop.maxHorizontalSpeed.idx.toInt - window.from))),
+        "alt"    -> Json.fromValues(rows.map(row => round(row.altitude - ground))),
+        "vert"   -> Json.fromValues(rows.map(row => round(row.verticalSpeed))),
+        "horiz"  -> Json.fromValues(rows.map(row => round(row.horizontalSpeed))),
+        "total"  -> Json.fromValues(rows.map(row => round(row.totalSpeed))),
+        "dive"   -> Json.fromValues(rows.map(row => round(row.diveAngle))),
+        "turn"   -> Json.fromValues(rows.map(row => round(row.turnRate))),
+        "course" -> Json.fromValues(rows.map(row => round(row.course))),
+        "dist"   -> Json.fromValues(dist.map(round)),
+        "x"      -> Json.fromValues(path.map((x, _) => round(x))),
+        "y"      -> Json.fromValues(path.map((_, y) => round(y))),
+        "marks"  -> Json.fromValues(marks.map(_.asJson)),
+        "speedFrom" ->
+        Json.fromInt(math.max(0, math.min(rows.size - 1, swoop.maxHorizontalSpeed.idx.toInt - window.from))),
       )
     }
+
   /** The landing point, or the last point of the window when the landing was not detected. */
   private def landingIndex[A](state: ChartState[A], window: Window): Int =
-    state.stages.landing
+    state
+      .stages
+      .landing
       .map(point => point.index.toInt)
       .filter(index => index > window.from && index <= window.to)
       .getOrElse(window.to)
 
   /** Distances measured backwards from the landing point, which sits at zero. */
   private def distances(rows: Vector[FlightMetric], landing: Int): Vector[Double] =
-    val flown = rows.zip(rows.drop(1)).scanLeft(0.0) { case (acc, (previous, current)) =>
-      val seconds = Duration.between(previous.time, current.time).toMillis / 1000.0
-      acc + math.abs(current.horizontalSpeed) * math.max(seconds, 0.0)
-    }
+    val flown =
+      rows
+        .zip(rows.drop(1))
+        .scanLeft(0.0) { case (acc, (previous, current)) =>
+          val seconds = Duration.between(previous.time, current.time).toMillis / 1000.0
+          acc + math.abs(current.horizontalSpeed) * math.max(seconds, 0.0)
+        }
     val zero = flown.lift(math.max(0, math.min(landing, flown.size - 1))).getOrElse(0.0)
     flown.map(total => total - zero)
 
   /** Positions of the window in metres, with the landing point at the origin. */
+
   /**
    * The ground path in the landing frame: the x axis runs along the landing direction and the y axis is orthogonal to
    * it, both measured from the landing point.
    */
   private def groundPath[A](state: ChartState[A], rows: Vector[FlightMetric], landing: Int): Vector[(Double, Double)] =
     val positions: Map[Instant, (Double, Double)] =
-      state.times
+      state
+        .times
         .zip(state.lats.zip(state.lons))
         .collect { case (time, (lat, lon)) if lat != 0.0 && lon != 0.0 => time -> (lat, lon) }
         .toMap
 
-    val lat0 = positions.values.headOption.map(_._1).getOrElse(0.0)
-    val lon0 = positions.values.headOption.map(_._2).getOrElse(0.0)
+    val lat0 =
+      positions
+        .values
+        .headOption
+        .map(_._1)
+        .getOrElse(0.0)
 
-    val local = rows.map { row =>
-      positions.get(row.time) match
-        case Some((lat, lon)) =>
-          val x = math.toRadians(lon - lon0) * math.cos(math.toRadians(lat0)) * 6371000.0
-          val y = math.toRadians(lat - lat0) * 6371000.0
-          (x, y)
-        case None => (0.0, 0.0)
-    }
+    val lon0 =
+      positions
+        .values
+        .headOption
+        .map(_._2)
+        .getOrElse(0.0)
 
-    val (x0, y0) = local.lift(math.max(0, math.min(landing, local.size - 1))).getOrElse((0.0, 0.0))
+    val local =
+      rows.map { row =>
+        positions.get(row.time) match {
+          case Some((lat, lon)) =>
+            val x = math.toRadians(lon - lon0) * math.cos(math.toRadians(lat0)) * 6371000.0
+            val y = math.toRadians(lat - lat0) * 6371000.0
+            (x, y)
+          case None =>
+            (0.0, 0.0)
+        }
+      }
+
+    val (x0, y0)    = local.lift(math.max(0, math.min(landing, local.size - 1))).getOrElse((0.0, 0.0))
     val fromLanding = local.map((x, y) => (x - x0, y - y0))
 
     val (east, north) = landingDirection(rows, landing, positions)
@@ -126,19 +149,23 @@ private[chart] object ChartSwoopPlots {
   ): (Double, Double) =
     val last = math.max(0, math.min(landing, rows.size - 1))
     val fixes: Vector[(Instant, Double, Double)] =
-      rows.take(last + 1).flatMap { row =>
-        positions.get(row.time).map((lat, lon) => (row.time, lat, lon))
-      }
+      rows
+        .take(last + 1)
+        .flatMap { row =>
+          positions.get(row.time).map((lat, lon) => (row.time, lat, lon))
+        }
+
     val tail = fixes.takeRight(math.min(fixes.size, 10))
 
     val bearing: Option[Double] =
-      if (tail.size >= 2 && tail.head._1 != tail.last._1) {
+      if tail.size >= 2 && tail.head._1 != tail.last._1 then
         val (_, latA, lonA) = tail.head
         val (_, latB, lonB) = tail.last
-        val dx = math.toRadians(lonB - lonA) * math.cos(math.toRadians((latA + latB) / 2.0))
-        val dy = math.toRadians(latB - latA)
+        val dx              = math.toRadians(lonB - lonA) * math.cos(math.toRadians((latA + latB) / 2.0))
+        val dy              = math.toRadians(latB - latA)
         Some(math.atan2(dx, dy))
-      } else None
+      else
+        None
 
     bearing
       .orElse(rows.lift(last).map(_.course).filter(c => !c.isNaN && !c.isInfinite).map(c => math.toRadians(c)))
@@ -148,6 +175,8 @@ private[chart] object ChartSwoopPlots {
       .getOrElse((1.0, 0.0))
 
   private def round(value: Double): Json =
-    Json.fromBigDecimal(BigDecimal(if value.isNaN || value.isInfinite then 0.0 else value).setScale(4, BigDecimal.RoundingMode.HALF_UP))
+    Json.fromBigDecimal(
+      BigDecimal(if value.isNaN || value.isInfinite then 0.0 else value).setScale(4, BigDecimal.RoundingMode.HALF_UP),
+    )
 
 }

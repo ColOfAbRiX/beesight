@@ -8,44 +8,50 @@ import com.colofabrix.scala.beesight.detection.model.*
  */
 private[beesight] object ChartHtml {
 
-  private def resource(name: String): String = {
-    val stream = Option(getClass.getResourceAsStream(name))
-      .getOrElse(sys.error(s"$name is missing from the classpath"))
-    try scala.io.Source.fromInputStream(stream, "UTF-8").mkString
-    finally stream.close()
-  }
+  private def resource(name: String): String =
+    val stream =
+      Option(getClass.getResourceAsStream(name))
+        .getOrElse(sys.error(s"$name is missing from the classpath"))
+    try {
+      scala.io.Source.fromInputStream(stream, "UTF-8").mkString
+    } finally {
+      stream.close()
+    }
 
-  private lazy val echartsLib  = resource("/chart/echarts.min.js")
-  private lazy val chartInitJs = resource("/chart/chart-init.js")
-  private lazy val leafletLib  = resource("/chart/leaflet.js")
-  private lazy val leafletCss  = resource("/chart/leaflet.css")
-  private lazy val mapInitJs   = resource("/chart/map-init.js")
+  private lazy val echartsLib   = resource("/chart/echarts.min.js")
+  private lazy val chartInitJs  = resource("/chart/chart-init.js")
+  private lazy val leafletLib   = resource("/chart/leaflet.js")
+  private lazy val leafletCss   = resource("/chart/leaflet.css")
+  private lazy val mapInitJs    = resource("/chart/map-init.js")
   private lazy val swoopPlotsJs = resource("/chart/swoop-plots.js")
   private lazy val dataTableJs  = resource("/chart/data-table.js")
 
   private def swoopContent(swoop: Option[SwoopData]): String =
     if swoop.isDefined then ChartInfoTables.swoopTableJs(swoop)
     else """    <p class="placeholder">No swoop detected for this flight.</p>"""
+
   private def swoopPlots(hasSwoopPlots: Boolean): String =
     if hasSwoopPlots then
-      val panels = List(
-        "swoop-overhead" -> "Overhead",
-        "swoop-front"    -> "Front view",
-        "swoop-side"     -> "Side view",
-        "swoop-dive"     -> "Dive Speed",
-        "swoop-swoop"    -> "Swoop Speed",
-        "swoop-angle"    -> "Dive Angle",
-        "swoop-turn"     -> "Turn Rate",
-        "swoop-heading"  -> "Heading",
-      )
-      val body = panels
-        .map { case (id, _) =>
-          s"""    <div class="swoop-panel" id="$id-panel">
+      val panels =
+        List(
+          "swoop-overhead" -> "Overhead",
+          "swoop-front"    -> "Front view",
+          "swoop-side"     -> "Side view",
+          "swoop-dive"     -> "Dive Speed",
+          "swoop-swoop"    -> "Swoop Speed",
+          "swoop-angle"    -> "Dive Angle",
+          "swoop-turn"     -> "Turn Rate",
+          "swoop-heading"  -> "Heading",
+        )
+      val body =
+        panels
+          .map { case (id, _) =>
+            s"""    <div class="swoop-panel" id="$id-panel">
              |      <button class="swoop-expand" data-panel="$id" title="Expand">⤢</button>
              |      <div class="swoop-plot" id="$id"></div>
              |    </div>""".stripMargin
-        }
-        .mkString("\n")
+          }
+          .mkString("\n")
 
       s"""    <div id="swoop-modes">
          |      <button class="pill mode-z active" data-mode="z">Zoom (Z)</button>
@@ -54,7 +60,8 @@ private[beesight] object ChartHtml {
          |    <div id="swoop-plots">
          |$body
          |    </div>""".stripMargin
-    else ""
+    else
+      ""
 
   def build[A](
     state: ChartState[A],
@@ -62,10 +69,11 @@ private[beesight] object ChartHtml {
     swoop: Option[SwoopData],
     fileName: String,
   ): String =
-    val track = ChartState.track(state)
+    val track   = ChartState.track(state)
     val mapJson = ChartMap.payloadJson(state, swoop).map(_.noSpaces)
     val mapBody =
-      if mapJson.isEmpty then """    <p class="placeholder">No GPS track in this file.</p>"""
+      if mapJson.isEmpty then
+        """    <p class="placeholder">No GPS track in this file.</p>"""
       else
         """    <div id="map-toolbar">
            |      <button class="pill set" id="map-fit-all">Whole flight</button>
@@ -76,9 +84,13 @@ private[beesight] object ChartHtml {
            |      <span id="map-notice"></span>
            |    </div>
            |    <div id="map"></div>""".stripMargin
-    val mapScript = mapJson.fold("    var mapGz = null;")(json => s"""    var mapGz = "${ChartPayload.gzipBase64(json)}";""")
+    val mapScript =
+      mapJson.fold("    var mapGz = null;")(json => s"""    var mapGz = "${ChartPayload.gzipBase64(json)}";""")
     val swoopJson = ChartSwoopPlots.payloadJson(metrics.getOrElse(Vector.empty), swoop, state)
-    val swoopScript = swoopJson.fold("    var swoopGz = null;")(json => s"""    var swoopGz = "${ChartPayload.gzipBase64(json.noSpaces)}";""")
+    val swoopScript =
+      swoopJson.fold("    var swoopGz = null;")(
+        json => s"""    var swoopGz = "${ChartPayload.gzipBase64(json.noSpaces)}";""",
+      )
     s"""<!DOCTYPE html>
        |<html>
        |<head>
@@ -129,13 +141,15 @@ private[beesight] object ChartHtml {
        |    #data-columns label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
        |    #data-columns label.data-column-fixed { color: #999; cursor: default; }
        |    #data-table-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
+       |    #data-pills { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 18px; border-bottom: 1px solid #eee; flex: none; }
+       |    .data-pill { border: none; border-radius: 11px; padding: 3px 10px; font-size: 11px; font-weight: 700; color: #fff; cursor: pointer; letter-spacing: 0.02em; }
+       |    .data-pill:hover { filter: brightness(1.1); }
        |    .data-table { font-size: 12px; }
        |    .data-table th, .data-table td { padding: 4px 12px; }
        |    .data-table thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
-       |    .data-table tr.row-jump td { background: #eef6ec; }
-       |    .data-table tr.row-swoop td { background: #fff4e8; }
-       |    .event-tag { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; background: #dfeedd; color: #2f5c28; }
-       |    .data-table tr.row-swoop .event-tag { background: #fde3c8; color: #7a4a10; }
+       |    .data-table tr.row-jump td, .data-table tr.row-swoop td { background: var(--event-bg, #eef6ec); }
+       |    .data-table tr.row-focus td { box-shadow: inset 0 0 0 2px rgba(31, 119, 180, 0.85); }
+       |    .event-tag { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: #fff; background: #889; }
        |    .setting-rows { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; }
        |    .setting-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #333; cursor: pointer; }
        |    .setting-row span:first-child { min-width: 120px; }
@@ -197,6 +211,7 @@ private[beesight] object ChartHtml {
        |    <div class="card" id="data-card">
        |      <h3>Flight Data</h3>
        |      <div id="data-columns"></div>
+       |      <div id="data-pills"></div>
        |      <div id="data-table-wrap"></div>
        |    </div>
        |  </section>
@@ -290,13 +305,14 @@ private[beesight] object ChartHtml {
        |  </script>
        |</body>
        |</html>
-       |""".stripMargin
-         .replace("__ECHARTS__", echartsLib)
-         .replace("__LEAFLET__", if mapJson.isEmpty then "" else leafletLib)
-         .replace("__LEAFLET_CSS__", if mapJson.isEmpty then "" else leafletCss)
-         .replace("__CHART_INIT__", chartInitJs)
-         .replace("__MAP_INIT__", if mapJson.isEmpty then "" else mapInitJs)
-         .replace("__SWOOP_PLOTS__", if swoopJson.isEmpty then "" else swoopPlotsJs)
-         .replace("__DATA_TABLE__", dataTableJs)
+       |"""
+      .stripMargin
+      .replace("__ECHARTS__", echartsLib)
+      .replace("__LEAFLET__", if mapJson.isEmpty then "" else leafletLib)
+      .replace("__LEAFLET_CSS__", if mapJson.isEmpty then "" else leafletCss)
+      .replace("__CHART_INIT__", chartInitJs)
+      .replace("__MAP_INIT__", if mapJson.isEmpty then "" else mapInitJs)
+      .replace("__SWOOP_PLOTS__", if swoopJson.isEmpty then "" else swoopPlotsJs)
+      .replace("__DATA_TABLE__", dataTableJs)
 
 }

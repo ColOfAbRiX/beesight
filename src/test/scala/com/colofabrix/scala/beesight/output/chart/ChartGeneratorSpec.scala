@@ -10,97 +10,109 @@ import org.scalatest.matchers.should.Matchers
 
 class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
 
-  private val at     = Instant.parse("2026-01-15T10:00:00Z")
-  private val point  = EventPoint(0, 1200.0, at, GeoVector(0.0, 0.0, 40.0))
-  private val events = FlightEvents(
-    takeoff = Some(point.copy(index = 0)),
-    freefall = Some(point.copy(index = 1, time = at.plusSeconds(1))),
-    canopy = Some(point.copy(index = 2, time = at.plusSeconds(2))),
-    landing = Some(point.copy(index = 2, time = at.plusSeconds(2))),
-  )
-  private val state = ChartState(
-    times = Vector(at, at.plusSeconds(1), at.plusSeconds(2)),
-    altitudes = Vector(1200.0, 1100.0, 1000.0),
-    velDs = Vector(40.0, 42.0, 44.0),
-    lats = Vector(46.100001, 46.100002, 46.100003),
-    lons = Vector(7.200001, 7.200002, 7.200003),
-    stages = events,
-  )
+  private val at    = Instant.parse("2026-01-15T10:00:00Z")
+  private val point = EventPoint(0, 1200.0, at, GeoVector(0.0, 0.0, 40.0))
+
+  private val events =
+    FlightEvents(
+      takeoff = Some(point.copy(index = 0)),
+      freefall = Some(point.copy(index = 1, time = at.plusSeconds(1))),
+      canopy = Some(point.copy(index = 2, time = at.plusSeconds(2))),
+      landing = Some(point.copy(index = 2, time = at.plusSeconds(2))),
+    )
+
+  private val state =
+    ChartState(
+      times = Vector(at, at.plusSeconds(1), at.plusSeconds(2)),
+      altitudes = Vector(1200.0, 1100.0, 1000.0),
+      velDs = Vector(40.0, 42.0, 44.0),
+      lats = Vector(46.100001, 46.100002, 46.100003),
+      lons = Vector(7.200001, 7.200002, 7.200003),
+      stages = events,
+    )
+
   private val metrics = Vector(metricAt(0), metricAt(1), metricAt(2))
-  private val swoop   = SwoopData(
-    turnInitiation = point.copy(index = 1, time = at.plusSeconds(1)),
-    rolloutStart = point.copy(index = 2, time = at.plusSeconds(2)),
-    maxVerticalSpeed = SpeedAtAltitude(3, Speed(60.0), Altitude(1800.0)),
-    maxTotalSpeed = SpeedAtAltitude(4, Speed(75.0), Altitude(1500.0)),
-    maxHorizontalSpeed = SpeedAtAltitude(5, Speed(30.0), Altitude(900.0)),
-    degreesOfRotation = Angle(315.0),
-    turnDirection = TurnDirection.Right,
-    timeToExecuteTurn = Duration.ofMillis(3750),
-    ground = Altitude(100.0),
-    patternEntry = point.copy(index = 1, time = at.plusSeconds(1)),
-    divePoint = point.copy(index = 2, time = at.plusSeconds(2)),
-    stop = point.copy(index = 2, time = at.plusSeconds(2)),
-    bottomOfTurn = point.copy(index = 2, time = at.plusSeconds(2)),
-  )
 
-  private val cutState = ChartState(
-    times = Vector(at.plusSeconds(100), at.plusSeconds(101), at.plusSeconds(102)),
-    altitudes = Vector(1000.0, 990.0, 980.0),
-    velDs = Vector(40.0, 42.0, 44.0),
-    lats = Vector(46.200001, 46.200002, 46.200003),
-    lons = Vector(7.300001, 7.300002, 7.300003),
-    stages = FlightEvents(
-      takeoff = Some(point.copy(index = 1000, time = at.plusSeconds(100))),
-      freefall = Some(point.copy(index = 4072, time = at.plusSeconds(101))),
-      canopy = Some(point.copy(index = 4103, time = at.plusSeconds(101))),
-      landing = Some(point.copy(index = 5148, time = at.plusSeconds(102))),
-    ),
-  )
-  private val cutSwoop = swoop.copy(
-    patternEntry = point.copy(index = 4000, time = at.plusSeconds(101)),
-    divePoint = point.copy(index = 4500, time = at.plusSeconds(102)),
-  )
+  private val swoop =
+    SwoopData(
+      turnInitiation = point.copy(index = 1, time = at.plusSeconds(1)),
+      rolloutStart = point.copy(index = 2, time = at.plusSeconds(2)),
+      maxVerticalSpeed = SpeedAtAltitude(3, Speed(60.0), Altitude(1800.0)),
+      maxTotalSpeed = SpeedAtAltitude(4, Speed(75.0), Altitude(1500.0)),
+      maxHorizontalSpeed = SpeedAtAltitude(5, Speed(30.0), Altitude(900.0)),
+      degreesOfRotation = Angle(315.0),
+      turnDirection = TurnDirection.Right,
+      timeToExecuteTurn = Duration.ofMillis(3750),
+      ground = Altitude(100.0),
+      patternEntry = point.copy(index = 1, time = at.plusSeconds(1)),
+      divePoint = point.copy(index = 2, time = at.plusSeconds(2)),
+      stop = point.copy(index = 2, time = at.plusSeconds(2)),
+      bottomOfTurn = point.copy(index = 2, time = at.plusSeconds(2)),
+    )
 
-  private val palette = List(
-    "rgb(31, 119, 180)",
-    "rgb(255, 127, 14)",
-    "rgb(44, 160, 44)",
-    "rgb(214, 39, 40)",
-    "rgb(148, 103, 189)",
-    "rgb(140, 86, 75)",
-    "rgb(227, 119, 194)",
-    "rgb(127, 127, 127)",
-    "rgb(188, 189, 34)",
-    "rgb(23, 190, 207)",
-    "rgb(102, 51, 153)",
-    "rgb(255, 215, 0)",
-    "rgb(0, 128, 128)",
-    "rgb(204, 102, 119)",
-    "rgb(102, 204, 238)",
-  )
+  private val cutState =
+    ChartState(
+      times = Vector(at.plusSeconds(100), at.plusSeconds(101), at.plusSeconds(102)),
+      altitudes = Vector(1000.0, 990.0, 980.0),
+      velDs = Vector(40.0, 42.0, 44.0),
+      lats = Vector(46.200001, 46.200002, 46.200003),
+      lons = Vector(7.300001, 7.300002, 7.300003),
+      stages = FlightEvents(
+        takeoff = Some(point.copy(index = 1000, time = at.plusSeconds(100))),
+        freefall = Some(point.copy(index = 4072, time = at.plusSeconds(101))),
+        canopy = Some(point.copy(index = 4103, time = at.plusSeconds(101))),
+        landing = Some(point.copy(index = 5148, time = at.plusSeconds(102))),
+      ),
+    )
+  private val cutSwoop =
+    swoop.copy(
+      patternEntry = point.copy(index = 4000, time = at.plusSeconds(101)),
+      divePoint = point.copy(index = 4500, time = at.plusSeconds(102)),
+    )
 
-  private val metricNames: List[(String, Int, String)] = List(
-    ("Altitude (m)", 0, "rgb(31, 119, 180)"),
-    ("Vertical speed (m/s)", 1, "rgb(255, 127, 14)"),
-    ("Horizontal speed (m/s)", 2, "rgb(44, 160, 44)"),
-    ("Total speed (m/s)", 3, "rgb(214, 39, 40)"),
-    ("Course (deg)", 4, "rgb(148, 103, 189)"),
-    ("Course rate (deg/s)", 5, "rgb(140, 86, 75)"),
-    ("Glide ratio", 6, "rgb(227, 119, 194)"),
-    ("Lift coefficient", 7, "rgb(127, 127, 127)"),
-    ("Drag coefficient", 8, "rgb(188, 189, 34)"),
-    ("Dive angle (deg)", 9, "rgb(23, 190, 207)"),
-    ("Dive rate (deg/s)", 10, "rgb(102, 51, 153)"),
-    ("Turn rate (deg/s)", 11, "rgb(255, 215, 0)"),
-    ("Acceleration H (m/s²)", 12, "rgb(0, 128, 128)"),
-    ("Acceleration V (m/s²)", 13, "rgb(204, 102, 119)"),
-    ("Total energy (J/kg)", 14, "rgb(102, 204, 238)"),
-  )
+  private val palette =
+    List(
+      "rgb(31, 119, 180)",
+      "rgb(255, 127, 14)",
+      "rgb(44, 160, 44)",
+      "rgb(214, 39, 40)",
+      "rgb(148, 103, 189)",
+      "rgb(140, 86, 75)",
+      "rgb(227, 119, 194)",
+      "rgb(127, 127, 127)",
+      "rgb(188, 189, 34)",
+      "rgb(23, 190, 207)",
+      "rgb(102, 51, 153)",
+      "rgb(255, 215, 0)",
+      "rgb(0, 128, 128)",
+      "rgb(204, 102, 119)",
+      "rgb(102, 204, 238)",
+    )
 
-  private val basicNames: List[(String, Int, String)] = List(
-    ("Altitude (m)", 0, "rgb(31, 119, 180)"),
-    ("Vertical speed (m/s)", 1, "rgb(255, 127, 14)"),
-  )
+  private val metricNames: List[(String, Int, String)] =
+    List(
+      ("Altitude (m)", 0, "rgb(31, 119, 180)"),
+      ("Vertical speed (m/s)", 1, "rgb(255, 127, 14)"),
+      ("Horizontal speed (m/s)", 2, "rgb(44, 160, 44)"),
+      ("Total speed (m/s)", 3, "rgb(214, 39, 40)"),
+      ("Course (deg)", 4, "rgb(148, 103, 189)"),
+      ("Course rate (deg/s)", 5, "rgb(140, 86, 75)"),
+      ("Glide ratio", 6, "rgb(227, 119, 194)"),
+      ("Lift coefficient", 7, "rgb(127, 127, 127)"),
+      ("Drag coefficient", 8, "rgb(188, 189, 34)"),
+      ("Dive angle (deg)", 9, "rgb(23, 190, 207)"),
+      ("Dive rate (deg/s)", 10, "rgb(102, 51, 153)"),
+      ("Turn rate (deg/s)", 11, "rgb(255, 215, 0)"),
+      ("Acceleration H (m/s²)", 12, "rgb(0, 128, 128)"),
+      ("Acceleration V (m/s²)", 13, "rgb(204, 102, 119)"),
+      ("Total energy (J/kg)", 14, "rgb(102, 204, 238)"),
+    )
+
+  private val basicNames: List[(String, Int, String)] =
+    List(
+      ("Altitude (m)", 0, "rgb(31, 119, 180)"),
+      ("Vertical speed (m/s)", 1, "rgb(255, 127, 14)"),
+    )
 
   "ChartOption option" - {
 
@@ -136,98 +148,111 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     "keeps the core option shape" in {
       val xMax = 2.0 + math.max(2.0 * 0.02, 0.1)
       val acc  = metricAt(0).acceleration
-      val traceBounds = List(
-        boundsOf(Vector(1200.5, 1199.5, 1198.5)),
-        boundsOf(Vector.fill(3)(40.0)),
-        boundsOf(Vector.fill(3)(30.0)),
-        boundsOf(Vector.fill(3)(50.0)),
-        boundsOf(Vector.fill(3)(315.0)),
-        boundsOf(Vector.fill(3)(12.5)),
-        boundsOf(Vector.fill(3)(0.75)),
-        boundsOf(Vector.fill(3)(0.4)),
-        boundsOf(Vector.fill(3)(0.1)),
-        boundsOf(Vector(45.0)),
-        boundsOf(Vector(-3.5)),
-        boundsOf(Vector(90.0)),
-        boundsOf(Vector(acc.horizontal)),
-        boundsOf(Vector(acc.vertical)),
-        boundsOf(Vector(2500.0)),
-      )
-      val traceUnits = List(
-        "m",
-        "m/s",
-        "m/s",
-        "m/s",
-        "deg",
-        "deg/s",
-        "ratio / coeff",
-        "ratio / coeff",
-        "ratio / coeff",
-        "deg",
-        "deg/s",
-        "deg/s",
-        "m/s²",
-        "m/s²",
-        "J/kg",
-      )
+      val traceBounds =
+        List(
+          boundsOf(Vector(1200.5, 1199.5, 1198.5)),
+          boundsOf(Vector.fill(3)(40.0)),
+          boundsOf(Vector.fill(3)(30.0)),
+          boundsOf(Vector.fill(3)(50.0)),
+          boundsOf(Vector.fill(3)(315.0)),
+          boundsOf(Vector.fill(3)(12.5)),
+          boundsOf(Vector.fill(3)(0.75)),
+          boundsOf(Vector.fill(3)(0.4)),
+          boundsOf(Vector.fill(3)(0.1)),
+          boundsOf(Vector(45.0)),
+          boundsOf(Vector(-3.5)),
+          boundsOf(Vector(90.0)),
+          boundsOf(Vector(acc.horizontal)),
+          boundsOf(Vector(acc.vertical)),
+          boundsOf(Vector(2500.0)),
+        )
+      val traceUnits =
+        List(
+          "m",
+          "m/s",
+          "m/s",
+          "m/s",
+          "deg",
+          "deg/s",
+          "ratio / coeff",
+          "ratio / coeff",
+          "ratio / coeff",
+          "deg",
+          "deg/s",
+          "deg/s",
+          "m/s²",
+          "m/s²",
+          "J/kg",
+        )
       val traceOn = List(true, true) ++ List.fill(13)(false)
-      val expected = Json.obj(
-        "animation" -> Json.False,
-        "tooltip" -> Json.obj(
-          "trigger" -> "axis".asJson,
-          "axisPointer" -> Json.obj("type" -> "cross".asJson, "label" -> Json.obj("show" -> Json.False)),
-          "extraCssText" -> "font-size: 11px; padding: 4px 8px;".asJson,
-        ),
-        "grid" -> Json.obj("left" -> 120.asJson, "right" -> 30.asJson, "top" -> 64.asJson, "bottom" -> 36.asJson, "containLabel" -> Json.False),
-        "toolbox" -> Json.obj("show" -> Json.False),
-        "xAxis" -> Json.arr(
-          Json.obj(
-            "type" -> "value".asJson,
-            "min" -> 0.0.asJson,
-            "max" -> xMax.asJson,
-            "axisLabel" -> Json.obj("show" -> Json.False),
-            "axisTick" -> Json.obj("show" -> Json.False),
-            "axisPointer" -> Json.obj("label" -> Json.obj("show" -> Json.False)),
+      val expected =
+        Json.obj(
+          "animation" -> Json.False,
+          "tooltip" -> Json.obj(
+            "trigger"      -> "axis".asJson,
+            "axisPointer"  -> Json.obj("type" -> "cross".asJson, "label" -> Json.obj("show" -> Json.False)),
+            "extraCssText" -> "font-size: 11px; padding: 4px 8px;".asJson,
           ),
-          Json.obj(
-            "type" -> "value".asJson,
-            "position" -> "bottom".asJson,
-            "min" -> 0.0.asJson,
-            "max" -> xMax.asJson,
-            "axisLabel" -> Json.obj("color" -> "#555".asJson, "showMinLabel" -> Json.False),
-            "axisTick" -> Json.obj("show" -> Json.False),
-            "axisPointer" -> Json.obj("label" -> Json.obj("show" -> Json.False)),
+          "grid" -> Json.obj(
+            "left"         -> 120.asJson,
+            "right"        -> 30.asJson,
+            "top"          -> 64.asJson,
+            "bottom"       -> 36.asJson,
+            "containLabel" -> Json.False,
           ),
-        ),
-        "yAxis" -> Json.arr(
-          traceUnits
-            .zip(traceBounds)
-            .zip(traceOn)
-            .zip(palette)
-            .map { case (((unit, bound), on), color) => traceAxis(unit, bound, on, color) }*
-        ),
-        "dataZoom" -> Json.arr(
-          Json.obj(
-            "type" -> "inside".asJson,
-            "xAxisIndex" -> Json.arr(0.asJson, 1.asJson),
-            "moveOnMouseMove" -> Json.False,
-            "moveOnMouseWheel" -> "shift".asJson,
+          "toolbox" -> Json.obj("show" -> Json.False),
+          "xAxis" -> Json.arr(
+            Json.obj(
+              "type"        -> "value".asJson,
+              "min"         -> 0.0.asJson,
+              "max"         -> xMax.asJson,
+              "axisLabel"   -> Json.obj("show" -> Json.False),
+              "axisTick"    -> Json.obj("show" -> Json.False),
+              "axisPointer" -> Json.obj("label" -> Json.obj("show" -> Json.False)),
+            ),
+            Json.obj(
+              "type"        -> "value".asJson,
+              "position"    -> "bottom".asJson,
+              "min"         -> 0.0.asJson,
+              "max"         -> xMax.asJson,
+              "axisLabel"   -> Json.obj("color" -> "#555".asJson, "showMinLabel" -> Json.False),
+              "axisTick"    -> Json.obj("show" -> Json.False),
+              "axisPointer" -> Json.obj("label" -> Json.obj("show" -> Json.False)),
+            ),
           ),
-        ),
-        "brush" -> Json.obj(
-          "xAxisIndex" -> Json.arr(0.asJson),
-          "brushMode" -> "single".asJson,
-          "transformable" -> Json.False,
-          "brushStyle" -> Json.obj(
-            "color" -> "rgba(85, 85, 85, 0.08)".asJson,
-            "borderColor" -> "#555".asJson,
-            "borderWidth" -> 1.asJson,
+          "yAxis" -> Json.arr(
+            traceUnits
+              .zip(traceBounds)
+              .zip(traceOn)
+              .zip(palette)
+              .map { case (((unit, bound), on), color) => traceAxis(unit, bound, on, color) }*,
           ),
-        ),
-      )
+          "dataZoom" -> Json.arr(
+            Json.obj(
+              "type"             -> "inside".asJson,
+              "xAxisIndex"       -> Json.arr(0.asJson, 1.asJson),
+              "moveOnMouseMove"  -> Json.False,
+              "moveOnMouseWheel" -> "shift".asJson,
+            ),
+          ),
+          "brush" -> Json.obj(
+            "xAxisIndex"    -> Json.arr(0.asJson),
+            "brushMode"     -> "single".asJson,
+            "transformable" -> Json.False,
+            "brushStyle" -> Json.obj(
+              "color"       -> "rgba(85, 85, 85, 0.08)".asJson,
+              "borderColor" -> "#555".asJson,
+              "borderWidth" -> 1.asJson,
+            ),
+          ),
+        )
 
       val option = ChartOption.option(state, Some(metrics), None)
-      val actual = option.asObject.map(_.remove("series").remove("legend").remove("times").asJson).getOrElse(Json.Null)
+      val actual =
+        option
+          .asObject
+          .map(_.remove("series").remove("legend").remove("times").asJson)
+          .getOrElse(Json.Null)
 
       actual shouldBe expected
     }
@@ -236,7 +261,12 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       val expected = List("2026-01-15T10:00:00Z", "2026-01-15T10:00:01Z", "2026-01-15T10:00:02Z")
 
       val option = ChartOption.option(state, Some(metrics), None)
-      val actual = option.hcursor.downField("times").as[List[String]].getOrElse(Nil)
+      val actual =
+        option
+          .hcursor
+          .downField("times")
+          .as[List[String]]
+          .getOrElse(Nil)
 
       actual shouldBe expected
     }
@@ -245,18 +275,24 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       val expected = List(List(0.0, 40.0), List(1.0, 40.0), List(2.0, 40.0))
 
       val option = ChartOption.option(state, Some(metrics), None)
-      val actual = seriesOf(option)(1).hcursor.downField("data").as[List[List[Double]]].getOrElse(Nil)
+      val actual =
+        seriesOf(option)(1)
+          .hcursor
+          .downField("data")
+          .as[List[List[Double]]]
+          .getOrElse(Nil)
 
       actual shouldBe expected
     }
 
     "marks the detected jump events on the altitude profile" in {
-      val expected = List(
-        ("Takeoff", 0.0, 1200.5),
-        ("Exit", 1.0, 1199.5),
-        ("Canopy", 2.0, 1198.5),
-        ("Landing", 2.0, 1198.5),
-      )
+      val expected =
+        List(
+          ("Takeoff", 0.0, 1200.5),
+          ("Exit", 1.0, 1199.5),
+          ("Canopy", 2.0, 1198.5),
+          ("Landing", 2.0, 1198.5),
+        )
 
       val option = ChartOption.option(state, Some(metrics), None)
       val actual = markersOf(option)
@@ -266,21 +302,30 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     }
 
     "marks the swoop points when the swoop analysis is available" in {
-      val expected = List(
-        ("Takeoff", 0.0, 1200.5),
-        ("Exit", 1.0, 1199.5),
-        ("Turn initiation", 1.0, 1199.5),
-        ("Canopy", 2.0, 1198.5),
-        ("Landing", 2.0, 1198.5),
-        ("Dive point", 2.0, 1198.5),
-        ("Rollout start", 2.0, 1198.5),
-        ("Bottom of turn", 2.0, 1198.5),
-      )
+      val expected =
+        List(
+          ("Takeoff", 0.0, 1200.5),
+          ("Exit", 1.0, 1199.5),
+          ("Turn initiation", 1.0, 1199.5),
+          ("Canopy", 2.0, 1198.5),
+          ("Landing", 2.0, 1198.5),
+          ("Dive point", 2.0, 1198.5),
+          ("Rollout start", 2.0, 1198.5),
+          ("Bottom of turn", 2.0, 1198.5),
+        )
 
       val option = ChartOption.option(state, Some(metrics), Some(swoop))
       val actual = markersOf(option)
 
       actual shouldBe expected
+    }
+
+    "gives every marker its own colour" in {
+      val option = ChartOption.option(state, Some(metrics), Some(swoop))
+      val colors = markerColorsOf(option)
+
+      colors shouldBe colors.distinct
+      colors.size shouldBe 8
     }
 
     "omits the swoop points when no swoop is detected" in {
@@ -293,16 +338,17 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     }
 
     "groups the markers into jump and swoop points" in {
-      val expected = Map(
-        "Takeoff" -> List("jump"),
-        "Exit" -> List("jump"),
-        "Canopy" -> List("jump"),
-        "Landing" -> List("jump", "swoop"),
-        "Dive point" -> List("swoop"),
-        "Turn initiation" -> List("swoop"),
-        "Rollout start" -> List("swoop"),
-        "Bottom of turn" -> List("swoop"),
-      )
+      val expected =
+        Map(
+          "Takeoff"         -> List("jump"),
+          "Exit"            -> List("jump"),
+          "Canopy"          -> List("jump"),
+          "Landing"         -> List("jump", "swoop"),
+          "Dive point"      -> List("swoop"),
+          "Turn initiation" -> List("swoop"),
+          "Rollout start"   -> List("swoop"),
+          "Bottom of turn"  -> List("swoop"),
+        )
 
       val option = ChartOption.option(state, Some(metrics), Some(swoop))
       val actual = groupsOf(option)
@@ -326,16 +372,17 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     }
 
     "locates markers by timestamp when the data is cut" in {
-      val expected = List(
-        ("Turn initiation", -99.0, 1300.0),
-        ("Rollout start", -98.0, 1300.0),
-        ("Bottom of turn", -98.0, 1300.0),
-        ("Takeoff", 0.0, 1000.0),
-        ("Exit", 1.0, 990.0),
-        ("Canopy", 1.0, 990.0),
-        ("Landing", 2.0, 980.0),
-        ("Dive point", 2.0, 980.0),
-      )
+      val expected =
+        List(
+          ("Turn initiation", -99.0, 1300.0),
+          ("Rollout start", -98.0, 1300.0),
+          ("Bottom of turn", -98.0, 1300.0),
+          ("Takeoff", 0.0, 1000.0),
+          ("Exit", 1.0, 990.0),
+          ("Canopy", 1.0, 990.0),
+          ("Landing", 2.0, 980.0),
+          ("Dive point", 2.0, 980.0),
+        )
 
       val option = ChartOption.option(cutState, None, Some(cutSwoop))
       val actual = markersOf(option)
@@ -395,18 +442,20 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "<section id=\"tab-data\" class=\"tab-panel\">",
         "<section id=\"tab-settings\" class=\"tab-panel\">",
       )
-        .foreach(container => page should include(container))
+      .foreach(container => page should include(container))
       page should not include "id=\"stats\""
 
       val panel = page.slice(page.indexOf("<section id=\"tab-flight\""), page.indexOf("\n  </section>"))
       List("id=\"toolbar\"", "id=\"chart\"").foreach(container => panel should include(container))
       panel should not include "class=\"info\""
-      List("points-toggle", "swoop-points-toggle", "unit-height", "unit-speed").foreach(moved =>
-        panel should not include s"id=\"$moved\"",
+      List("points-toggle", "swoop-points-toggle", "unit-height", "unit-speed").foreach(
+        moved =>
+          panel should not include s"id=\"$moved\"",
       )
       val settings = panelOf(page, "settings")
-      List("points-toggle", "swoop-points-toggle", "unit-height", "unit-speed").foreach(control =>
-        settings should include(s"id=\"$control\""),
+      List("points-toggle", "swoop-points-toggle", "unit-height", "unit-speed").foreach(
+        control =>
+          settings should include(s"id=\"$control\""),
       )
       settings should include("Show jump points")
       settings should include("Show swoop points")
@@ -440,13 +489,26 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       data should not include "Detected Flight Stages"
       data should include("id=\"data-card\"")
       page should not include "<li>"
-      List("id=\"data-columns\"", "id=\"data-table-wrap\"", "function initDataTab", "window.showDataTable").foreach(fragment =>
-        page should include(fragment),
+      List(
+        "id=\"data-columns\"",
+        "id=\"data-pills\"",
+        "id=\"data-table-wrap\"",
+        "function initDataTab",
+        "window.showDataTable",
+      ).foreach(
+        fragment =>
+          page should include(fragment),
       )
+      val tableJs =
+        Option(getClass.getResourceAsStream("/chart/data-table.js"))
+          .map(stream => scala.io.Source.fromInputStream(stream).mkString)
+          .getOrElse(fail("chart/data-table.js resource missing"))
+      tableJs should include("data-pill")
+      tableJs should include("scrollIntoView")
     }
 
     "renders the swoop table in the Swoop tab" in {
-      val page = pageOf(state, Some(metrics), Some(swoop))
+      val page       = pageOf(state, Some(metrics), Some(swoop))
       val swoopPanel = panelOf(page, "swoop")
 
       List(
@@ -470,7 +532,9 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       val empty = state.copy(stages = FlightEvents.empty)
       val page  = pageOf(empty, None, None)
 
-      List("<td colspan=\"2\" class=\"muted\">Not detected</td>", "Takeoff", "Landing").foreach(fragment => page should include(fragment))
+      List("<td colspan=\"2\" class=\"muted\">Not detected</td>", "Takeoff", "Landing").foreach(
+        fragment => page should include(fragment),
+      )
     }
 
     "embeds the compressed option payload" in {
@@ -478,9 +542,11 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       val captured = "var optionGz = \"([A-Za-z0-9+/=]+)\"".r.findFirstMatchIn(page)
 
       captured.isDefined shouldBe true
-      ChartPayload.gunzipBase64(captured.get.group(1)) shouldBe ChartPayload.roundNumbers(
-        ChartOption.option(state, Some(metrics), None),
-      ).noSpaces
+      ChartPayload.gunzipBase64(captured.get.group(1)) shouldBe ChartPayload
+        .roundNumbers(
+          ChartOption.option(state, Some(metrics), None),
+        )
+        .noSpaces
     }
 
     "states the default exit time and ground level" in {
@@ -504,9 +570,12 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     "carries the swoop quantities point by point" in {
       val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), state)
 
-      def series(field: String): List[Double] = payload.flatMap(_.hcursor.downField(field).as[List[Double]].toOption).getOrElse(Nil)
+      def series(field: String): List[Double] =
+        payload.flatMap(_.hcursor.downField(field).as[List[Double]].toOption).getOrElse(Nil)
 
-      List("dist", "alt", "vert", "horiz", "total", "dive", "turn", "course").foreach(field => series(field).size shouldBe 2)
+      List("dist", "alt", "vert", "horiz", "total", "dive", "turn", "course").foreach(
+        field => series(field).size shouldBe 2,
+      )
       series("alt") shouldBe List(1099.5, 1098.5)
     }
 
@@ -533,10 +602,11 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     }
 
     "puts a straight approach on the landing axis" in {
-      val straight = state.copy(
-        lats = Vector(46.100000, 46.100010, 46.100020),
-        lons = Vector(7.200000, 7.200000, 7.200000),
-      )
+      val straight =
+        state.copy(
+          lats = Vector(46.100000, 46.100010, 46.100020),
+          lons = Vector(7.200000, 7.200000, 7.200000),
+        )
       val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), straight)
 
       val side = payload.flatMap(_.hcursor.downField("y").as[List[Double]].toOption).getOrElse(Nil)
@@ -545,10 +615,11 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     }
 
     "turns the path with the landing direction" in {
-      val flyingEast = state.copy(
-        lats = Vector(46.100000, 46.100000, 46.100000),
-        lons = Vector(7.200000, 7.200010, 7.200020),
-      )
+      val flyingEast =
+        state.copy(
+          lats = Vector(46.100000, 46.100000, 46.100000),
+          lons = Vector(7.200000, 7.200010, 7.200020),
+        )
       val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), flyingEast)
 
       def axis(field: String): List[Double] =
@@ -601,7 +672,8 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     "carries the ground path for the overhead view, with the landing at the origin" in {
       val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), state)
 
-      def series(field: String): List[Double] = payload.flatMap(_.hcursor.downField(field).as[List[Double]].toOption).getOrElse(Nil)
+      def series(field: String): List[Double] =
+        payload.flatMap(_.hcursor.downField(field).as[List[Double]].toOption).getOrElse(Nil)
 
       series("x").size shouldBe 2
       series("y").size shouldBe 2
@@ -645,10 +717,11 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     }
 
     "drops a boundary detected out of sequence instead of drawing backwards" in {
-      val outOfOrder = swoop.copy(
-        turnInitiation = point.copy(time = at.plusSeconds(2)),
-        divePoint = point.copy(time = at.plusSeconds(1)),
-      )
+      val outOfOrder =
+        swoop.copy(
+          turnInitiation = point.copy(time = at.plusSeconds(2)),
+          divePoint = point.copy(time = at.plusSeconds(1)),
+        )
 
       val actual = ChartMap.payloadJson(state, Some(outOfOrder)).map(swoopOf(_).forall((from, to, _) => to > from))
 
@@ -662,16 +735,17 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     }
 
     "pins the detected events at their track position" in {
-      val expected = List(
-        ("Takeoff", 0, "rgb(44, 160, 44)"),
-        ("Exit", 1, "rgb(214, 39, 40)"),
-        ("Canopy", 2, "rgb(148, 103, 189)"),
-        ("Landing", 2, "rgb(140, 86, 75)"),
-        ("Dive point", 2, "rgb(255, 127, 14)"),
-        ("Turn initiation", 1, "rgb(214, 39, 40)"),
-        ("Rollout start", 2, "rgb(44, 160, 44)"),
-        ("Bottom of turn", 2, "rgb(148, 103, 189)"),
-      )
+      val expected =
+        List(
+          ("Takeoff", 0, "rgb(44, 160, 44)"),
+          ("Exit", 1, "rgb(214, 39, 40)"),
+          ("Canopy", 2, "rgb(148, 103, 189)"),
+          ("Landing", 2, "rgb(140, 86, 75)"),
+          ("Dive point", 2, "rgb(255, 127, 14)"),
+          ("Turn initiation", 1, "rgb(227, 119, 194)"),
+          ("Rollout start", 2, "rgb(23, 190, 207)"),
+          ("Bottom of turn", 2, "rgb(188, 189, 34)"),
+        )
 
       val actual = ChartMap.payloadJson(state, Some(swoop)).map(eventsOf)
 
@@ -679,10 +753,11 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     }
 
     "drops the points without a GPS fix" in {
-      val gappy = state.copy(
-        lats = Vector(0.0, 46.100002, 46.100003),
-        lons = Vector(0.0, 7.200002, 7.200003),
-      )
+      val gappy =
+        state.copy(
+          lats = Vector(0.0, 46.100002, 46.100003),
+          lons = Vector(0.0, 7.200002, 7.200003),
+        )
 
       val actual = ChartMap.payloadJson(gappy, None).map(payload => (trackOf(payload).size, segmentsOf(payload)))
 
@@ -692,7 +767,8 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     "reports the freefall to landing span used by the Flight area button" in {
       val expected = List(1, 2)
 
-      val actual = ChartMap.payloadJson(state, Some(swoop)).flatMap(_.hcursor.downField("flight").as[List[Int]].toOption)
+      val actual =
+        ChartMap.payloadJson(state, Some(swoop)).flatMap(_.hcursor.downField("flight").as[List[Int]].toOption)
 
       actual shouldBe Some(expected)
     }
@@ -700,12 +776,14 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     "reports the swoop span from the turn initiation to the stop" in {
       val expected = List(1, 2)
 
-      val actual = ChartMap.payloadJson(state, Some(swoop)).flatMap(_.hcursor.downField("swoopArea").as[List[Int]].toOption)
+      val actual =
+        ChartMap.payloadJson(state, Some(swoop)).flatMap(_.hcursor.downField("swoopArea").as[List[Int]].toOption)
 
       actual shouldBe Some(expected)
     }
 
-    "is absent when the flight has no valid coordinates" in {      val noGps = state.copy(lats = state.lats.map(_ => 0.0), lons = state.lons.map(_ => 0.0))
+    "is absent when the flight has no valid coordinates" in {
+      val noGps = state.copy(lats = state.lats.map(_ => 0.0), lons = state.lons.map(_ => 0.0))
 
       ChartMap.payloadJson(noGps, Some(swoop)) shouldBe None
     }
@@ -723,7 +801,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "Leaflet 1.9.4",
         "var mapGz = \"",
       ).foreach(
-        fragment => page should include(fragment)
+        fragment => page should include(fragment),
       )
       page should not include "id=\"map-streets\""
       page should include("World_Boundaries_and_Places")
@@ -751,11 +829,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
 
   }
 
-  private def pageOf[A](
-    state: ChartState[A],
-    metrics: Option[Vector[FlightMetric]],
-    swoop: Option[SwoopData],
-  ): String =
+  private def pageOf[A](state: ChartState[A], metrics: Option[Vector[FlightMetric]], swoop: Option[SwoopData]): String =
     ChartHtml.build(state, metrics, swoop, "flysight_sample.csv")
 
   private def panelOf(page: String, name: String): String =
@@ -763,7 +837,8 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     page.slice(start, page.indexOf("</section>", start))
 
   private def trackOf(payload: Json): List[(Double, Double)] =
-    payload.hcursor
+    payload
+      .hcursor
       .downField("track")
       .as[List[(Double, Double)]]
       .getOrElse(Nil)
@@ -775,24 +850,34 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     pairsOf(payload, "swoop")
 
   private def pairsOf(payload: Json, field: String): List[(Int, Int, String)] =
-    payload.hcursor
+    payload
+      .hcursor
       .downField(field)
       .as[List[Json]]
       .getOrElse(Nil)
-      .map(segment =>
-        (
-          segment.hcursor.get[Int]("a").getOrElse(-1),
-          segment.hcursor.get[Int]("b").getOrElse(-1),
-          segment.hcursor.get[String]("c").getOrElse(""),
-        )
+      .map(
+        segment =>
+          (
+            segment.hcursor.get[Int]("a").getOrElse(-1),
+            segment.hcursor.get[Int]("b").getOrElse(-1),
+            segment.hcursor.get[String]("c").getOrElse(""),
+          ),
       )
 
   private def eventsOf(payload: Json): List[(String, Int, String)] =
-    payload.hcursor
+    payload
+      .hcursor
       .downField("events")
       .as[List[Json]]
       .getOrElse(Nil)
-      .map(event => (event.hcursor.get[String]("n").getOrElse(""), event.hcursor.get[Int]("i").getOrElse(-1), event.hcursor.get[String]("c").getOrElse("")))
+      .map(
+        event =>
+          (
+            event.hcursor.get[String]("n").getOrElse(""),
+            event.hcursor.get[Int]("i").getOrElse(-1),
+            event.hcursor.get[String]("c").getOrElse(""),
+          ),
+      )
 
   private def boundsOf(values: Vector[Double]): (Double, Double) =
     val pad = math.max((values.max - values.min) * 0.02, 0.1)
@@ -800,27 +885,35 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
 
   private def traceAxis(unit: String, bound: (Double, Double), on: Boolean, color: String): Json =
     Json.obj(
-      "type" -> "value".asJson,
-      "name" -> unit.asJson,
-      "nameLocation" -> "start".asJson,
-      "position" -> "left".asJson,
-      "offset" -> 0.asJson,
-      "show" -> on.asJson,
-      "min" -> bound._1.asJson,
-      "max" -> bound._2.asJson,
-      "axisLine" -> Json.obj("onZero" -> Json.False, "lineStyle" -> Json.obj("color" -> color.asJson)),
-      "axisLabel" -> Json.obj("color" -> color.asJson),
-      "axisTick" -> Json.obj("show" -> Json.False),
-      "axisPointer" -> Json.obj("label" -> Json.obj("show" -> Json.False)),
+      "type"          -> "value".asJson,
+      "name"          -> unit.asJson,
+      "nameLocation"  -> "start".asJson,
+      "position"      -> "left".asJson,
+      "offset"        -> 0.asJson,
+      "show"          -> on.asJson,
+      "min"           -> bound._1.asJson,
+      "max"           -> bound._2.asJson,
+      "axisLine"      -> Json.obj("onZero" -> Json.False, "lineStyle" -> Json.obj("color" -> color.asJson)),
+      "axisLabel"     -> Json.obj("color" -> color.asJson),
+      "axisTick"      -> Json.obj("show" -> Json.False),
+      "axisPointer"   -> Json.obj("label" -> Json.obj("show" -> Json.False)),
       "nameTextStyle" -> Json.obj("color" -> color.asJson, "fontSize" -> 10.asJson),
-      "splitLine" -> Json.obj("show" -> Json.False),
+      "splitLine"     -> Json.obj("show" -> Json.False),
     )
 
   private def field(option: Json, name: String): Json =
-    option.hcursor.downField(name).focus.getOrElse(Json.Null)
+    option
+      .hcursor
+      .downField(name)
+      .focus
+      .getOrElse(Json.Null)
 
   private def seriesOf(option: Json): List[Json] =
-    option.hcursor.downField("series").as[List[Json]].getOrElse(Nil)
+    option
+      .hcursor
+      .downField("series")
+      .as[List[Json]]
+      .getOrElse(Nil)
 
   private def configsOf(names: List[(String, Int, String)]): List[(String, Int, String)] =
     names
@@ -837,9 +930,22 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       .flatMap(series => series.hcursor.downField("data").as[List[Json]].getOrElse(Nil))
       .collect { case marker if marker.isObject => marker }
       .map { marker =>
-        val value = marker.hcursor.downField("value").as[List[Double]].getOrElse(Nil)
+        val value =
+          marker
+            .hcursor
+            .downField("value")
+            .as[List[Double]]
+            .getOrElse(Nil)
         (marker.hcursor.get[String]("name").getOrElse(""), value(0), value(1))
       }
+
+  private def markerColorsOf(option: Json): List[String] =
+    seriesOf(option)
+      .find(series => series.hcursor.get[Int]("yAxisIndex").contains(0))
+      .map(_.hcursor.downField("data").as[List[Json]].getOrElse(Nil))
+      .getOrElse(Nil)
+      .collect { case marker if marker.isObject => marker }
+      .flatMap(marker => marker.hcursor.downField("itemStyle").get[String]("color").toOption)
 
   private def groupsOf(option: Json): Map[String, List[String]] =
     seriesOf(option)
@@ -849,7 +955,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       .collect { case marker if marker.isObject => marker }
       .map { marker =>
         marker.hcursor.get[String]("name").getOrElse("") ->
-          marker.hcursor.downField("groups").as[List[String]].getOrElse(Nil)
+        marker.hcursor.downField("groups").as[List[String]].getOrElse(Nil)
       }
       .toMap
 

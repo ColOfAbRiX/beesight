@@ -8,10 +8,12 @@ import org.scalatest.matchers.should.Matchers
 
 final class FileOpsSpec extends AnyFreeSpec with Matchers with IOConfigValues {
 
-  private def discover(input: Path, output: Option[Path]): List[String] = {
+  private def discover(input: Path, output: Option[Path]): List[String] =
     val config = Config.default.copy(global = GlobalOptions.default.copy(input = input, output = output))
-    FileOps.discoverCsvFiles().result(config).map(_.getFileName.toString)
-  }
+    FileOps
+      .discoverCsvFiles()
+      .result(config)
+      .map(_.getFileName.toString)
 
   "Discovering input files" - {
 

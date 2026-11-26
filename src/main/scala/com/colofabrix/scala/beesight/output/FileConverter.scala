@@ -1,13 +1,12 @@
 package com.colofabrix.scala.beesight.output
-import com.colofabrix.scala.beesight.model.WorkingPaths
 
-import com.colofabrix.scala.beesight.*
 import com.colofabrix.scala.beesight.config.Config
 import com.colofabrix.scala.beesight.detection.readers.FlysightReader
 import com.colofabrix.scala.beesight.formats.convert.toFlySight
 import com.colofabrix.scala.beesight.formats.devices.FlysightPoint
 import com.colofabrix.scala.beesight.input.CsvFileReader
-import com.colofabrix.scala.beesight.IOConfig
+import com.colofabrix.scala.beesight.model.WorkingPaths
+import com.colofabrix.scala.beesight.{ IOConfig, * }
 import fs2.data.csv.*
 import fs2.io.file.{ Files, Path as Fs2Path }
 import java.nio.file.Path

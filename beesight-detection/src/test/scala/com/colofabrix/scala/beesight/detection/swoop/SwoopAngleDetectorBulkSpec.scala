@@ -30,8 +30,8 @@ class SwoopAngleDetectorBulkSpec extends AnyWordSpec with Matchers with IOValues
           .compile
           .toList
           .result()
-          //  The false-positive recordings carry a spurious angle in the CSV but the expected outcome is no
-          //  swoop at all (their row is otherwise empty): they are the bulk spec's concern, not the angle's.
+          //  The false-positive recordings carry a spurious angle in the CSV but the expected outcome is no swoop at
+          //  all (their row is otherwise empty): they are the bulk spec's concern, not the angle's.
           .filter { e =>
             !e.isEmpty && e.expectedAngle.isDefined
           }
@@ -49,11 +49,10 @@ class SwoopAngleDetectorBulkSpec extends AnyWordSpec with Matchers with IOValues
                   val matcher     = matchSwoopAngle(expected, angleTolerance = 30.0)
                   val matchResult = matcher(actual)
 
-                  if (!matchResult.matches) {
+                  if !matchResult.matches then
                     List(s"  [$idx] $filename${matchResult.failureMessage}")
-                  } else {
+                  else
                     Nil
-                  }
                 }
           }
           .result(timeout = 5.minutes)
@@ -65,9 +64,8 @@ class SwoopAngleDetectorBulkSpec extends AnyWordSpec with Matchers with IOValues
       info(f"Success rate is ${successRate * 100.0}%.1f%%")
       info(f"    Total number of files: $total")
       info(f"    Failed files:          $failed\n")
-      if (failures.nonEmpty) {
+      if failures.nonEmpty then
         info(s"Failing tests summary:\n${failures.mkString("\n\n")}")
-      }
 
       val acceptableSuccessRate = 0.79
       successRate shouldBe >=(acceptableSuccessRate)
@@ -76,11 +74,11 @@ class SwoopAngleDetectorBulkSpec extends AnyWordSpec with Matchers with IOValues
   }
 
   private def detectSwoop(filePath: java.nio.file.Path): IO[Option[SwoopData]] =
-    for {
+    for
       events  <- detectEvents(filePath)
       detector = SwoopAnalyser(BeesightConfig.default.swoop)
       swoop   <- detector.analyse(events, TestFilesHandler.readCsv[CsvPoint](filePath))
-    } yield swoop
+    yield swoop
 
   private def detectEvents(filePath: java.nio.file.Path): IO[FlightEvents] =
     TestFilesHandler

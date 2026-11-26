@@ -8,14 +8,18 @@ import scala.annotation.tailrec
 
 /**
  * The top of turn: from the dive point, walk back to the first point below the pull threshold (falling back to the
- * minimum-descent point if the threshold is never crossed), then back while the descent is still accelerating
- * downward, then through the steepening accumulator walk, and finally back while still accelerating downward. All
- * walks are bounded below by the pattern entry.
+ * minimum-descent point if the threshold is never crossed), then back while the descent is still accelerating downward,
+ * then through the steepening accumulator walk, and finally back while still accelerating downward. All walks are
+ * bounded below by the pattern entry.
  */
 private[swoop] object SwoopTopOfTurn {
 
-  def find(series: PointSeries, diveIdx: Int, patternEntry: Int, config: SwoopConfig): Int = {
-    val pullThreshold = config.topOfTurn.pullThreshold.value
+  def find(series: PointSeries, diveIdx: Int, patternEntry: Int, config: SwoopConfig): Int =
+    val pullThreshold =
+      config
+        .topOfTurn
+        .pullThreshold
+        .value
 
     def walkBack(i: Int)(pred: Int => Boolean): Int =
       @tailrec def loop(i: Int): Int =
@@ -44,20 +48,19 @@ private[swoop] object SwoopTopOfTurn {
         decelerationEnd
 
     walkBack(steepeningEnd)(i => isSteepening(series, i))
-  }
 
   // Steepening accumulator walk: walks backward from the deceleration boundary accumulating the descent-rate increase
   // over the samples that are still accelerating downward (resetting on the others), and stops when the accumulation
-  // exceeds the steepening threshold - the dive steepening began at the sample before. The walk is aborted, keeping
-  // the starting point, when the altitude gain or the turn rate exceeds its cap.
-  private def steepeningWalk(series: PointSeries, startIdx: Int, patternEntry: Int, config: SwoopConfig): Int = {
+  // exceeds the steepening threshold - the dive steepening began at the sample before. The walk is aborted, keeping the
+  // starting point, when the altitude gain or the turn rate exceeds its cap.
+  private def steepeningWalk(series: PointSeries, startIdx: Int, patternEntry: Int, config: SwoopConfig): Int =
     var result       = startIdx
     var altitudeGain = 0.0 // metres gained walking backward
     var steepening   = 0.0 // accumulated descent-rate increase (m/s)
     var i            = startIdx
     var stop         = false
 
-    while !stop && patternEntry < i do {
+    while (!stop && patternEntry < i) {
       val dtMs = Duration.between(series.time(i - 1), series.time(i)).toMillis
 
       if dtMs <= 0 then
@@ -66,7 +69,7 @@ private[swoop] object SwoopTopOfTurn {
         val dtSec = dtMs / 1000.0
 
         altitudeGain += series.altitude(i - 1) - series.altitude(i)
-        steepening = updatedSteepening(series, i, dtSec, steepening)
+        steepening   = updatedSteepening(series, i, dtSec, steepening)
 
         val turnRate = Heading.angularDistance(series.heading(i - 1), series.heading(i)) / dtSec
 
@@ -79,13 +82,12 @@ private[swoop] object SwoopTopOfTurn {
           stop = true // cap fired: keep the starting point
         else if steepening > config.topOfTurn.steepeningAccumulator.value then
           result = i - 1
-          stop = true
+          stop   = true
         else
           i = i - 1
     }
 
     result
-  }
 
   // The accumulator value after processing sample `i`: reset when the descent stops accelerating downward, increased by
   // the descent-rate rise otherwise.

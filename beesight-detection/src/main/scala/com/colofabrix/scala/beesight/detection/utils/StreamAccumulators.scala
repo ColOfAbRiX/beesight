@@ -10,9 +10,9 @@ private[utils] trait StreamAccumulators {
   extension [F[_], A](self: fs2.Stream[F, A]) {
 
     /**
-     * Stateful stream transformation that can emit zero or more elements per input and drain remaining state at
-     * stream end. The first element initialises the state via `init`; subsequent elements are processed by `f`.
-     * When the upstream ends, `drain` is called to flush any buffered output.
+     * Stateful stream transformation that can emit zero or more elements per input and drain remaining state at stream
+     * end. The first element initialises the state via `init`; subsequent elements are processed by `f`. When the
+     * upstream ends, `drain` is called to flush any buffered output.
      */
     def statefulMapEmits[G[_]: Foldable, SA, SB <: SA, B](
       init: A => (SA, G[B]),

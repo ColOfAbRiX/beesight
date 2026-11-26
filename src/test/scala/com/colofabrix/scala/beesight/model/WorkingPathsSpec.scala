@@ -1,6 +1,5 @@
 package com.colofabrix.scala.beesight.model
 
-import cats.effect.unsafe.implicits.global
 import com.colofabrix.scala.beesight.IOConfigValues
 import com.colofabrix.scala.beesight.config.{ Config, GlobalOptions }
 import java.nio.file.{ Files, Path, Paths }
@@ -13,16 +12,14 @@ final class WorkingPathsSpec extends AnyFreeSpec with Matchers with IOConfigValu
   private val outputFile = Paths.get("out", "jumps", "jump_1002.csv")
   private val paths      = new WorkingPaths(inputFile, outputFile)
 
-  private def applyFor(input: Path, output: Option[Path]): Path = {
+  private def applyFor(input: Path, output: Option[Path]): Path =
     val config = Config.default.copy(global = GlobalOptions.default.copy(input = input, output = output))
     WorkingPaths(input).result(config).outputFile
-  }
 
-  private def inTempWorkspace(name: String): (Path, Path, Path) = {
+  private def inTempWorkspace(name: String): (Path, Path, Path) =
     val dir      = Files.createTempDirectory(s"working-paths-$name")
     val inputDir = Files.createDirectories(dir.resolve("jumps"))
     (dir, inputDir, inputFile)
-  }
 
   "WorkingPaths extension methods" - {
 
@@ -120,7 +117,8 @@ final class WorkingPathsSpec extends AnyFreeSpec with Matchers with IOConfigValu
 
     "is in place when the output is the input directory" in {
       val (dir, inputDir, _) = inTempWorkspace("in-place-same")
-      val config             = Config.default.copy(global = GlobalOptions.default.copy(input = inputDir, output = Some(inputDir)))
+      val config =
+        Config.default.copy(global = GlobalOptions.default.copy(input = inputDir, output = Some(inputDir)))
 
       val actual = WorkingPaths.writesInPlace(config)
 
@@ -130,7 +128,8 @@ final class WorkingPathsSpec extends AnyFreeSpec with Matchers with IOConfigValu
 
     "is in place when the output is the parent of the input directory" in {
       val (dir, inputDir, _) = inTempWorkspace("in-place-parent")
-      val config             = Config.default.copy(global = GlobalOptions.default.copy(input = inputDir, output = Some(dir)))
+      val config =
+        Config.default.copy(global = GlobalOptions.default.copy(input = inputDir, output = Some(dir)))
 
       val actual = WorkingPaths.writesInPlace(config)
 
@@ -141,7 +140,8 @@ final class WorkingPathsSpec extends AnyFreeSpec with Matchers with IOConfigValu
     "is not in place when the output goes to another directory" in {
       val (dir, inputDir, _) = inTempWorkspace("in-place-other")
       val outputDir          = Files.createDirectories(dir.resolve("out"))
-      val config             = Config.default.copy(global = GlobalOptions.default.copy(input = inputDir, output = Some(outputDir)))
+      val config =
+        Config.default.copy(global = GlobalOptions.default.copy(input = inputDir, output = Some(outputDir)))
 
       val actual = WorkingPaths.writesInPlace(config)
 
@@ -187,8 +187,8 @@ final class WorkingPathsSpec extends AnyFreeSpec with Matchers with IOConfigValu
       val csv = Files.writeString(dir.resolve("jump_1002.csv"), "data")
 
       val csvIsOutput = WorkingPaths.isKnownOutput(csv)
-      val zip          = Files.writeString(dir.resolve("jump_1002.zip"), "data")
-      val zipIsOutput  = WorkingPaths.isKnownOutput(zip)
+      val zip         = Files.writeString(dir.resolve("jump_1002.zip"), "data")
+      val zipIsOutput = WorkingPaths.isKnownOutput(zip)
 
       (csvIsOutput, zipIsOutput) shouldBe (false, false)
     }

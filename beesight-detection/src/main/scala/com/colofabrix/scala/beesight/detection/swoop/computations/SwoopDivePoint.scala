@@ -4,8 +4,8 @@ import com.colofabrix.scala.beesight.detection.config.{ Altitude, SwoopConfig }
 import com.colofabrix.scala.beesight.detection.swoop.model.PointSeries
 
 /**
- * The dive point: the first point achieving the maximum descent rate below the altitude cap. Points at or below
- * zero descent never qualify, so profiles without a dive yield no swoop.
+ * The dive point: the first point achieving the maximum descent rate below the altitude cap. Points at or below zero
+ * descent never qualify, so profiles without a dive yield no swoop.
  */
 private[swoop] object SwoopDivePoint {
 

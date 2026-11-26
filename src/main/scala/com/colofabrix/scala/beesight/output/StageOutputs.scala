@@ -1,22 +1,20 @@
 package com.colofabrix.scala.beesight.output
 
-import com.colofabrix.scala.beesight.model.WorkingPaths
-
 import cats.syntax.all.*
-import com.colofabrix.scala.beesight.*
-import com.colofabrix.scala.beesight.IOConfig
 import com.colofabrix.scala.beesight.config.Config
 import com.colofabrix.scala.beesight.detection.model.*
 import com.colofabrix.scala.beesight.detection.readers.*
+import com.colofabrix.scala.beesight.model.WorkingPaths
 import com.colofabrix.scala.beesight.output.MetricsCsvWriter.given
 import com.colofabrix.scala.beesight.output.chart.ChartGenerator
 import com.colofabrix.scala.beesight.pipeline.Stage
+import com.colofabrix.scala.beesight.{ IOConfig, * }
 import fs2.data.csv.CsvRowEncoder
 import java.nio.file.{ Files, Path }
 
 /**
- * Produces every output file of a stage run: the processed CSV, the chart, the console summary, the metrics CSV and
- * the swoop report. Each output enables itself based on the requested stages and the dry-run option.
+ * Produces every output file of a stage run: the processed CSV, the chart, the console summary, the metrics CSV and the
+ * swoop report. Each output enables itself based on the requested stages and the dry-run option.
  */
 object StageOutputs {
 
@@ -27,8 +25,8 @@ object StageOutputs {
     swoop: Option[SwoopData],
     paths: WorkingPaths,
   ): IOConfig[Unit] =
-    val gps = summon[FlysightReader[A]]
     for
+      gps     = summon[FlysightReader[A]]
       config <- IOConfig.ask
       _      <- processedOutputs[A](config, retained, metrics, swoop, paths, p => Some((gps.lat(p), gps.lon(p))))
       _      <- metricsCsv(config, finalEvents, metrics, paths)
@@ -67,11 +65,7 @@ object StageOutputs {
         .drain
     }
 
-  private def swoopJson(
-    cfg: Config,
-    swoop: Option[SwoopData],
-    paths: WorkingPaths,
-  ): IOConfig[Unit] =
+  private def swoopJson(cfg: Config, swoop: Option[SwoopData], paths: WorkingPaths): IOConfig[Unit] =
     swoop.traverse_ { data =>
       IOConfig
         .blocking(Files.writeString(paths.swoopJson, SwoopReportWriter.toJson(data)))

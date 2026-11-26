@@ -65,7 +65,8 @@ class FlightEventsSpec extends AnyFreeSpec with Matchers {
         val landingPt  = EventPoint(350, 50.0, Instant.EPOCH, GeoVector.zero)
 
         val result =
-          FlightEvents.empty
+          FlightEvents
+            .empty
             .setEventPoint(EventType.Takeoff, takeoffPt)
             .setEventPoint(EventType.Freefall, freefallPt)
             .setEventPoint(EventType.Canopy, canopyPt)
@@ -82,7 +83,8 @@ class FlightEventsSpec extends AnyFreeSpec with Matchers {
         val second = EventPoint(15, 550.0, Instant.EPOCH, GeoVector.zero)
 
         val result =
-          FlightEvents.empty
+          FlightEvents
+            .empty
             .setEventPoint(EventType.Takeoff, first)
             .setEventPoint(EventType.Takeoff, second)
 

@@ -2,7 +2,7 @@ package com.colofabrix.scala.beesight.pipeline
 
 import cats.effect.unsafe.implicits.global
 import com.colofabrix.scala.beesight.FileProcessor
-import com.colofabrix.scala.beesight.config.{ Command, Config, GlobalOptions }
+import com.colofabrix.scala.beesight.config.{ Command, Config }
 import com.colofabrix.scala.beesight.detection.config.Speed
 import com.colofabrix.scala.beesight.metadata.{ MetadataFile, MetadataFileJson, StoredSwoopData }
 import io.circe.parser
@@ -15,17 +15,23 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
 
   private val sampleZip = Paths.get("beesight-formats", "src", "test", "resources", "flysight_sample.zip")
 
-  private def withWorkspace(name: String)(f: (Path, Path, Path) => Unit): Unit = {
+  private def withWorkspace(name: String)(f: (Path, Path, Path) => Unit): Unit =
     val dir       = Files.createTempDirectory(s"beesight-e2e-$name")
     val inputDir  = Files.createDirectories(dir.resolve("in"))
     val outputDir = dir.resolve("out")
     val inputFile = Files.copy(sampleZip, inputDir.resolve(sampleZip.getFileName))
-    try f(inputFile, inputDir, outputDir)
-    finally {
-      Files.walk(dir).iterator().asScala.toList.reverse.foreach(Files.deleteIfExists)
+    try {
+      f(inputFile, inputDir, outputDir)
+    } finally {
+      Files
+        .walk(dir)
+        .iterator()
+        .asScala
+        .toList
+        .reverse
+        .foreach(Files.deleteIfExists)
       ()
     }
-  }
 
   private def configFor(inputDir: Path, outputDir: Path, command: Command, config: Config = Config.default): Config =
     config.copy(
@@ -33,17 +39,26 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
       command = command,
     )
 
-  private def run(inputFile: Path, inputDir: Path, outputDir: Path, command: Command, config: Config = Config.default): Unit =
-    FileProcessor.processFile(inputFile).run(configFor(inputDir, outputDir, command, config)).unsafeRunSync()
+  private def run(
+    inputFile: Path,
+    inputDir: Path,
+    outputDir: Path,
+    command: Command,
+    config: Config = Config.default,
+  ): Unit =
+    FileProcessor
+      .processFile(inputFile)
+      .run(configFor(inputDir, outputDir, command, config))
+      .unsafeRunSync()
 
   private def metadataFileOf(inputFile: Path): Path =
     inputFile.resolveSibling(s"${inputFile.getFileName}.meta")
 
   private def readMetadataFile(inputFile: Path): Option[MetadataFile] =
-    for {
-      content <- Option(Files.readString(metadataFileOf(inputFile))).filter(_.nonEmpty)
+    for
+      content      <- Option(Files.readString(metadataFileOf(inputFile))).filter(_.nonEmpty)
       metadataFile <- MetadataFileJson.decode(content).toOption
-    } yield metadataFile
+    yield metadataFile
 
   "running analyse" - {
 
@@ -64,7 +79,11 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
       val metrics = Files.readString(outputDir.resolve("in").resolve("flysight_sample.metrics.csv"))
       metrics.linesIterator.next() should startWith("time,altitude,vertical_speed,")
 
-      val swoop = parser.decode[io.circe.Json](Files.readString(outputDir.resolve("in").resolve("flysight_sample.swoop.json")))
+      val swoop =
+        parser.decode[io.circe.Json](
+          Files.readString(outputDir.resolve("in").resolve("flysight_sample.swoop.json")),
+        )
+
       swoop.isRight shouldBe true
 
       val metadataFile = readMetadataFile(inputFile)
@@ -72,17 +91,22 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
       metadataFile.map(_.cut.isDefined) shouldBe Some(true)
     }
 
-    "takes the swoop ground from the landing point detected for the flight" in withWorkspace("swoop-ground") {
-      (inputFile, inputDir, outputDir) =>
-        run(inputFile, inputDir, outputDir, Command.Analyse)
+    "takes the swoop ground from the landing point detected for the flight" in withWorkspace("swoop-ground") { (inputFile, inputDir, outputDir) =>
+      run(inputFile, inputDir, outputDir, Command.Analyse)
 
-        val landingAltitude = readMetadataFile(inputFile).flatMap(_.jumpevents).flatMap(_.landing).map(_.altitude)
-        val swoopGround     = parser
+      val landingAltitude =
+        readMetadataFile(inputFile)
+          .flatMap(_.jumpevents)
+          .flatMap(_.landing)
+          .map(_.altitude)
+
+      val swoopGround =
+        parser
           .decode[StoredSwoopData](Files.readString(outputDir.resolve("in").resolve("flysight_sample.swoop.json")))
           .toOption
           .map(_.ground)
 
-        swoopGround shouldBe landingAltitude
+      swoopGround shouldBe landingAltitude
     }
 
     "writes nothing on a dry run" in withWorkspace("dryrun") { (inputFile, inputDir, outputDir) =>
@@ -90,7 +114,17 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
 
       run(inputFile, inputDir, outputDir, Command.Analyse, dryRun)
 
-      val written = Option.when(Files.isDirectory(outputDir))(Files.walk(outputDir).iterator().asScala.toList).getOrElse(Nil)
+      val written =
+        Option
+          .when(Files.isDirectory(outputDir)) {
+            Files
+              .walk(outputDir)
+              .iterator()
+              .asScala
+              .toList
+          }
+          .getOrElse(Nil)
+
       written.filter(p => Files.isRegularFile(p)) shouldBe empty
       Files.exists(metadataFileOf(inputFile)) shouldBe false
     }
@@ -110,26 +144,29 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
       metadataFileAfter shouldBe metadataFileBefore
     }
 
-    "invalidates the detection section when the detection configuration changes" in withWorkspace("stale-config") {
-      (inputFile, inputDir, outputDir) =>
-        run(inputFile, inputDir, outputDir, Command.Analyse)
-        val metadataFileBefore = readMetadataFile(inputFile)
-        val oldHash       = metadataFileBefore.map(_.configHash)
+    "invalidates the detection section when the detection configuration changes" in withWorkspace("stale-config") { (inputFile, inputDir, outputDir) =>
+      run(inputFile, inputDir, outputDir, Command.Analyse)
+      val metadataFileBefore = readMetadataFile(inputFile)
+      val oldHash            = metadataFileBefore.map(_.configHash)
 
-        val base      = Config.default
-        val tunedBase = base.detectionConfig.jumpevents
-        val tunedConfig = base.copy(
-          detectionConfig = base.detectionConfig.copy(
-            jumpevents = tunedBase.copy(canopy = tunedBase.canopy.copy(verticalSpeedThreshold = Speed(12.0))),
-          ),
+      val base      = Config.default
+      val tunedBase = base.detectionConfig.jumpevents
+      val tunedConfig =
+        base.copy(
+          detectionConfig = base
+            .detectionConfig
+            .copy(
+              jumpevents = tunedBase.copy(canopy = tunedBase.canopy.copy(verticalSpeedThreshold = Speed(12.0))),
+            ),
         )
-        run(inputFile, inputDir, outputDir, Command.Metrics, tunedConfig)
 
-        val metadataFileAfter = readMetadataFile(inputFile)
-        val newHash      = metadataFileAfter.map(_.configHash)
+      run(inputFile, inputDir, outputDir, Command.Metrics, tunedConfig)
 
-        newHash should not be oldHash
-        metadataFileAfter.flatMap(_.jumpevents) shouldBe defined
+      val metadataFileAfter = readMetadataFile(inputFile)
+      val newHash           = metadataFileAfter.map(_.configHash)
+
+      newHash should not be oldHash
+      metadataFileAfter.flatMap(_.jumpevents) shouldBe defined
     }
 
   }

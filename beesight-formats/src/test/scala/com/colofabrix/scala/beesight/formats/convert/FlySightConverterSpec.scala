@@ -13,22 +13,23 @@ class FlySightConverterSpec extends AnyFreeSpec with Matchers with IOValues {
   "FlySightConverter" - {
 
     "keeps FlySight points unchanged" in {
-      val source = FlysightPoint(
-        time = OffsetDateTime.parse("2026-01-01T10:00:00Z"),
-        lat = 51.0,
-        lon = -1.0,
-        hMSL = 1000.0,
-        velN = 10.0,
-        velE = 5.0,
-        velD = 50.0,
-        hAcc = 1.5,
-        vAcc = 2.5,
-        sAcc = 0.75,
-        heading = 90.0,
-        cAcc = 4.0,
-        gpsFix = Some(3),
-        numSV = 11,
-      )
+      val source =
+        FlysightPoint(
+          time = OffsetDateTime.parse("2026-01-01T10:00:00Z"),
+          lat = 51.0,
+          lon = -1.0,
+          hMSL = 1000.0,
+          velN = 10.0,
+          velE = 5.0,
+          velD = 50.0,
+          hAcc = 1.5,
+          vAcc = 2.5,
+          sAcc = 0.75,
+          heading = 90.0,
+          cAcc = 4.0,
+          gpsFix = Some(3),
+          numSV = 11,
+        )
 
       val actual = source.toFlySight()
 
@@ -36,17 +37,18 @@ class FlySightConverterSpec extends AnyFreeSpec with Matchers with IOValues {
     }
 
     "maps Airlog points, rebuilding the velocity vector from speed and heading" in {
-      val source = AirlogPoint(
-        time = Instant.parse("2026-01-01T10:00:00Z"),
-        coordinates = Coordinates(51.0, -1.0),
-        altitude = Altitude(1000.0, 1005.0),
-        motion = Motion(10.0, -5.0, 90.0, -5.1),
-        orientation = None,
-        acceleration = Acceleration(0.0, 0.0, 1.0),
-        angularVelocity = AngularVelocity(0.0, 0.0, 0.0),
-        metadata = Metadata(0, 7, 1),
-        extra = List.empty,
-      )
+      val source =
+        AirlogPoint(
+          time = Instant.parse("2026-01-01T10:00:00Z"),
+          coordinates = Coordinates(51.0, -1.0),
+          altitude = Altitude(1000.0, 1005.0),
+          motion = Motion(10.0, -5.0, 90.0, -5.1),
+          orientation = None,
+          acceleration = Acceleration(0.0, 0.0, 1.0),
+          angularVelocity = AngularVelocity(0.0, 0.0, 0.0),
+          metadata = Metadata(0, 7, 1),
+          extra = List.empty,
+        )
 
       val actual = source.toFlySight()
 
@@ -67,17 +69,18 @@ class FlySightConverterSpec extends AnyFreeSpec with Matchers with IOValues {
     }
 
     "maps Dekunu points, converting coordinates from micro-degrees" in {
-      val source = DekunuPoint(
-        gpsTime = 1700000000L,
-        gpsLatitude = 51000000.0,
-        gpsLongitude = -1000000.0,
-        gpsAltitudeMeters = 1000.0,
-        gpsSpeedKnot = 10.0,
-        gpsAngleDegree = 90.0,
-        instVertSpeed = Some(50.0),
-        gpsNumOfSats = Some(9),
-        extra = List.empty,
-      )
+      val source =
+        DekunuPoint(
+          gpsTime = 1700000000L,
+          gpsLatitude = 51000000.0,
+          gpsLongitude = -1000000.0,
+          gpsAltitudeMeters = 1000.0,
+          gpsSpeedKnot = 10.0,
+          gpsAngleDegree = 90.0,
+          instVertSpeed = Some(50.0),
+          gpsNumOfSats = Some(9),
+          extra = List.empty,
+        )
 
       val actual = source.toFlySight()
 
@@ -94,14 +97,15 @@ class FlySightConverterSpec extends AnyFreeSpec with Matchers with IOValues {
     }
 
     "maps Generic points, deriving the heading from the velocity" in {
-      val source = GenericPoint(
-        time = OffsetDateTime.parse("2026-01-01T10:00:00Z"),
-        hMSL = 1000.0,
-        velN = 3.0,
-        velE = 4.0,
-        velD = -50.0,
-        numSV = 8,
-      )
+      val source =
+        GenericPoint(
+          time = OffsetDateTime.parse("2026-01-01T10:00:00Z"),
+          hMSL = 1000.0,
+          velN = 3.0,
+          velE = 4.0,
+          velD = -50.0,
+          numSV = 8,
+        )
 
       val actual = source.toFlySight()
 

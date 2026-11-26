@@ -110,36 +110,39 @@ class HeadingSpec extends AnyWordSpec with Matchers {
       }
 
       "return ~90 deg for a quarter turn" in {
-        val points = (0 to 10)
-          .map { i =>
-            val angle = i.toDouble / 10.0 * Math.PI / 2
-            GeoVector(north = 10.0 * Math.cos(angle), east = 10.0 * Math.sin(angle), vertical = 0.0)
-          }
-          .toVector
+        val points =
+          (0 to 10)
+            .map { i =>
+              val angle = i.toDouble / 10.0 * Math.PI / 2
+              GeoVector(north = 10.0 * Math.cos(angle), east = 10.0 * Math.sin(angle), vertical = 0.0)
+            }
+            .toVector
 
         val result = Heading.cumulativeHeadingChange(points, 0.0)
         result shouldBe 90.0 +- 1.0
       }
 
       "return ~180 deg for a half turn" in {
-        val points = (0 to 10)
-          .map { i =>
-            val angle = i.toDouble / 10.0 * Math.PI
-            GeoVector(north = 10.0 * Math.cos(angle), east = 10.0 * Math.sin(angle), vertical = 0.0)
-          }
-          .toVector
+        val points =
+          (0 to 10)
+            .map { i =>
+              val angle = i.toDouble / 10.0 * Math.PI
+              GeoVector(north = 10.0 * Math.cos(angle), east = 10.0 * Math.sin(angle), vertical = 0.0)
+            }
+            .toVector
 
         val result = Heading.cumulativeHeadingChange(points, 0.0)
         result shouldBe 180.0 +- 1.0
       }
 
       "return ~360 deg for a full turn" in {
-        val points = (0 to 20)
-          .map { i =>
-            val angle = i.toDouble / 20.0 * 2 * Math.PI
-            GeoVector(north = 10.0 * Math.cos(angle), east = 10.0 * Math.sin(angle), vertical = 0.0)
-          }
-          .toVector
+        val points =
+          (0 to 20)
+            .map { i =>
+              val angle = i.toDouble / 20.0 * 2 * Math.PI
+              GeoVector(north = 10.0 * Math.cos(angle), east = 10.0 * Math.sin(angle), vertical = 0.0)
+            }
+            .toVector
 
         val result = Heading.cumulativeHeadingChange(points, 0.0)
         result shouldBe 360.0 +- 2.0
@@ -149,7 +152,7 @@ class HeadingSpec extends AnyWordSpec with Matchers {
         val points =
           Vector(
             GeoVector(10.0, 0.0, 0.0), // heading 0 deg, horizontal=10
-            GeoVector(0.5, 0.0, 0.0),  // heading 0 deg, horizontal=0.5 - below threshold, skipped
+            GeoVector(0.5, 0.0, 0.0), // heading 0 deg, horizontal=0.5 - below threshold, skipped
             GeoVector(0.0, 10.0, 0.0), // heading 90 deg, horizontal=10
           )
 
@@ -158,12 +161,13 @@ class HeadingSpec extends AnyWordSpec with Matchers {
       }
 
       "handle 540 deg turn (1.5 full rotations)" in {
-        val points = (0 to 30)
-          .map { i =>
-            val angle = i.toDouble / 30.0 * 1.5 * 2 * Math.PI
-            GeoVector(north = 10.0 * Math.cos(angle), east = 10.0 * Math.sin(angle), vertical = 0.0)
-          }
-          .toVector
+        val points =
+          (0 to 30)
+            .map { i =>
+              val angle = i.toDouble / 30.0 * 1.5 * 2 * Math.PI
+              GeoVector(north = 10.0 * Math.cos(angle), east = 10.0 * Math.sin(angle), vertical = 0.0)
+            }
+            .toVector
 
         val result = Heading.cumulativeHeadingChange(points, 0.0)
         result shouldBe 540.0 +- 5.0

@@ -11,11 +11,10 @@ final class MetadataFileStoreSpec extends AnyWordSpec, Matchers {
 
   private val section = StoredCutSummary(true, 10, 3, 4, 6)
 
-  private def pathsFor(name: String): WorkingPaths = {
+  private def pathsFor(name: String): WorkingPaths =
     val dir   = Files.createTempDirectory("metadata-file-store")
     val input = Files.writeString(dir.resolve(s"$name.csv"), "data")
     WorkingPaths(input).run(Config.default).unsafeRunSync()
-  }
 
   private def fileWithCut(version: String): MetadataFile =
     MetadataFile(version, ConfigHash.of("hash"), None, Some(section))

@@ -1,5 +1,4 @@
 package com.colofabrix.scala.beesight
-import com.colofabrix.scala.beesight.model.WorkingPaths
 
 import cats.effect.IO
 import cats.syntax.all.*
@@ -8,6 +7,7 @@ import com.colofabrix.scala.beesight.detection.readers.*
 import com.colofabrix.scala.beesight.formats.*
 import com.colofabrix.scala.beesight.formats.devices.*
 import com.colofabrix.scala.beesight.input.*
+import com.colofabrix.scala.beesight.model.WorkingPaths
 import com.colofabrix.scala.beesight.output.*
 import com.colofabrix.scala.beesight.pipeline.StagesRunner
 import fs2.data.csv.*
@@ -33,7 +33,11 @@ private[beesight] object FileProcessor {
       }
 
   private def relative(path: Path): String =
-    Path.of("").toAbsolutePath.relativize(path.toAbsolutePath).toString
+    Path
+      .of("")
+      .toAbsolutePath
+      .relativize(path.toAbsolutePath)
+      .toString
 
   private def detectFormat(filePath: Path): IOConfig[FileFormat] =
     for
@@ -51,9 +55,9 @@ private[beesight] object FileProcessor {
       _     <- FileOps.createOutputDirectory(paths)
       _     <- s"Processing: ${relative(inputFile)}".stdout
       _     <- cfg.command match {
-             case Command.Convert => FileConverter.convertFile[A](paths)
-             case _               => StagesRunner.run[A](paths)
-           }
+                 case Command.Convert => FileConverter.convertFile[A](paths)
+                 case _               => StagesRunner.run[A](paths)
+               }
     yield ()
 
 }

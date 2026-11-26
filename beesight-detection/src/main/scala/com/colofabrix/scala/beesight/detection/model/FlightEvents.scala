@@ -39,10 +39,10 @@ object FlightEvents {
       }
 
     private[beesight] def phase: FlightPhase =
-      if (self.landing.isDefined) FlightPhase.Landed
-      else if (self.canopy.isDefined) FlightPhase.UnderCanopy
-      else if (self.freefall.isDefined) FlightPhase.Freefall
-      else if (self.takeoff.isDefined) FlightPhase.Climbing
+      if self.landing.isDefined then FlightPhase.Landed
+      else if self.canopy.isDefined then FlightPhase.UnderCanopy
+      else if self.freefall.isDefined then FlightPhase.Freefall
+      else if self.takeoff.isDefined then FlightPhase.Climbing
       else FlightPhase.BeforeTakeoff
 
   }

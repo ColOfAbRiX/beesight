@@ -123,11 +123,11 @@ final class JumpEventsDetector private (config: JumpEventsConfig) {
     }
 
   private def handleDetecting(currentPoint: IndexedPoint): Transition[DetectingState, Vector[FlightEvents]] =
-    for {
+    for
       oldestData      <- pushCurrentWindowEntry(currentPoint)
       additionalEmits <- eventPointDetector.detect()
       allToEmit        = oldestData.detectedEvents +: additionalEmits
-    } yield allToEmit
+    yield allToEmit
 
   //  State Operations  //
 

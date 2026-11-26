@@ -14,11 +14,14 @@ class CsvFileCutterSpec extends AnyFreeSpec with Matchers {
 
   private val time = Instant.parse("2026-01-15T10:00:00Z")
 
-  private val rows: Vector[(FlightEvents, Int)] = (0L to 9L).toVector.map { index =>
-    val takeoff = Option.when(index >= 4L)(EventPoint(4L, 3000.0, time, GeoVector.zero))
-    val landing = Option.when(index >= 7L)(EventPoint(6L, 100.0, time, GeoVector.zero))
-    (FlightEvents(takeoff, None, None, landing), index.toInt)
-  }
+  private val rows: Vector[(FlightEvents, Int)] =
+    (0L to 9L)
+      .toVector
+      .map { index =>
+        val takeoff = Option.when(index >= 4L)(EventPoint(4L, 3000.0, time, GeoVector.zero))
+        val landing = Option.when(index >= 7L)(EventPoint(6L, 100.0, time, GeoVector.zero))
+        (FlightEvents(takeoff, None, None, landing), index.toInt)
+      }
 
   private def cutter(config: DataCutterConfig): CsvFileCutter =
     CsvFileCutter(Config.default.copy(dataCutterConfig = config))
@@ -59,7 +62,11 @@ class CsvFileCutterSpec extends AnyFreeSpec with Matchers {
       val config   = DataCutterConfig(KeepPoints(0), KeepPoints(0), Percent(0.1))
       val expected = StoredCutSummary(true, 10, 3, 4, 6)
 
-      val actual = cutter(config).cutVector(rows).summary.toStored
+      val actual =
+        cutter(config)
+          .cutVector(rows)
+          .summary
+          .toStored
 
       actual shouldBe expected
     }

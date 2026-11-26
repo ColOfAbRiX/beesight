@@ -2,11 +2,10 @@ package com.colofabrix.scala.beesight.pipeline
 
 import cats.effect.IO
 import cats.syntax.all.*
-import com.colofabrix.scala.beesight.*
-import com.colofabrix.scala.beesight.IOConfig
 import com.colofabrix.scala.beesight.detection.metrics.FlightMetricsCalculator
 import com.colofabrix.scala.beesight.detection.model.FlightMetric
 import com.colofabrix.scala.beesight.detection.readers.*
+import com.colofabrix.scala.beesight.{ IOConfig, * }
 
 /**
  * Runs the per-point metrics stage over the whole input. The metrics are a pure function of the input and the

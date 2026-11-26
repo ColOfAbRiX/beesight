@@ -36,7 +36,7 @@ private[jumpevents] object JumpEventsConfigActions {
         self.takeoff,
         self.freefall,
         self.canopy,
-        self.landing
+        self.landing,
       )
 
   }

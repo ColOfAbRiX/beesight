@@ -9,11 +9,11 @@ import scala.compiletime.uninitialized
 
 /**
  * JMH microbenchmarks for the per-point windowed metrics workload, mirroring the calls made by
- * `FlightMetricsCalculator.metric` for every input point: `acceleration`, `totalSpeedRate`, `courseRate`,
- * and `diveRate` over the same window.
+ * `FlightMetricsCalculator.metric` for every input point: `acceleration`, `totalSpeedRate`, `courseRate`, and
+ * `diveRate` over the same window.
  *
- * This is the reference point for the "share relativeSeconds across windowed metrics" optimisation:
- * before the change each call re-extracts the seconds array; after, it is extracted once.
+ * This is the reference point for the "share relativeSeconds across windowed metrics" optimisation: before the change
+ * each call re-extracts the seconds array; after, it is extracted once.
  *
  * Run from sbt:
  *   sbt "beesightBenchmarks/Jmh/run -i 10 -wi 5 -f 2 -t 1 .*WindowedMetricsBenchmark.*"
@@ -34,14 +34,17 @@ class WindowedMetricsBenchmark {
   @Setup(Level.Trial)
   def setup(): Unit =
     val start = Instant.parse("2026-01-01T00:00:00Z")
-    window = (0 until windowSize).toVector.map { i =>
-      IndexedPoint(
-        idx = i.toLong,
-        time = start.plusMillis(i * 100L),
-        altitude = 1000.0 + i * 5.0,
-        speed = GeoVector(20.0 + i * 0.1, 3.0 + i * 0.05, 40.0 - i * 0.2),
-      )
-    }
+    window =
+      (0 until windowSize)
+        .toVector
+        .map { i =>
+          IndexedPoint(
+            idx = i.toLong,
+            time = start.plusMillis(i * 100L),
+            altitude = 1000.0 + i * 5.0,
+            speed = GeoVector(20.0 + i * 0.1, 3.0 + i * 0.05, 40.0 - i * 0.2),
+          )
+        }
 
   /** Production path: all four metrics from one shared seconds extraction, as in `FlightMetricsCalculator`. */
   @Benchmark

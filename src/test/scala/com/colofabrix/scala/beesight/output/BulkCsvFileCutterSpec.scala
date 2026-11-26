@@ -20,15 +20,25 @@ class BulkCsvFileCutterSpec extends AnyWordSpec with Matchers {
     Config.default
 
   private val keepBefore: Int =
-    config.dataCutterConfig.keepBeforeTakeoff.value
+    config
+      .dataCutterConfig
+      .keepBeforeTakeoff
+      .value
 
   private val keepAfter: Int =
-    config.dataCutterConfig.keepAfterLanding.value
+    config
+      .dataCutterConfig
+      .keepAfterLanding
+      .value
 
   private val minRetained: Double =
-    config.dataCutterConfig.minRetainedPoints.value
+    config
+      .dataCutterConfig
+      .minRetainedPoints
+      .value
 
   "CsvFileCutter" should {
+
     val testRows = loadTestRows(resultsFile)
 
     testRows.foreach { row =>
@@ -43,22 +53,21 @@ class BulkCsvFileCutterSpec extends AnyWordSpec with Matchers {
         else (expectedStart, expectedEnd, expectedSize)
 
       s"correctly cut ${row.filename} (start=$finalExpectedStart, end=$finalExpectedEnd, size=$finalExpectedSize/${row.rowsCount})" in {
-          val points = buildAnnotatedStream(row)
-          val result = runCutter(points)
+        val points = buildAnnotatedStream(row)
+        val result = runCutter(points)
 
-          withClue(s"${row.filename}: ") {
-            result.size shouldBe finalExpectedSize
+        withClue(s"${row.filename}: ") {
+          result.size shouldBe finalExpectedSize
 
-            if result.nonEmpty then {
-              result.head._2 shouldBe finalExpectedStart
-              result.last._2 shouldBe (finalExpectedEnd - 1)
+          if result.nonEmpty then
+            result.head._2 shouldBe finalExpectedStart
+            result.last._2 shouldBe (finalExpectedEnd - 1)
 
-              // Verify contiguous indices
-              val indices = result.map(_._2)
-              indices shouldBe (finalExpectedStart until finalExpectedEnd).toVector
-            }
-          }
+            // Verify contiguous indices
+            val indices = result.map(_._2)
+            indices shouldBe (finalExpectedStart until finalExpectedEnd).toVector
         }
+      }
     }
 
   }
@@ -76,22 +85,25 @@ class BulkCsvFileCutterSpec extends AnyWordSpec with Matchers {
     }
 
   private def buildAnnotatedStream(row: TestRow): Vector[(FlightEvents, Int)] =
-    val takeoffEvent  = row.takeoff.map(i => EventPoint(index = i.toLong, altitude = 0.0, Instant.EPOCH, GeoVector.zero))
-    val freefallEvent = row.freefall.map(i => EventPoint(index = i.toLong, altitude = 0.0, Instant.EPOCH, GeoVector.zero))
-    val canopyEvent   = row.canopy.map(i => EventPoint(index = i.toLong, altitude = 0.0, Instant.EPOCH, GeoVector.zero))
-    val landingEvent  = row.landing.map(i => EventPoint(index = i.toLong, altitude = 0.0, Instant.EPOCH, GeoVector.zero))
+    val takeoffEvent = row.takeoff.map(i => EventPoint(index = i.toLong, altitude = 0.0, Instant.EPOCH, GeoVector.zero))
+    val freefallEvent =
+      row.freefall.map(i => EventPoint(index = i.toLong, altitude = 0.0, Instant.EPOCH, GeoVector.zero))
+    val canopyEvent  = row.canopy.map(i => EventPoint(index = i.toLong, altitude = 0.0, Instant.EPOCH, GeoVector.zero))
+    val landingEvent = row.landing.map(i => EventPoint(index = i.toLong, altitude = 0.0, Instant.EPOCH, GeoVector.zero))
 
-    (0 until row.rowsCount).map { i =>
-      (
-        FlightEvents(
-          takeoff = takeoffEvent,
-          freefall = freefallEvent,
-          canopy = canopyEvent,
-          landing = landingEvent,
-        ),
-        i,
-      )
-    }.toVector
+    (0 until row.rowsCount)
+      .map { i =>
+        (
+          FlightEvents(
+            takeoff = takeoffEvent,
+            freefall = freefallEvent,
+            canopy = canopyEvent,
+            landing = landingEvent,
+          ),
+          i,
+        )
+      }
+      .toVector
 
   private def runCutter(points: Vector[(FlightEvents, Int)]): Vector[(FlightEvents, Int)] =
     val cutter = CsvFileCutter(config)

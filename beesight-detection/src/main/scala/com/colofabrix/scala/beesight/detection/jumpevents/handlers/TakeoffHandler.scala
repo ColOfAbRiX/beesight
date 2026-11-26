@@ -36,10 +36,10 @@ final private[handlers] class TakeoffHandler private (config: TakeoffConfig) ext
 
   protected def findInflection(window: NonEmptyFilled[WindowEntry]): Option[Int] =
     val discoveredInflection =
-      for {
+      for
         backWindow <- window.left
         inflection <- backWindow.findInflectionBy(_.smoothedSpeed.vertical)
-      } yield inflection
+      yield inflection
 
     discoveredInflection orElse window.focusIndex.some
 

@@ -105,30 +105,43 @@ private[beesight] object FlysightPoint {
       .toSet
 
   given flysightPointReader: FlysightReader[FlysightPoint] with {
+
     def time(point: FlysightPoint): Instant =
       point.time.toInstant
+
     def altitude(point: FlysightPoint): Double =
       point.hMSL
+
     def speed(point: FlysightPoint): GeoVector =
       GeoVector(north = point.velN, east = point.velE, vertical = point.velD)
+
     def lat(point: FlysightPoint): Double =
       point.lat
+
     def lon(point: FlysightPoint): Double =
       point.lon
+
     def heading(point: FlysightPoint): Double =
       point.heading
+
     def gpsFix(point: FlysightPoint): Option[Int] =
       point.gpsFix
+
     def horizontalAccuracy(point: FlysightPoint): Option[Double] =
       Some(point.hAcc)
+
     def verticalAccuracy(point: FlysightPoint): Option[Double] =
       Some(point.vAcc)
+
     def speedAccuracy(point: FlysightPoint): Option[Double] =
       Some(point.sAcc)
+
     def courseAccuracy(point: FlysightPoint): Option[Double] =
       Some(point.cAcc)
+
     def satellites(point: FlysightPoint): Option[Int] =
       Some(point.numSV)
+
   }
 
   given csvRowDecoder: CsvRowDecoder[FlysightPoint, String] with {
@@ -148,22 +161,23 @@ private[beesight] object FlysightPoint {
         cAcc    <- cAccField.decode(row)
         gpsFix  <- gpsFixField.decode(row)
         numSV   <- numSVField.decode(row)
-      yield FlysightPoint(
-        time = time,
-        lat = lat,
-        lon = lon,
-        hMSL = hMSL,
-        velN = velN,
-        velE = velE,
-        velD = velD,
-        hAcc = hAcc,
-        vAcc = vAcc,
-        sAcc = sAcc,
-        heading = heading,
-        cAcc = cAcc,
-        gpsFix = gpsFix,
-        numSV = numSV,
-      )
+      yield
+        FlysightPoint(
+          time = time,
+          lat = lat,
+          lon = lon,
+          hMSL = hMSL,
+          velN = velN,
+          velE = velE,
+          velD = velD,
+          hAcc = hAcc,
+          vAcc = vAcc,
+          sAcc = sAcc,
+          heading = heading,
+          cAcc = cAcc,
+          gpsFix = gpsFix,
+          numSV = numSV,
+        )
   }
 
   given csvRowEncoder: CsvRowEncoder[FlysightPoint, String] with {

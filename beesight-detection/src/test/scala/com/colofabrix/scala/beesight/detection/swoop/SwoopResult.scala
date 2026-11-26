@@ -39,7 +39,7 @@ final private[beesight] case class SwoopResult(
 
 private[beesight] object SwoopResult {
 
-  given CsvRowDecoder[SwoopResult, String] with
+  given CsvRowDecoder[SwoopResult, String] with {
     def apply(row: CsvRow[String]): DecoderResult[SwoopResult] =
       for
         filename                <- row.as[String]("filename")
@@ -57,28 +57,32 @@ private[beesight] object SwoopResult {
         distanceToStop          <- optDouble(row, "distance_to_stop")
         touchdownEstimate       <- optDouble(row, "touchdown_estimate")
         expectedAngle           <- optDouble(row, "expected_angle")
-      yield SwoopResult(
-        filename = filename,
-        turnInitiationAltitude = turnInitiationAltitude,
-        rolloutStartAltitude = rolloutStartAltitude,
-        finishedRolloutAltitude = finishedRolloutAltitude,
-        maxVerticalSpeed = maxVerticalSpeed,
-        maxTotalSpeed = maxTotalSpeed,
-        maxHorizontalSpeed = maxHorizontalSpeed,
-        degreesOfRotation = degreesOfRotation,
-        timeToExecuteTurn = timeToExecuteTurn,
-        timeDuringRollout = timeDuringRollout,
-        timeAloftDuringSwoop = timeAloftDuringSwoop,
-        entryGateSpeed = entryGateSpeed,
-        distanceToStop = distanceToStop,
-        touchdownEstimate = touchdownEstimate,
-        expectedAngle = expectedAngle,
-      )
+      yield
+        SwoopResult(
+          filename = filename,
+          turnInitiationAltitude = turnInitiationAltitude,
+          rolloutStartAltitude = rolloutStartAltitude,
+          finishedRolloutAltitude = finishedRolloutAltitude,
+          maxVerticalSpeed = maxVerticalSpeed,
+          maxTotalSpeed = maxTotalSpeed,
+          maxHorizontalSpeed = maxHorizontalSpeed,
+          degreesOfRotation = degreesOfRotation,
+          timeToExecuteTurn = timeToExecuteTurn,
+          timeDuringRollout = timeDuringRollout,
+          timeAloftDuringSwoop = timeAloftDuringSwoop,
+          entryGateSpeed = entryGateSpeed,
+          distanceToStop = distanceToStop,
+          touchdownEstimate = touchdownEstimate,
+          expectedAngle = expectedAngle,
+        )
+  }
 
   private def optDouble(row: CsvRow[String], name: String): DecoderResult[Option[Double]] =
-    row.as[String](name).map { s =>
-      val trimmed = s.trim
-      if trimmed.isEmpty then None else Some(trimmed.toDouble)
-    }
+    row
+      .as[String](name)
+      .map { s =>
+        val trimmed = s.trim
+        if trimmed.isEmpty || trimmed.equalsIgnoreCase("nan") then None else Some(trimmed.toDouble)
+      }
 
 }

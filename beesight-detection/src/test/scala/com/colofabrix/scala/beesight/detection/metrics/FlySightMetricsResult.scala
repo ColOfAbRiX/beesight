@@ -14,35 +14,35 @@ import java.time.Instant
  */
 final private[beesight] case class FlySightMetricsResult(
   time: Instant,
-  elevation: Option[Double],       // ft
-  verticalSpeed: Option[Double],   // mph
+  elevation: Option[Double], // ft
+  verticalSpeed: Option[Double], // mph
   horizontalSpeed: Option[Double], // mph
-  totalSpeed: Option[Double],      // mph
-  diveAngle: Option[Double],       // deg
-  diveRate: Option[Double],        // deg/s
+  totalSpeed: Option[Double], // mph
+  diveAngle: Option[Double], // deg
+  diveRate: Option[Double], // deg/s
   glideRatio: Option[Double],
   horizontalAccuracy: Option[Double], // ft
-  verticalAccuracy: Option[Double],   // ft
-  speedAccuracy: Option[Double],      // mph
+  verticalAccuracy: Option[Double], // ft
+  speedAccuracy: Option[Double], // mph
   satellites: Option[Int],
   totalEnergy: Option[Double], // J/kg
-  energyRate: Option[Double],  // J/kg/s
+  energyRate: Option[Double], // J/kg/s
   liftCoefficient: Option[Double],
   dragCoefficient: Option[Double],
-  course: Option[Double],                 // deg, in (-180, 180]
-  courseRate: Option[Double],             // deg/s
-  courseAccuracy: Option[Double],         // rad: dimensionless sAcc/|v|, despite the export's "(deg)" header
-  accelerationForward: Option[Double],    // m/s²
-  accelerationRight: Option[Double],      // m/s²
-  accelerationDown: Option[Double],       // m/s²
-  accelerationMagnitude: Option[Double],  // m/s²
+  course: Option[Double], // deg, in (-180, 180]
+  courseRate: Option[Double], // deg/s
+  courseAccuracy: Option[Double], // rad: dimensionless sAcc/|v|, despite the export's "(deg)" header
+  accelerationForward: Option[Double], // m/s²
+  accelerationRight: Option[Double], // m/s²
+  accelerationDown: Option[Double], // m/s²
+  accelerationMagnitude: Option[Double], // m/s²
   sphericalErrorProbable: Option[Double], // m
-  speedScoreAccuracy: Option[Double],     // m/s
+  speedScoreAccuracy: Option[Double], // m/s
 )
 
 private[beesight] object FlySightMetricsResult {
 
-  given CsvRowDecoder[FlySightMetricsResult, String] with
+  given CsvRowDecoder[FlySightMetricsResult, String] with {
     def apply(row: CsvRow[String]): DecoderResult[FlySightMetricsResult] =
       for
         time                   <- row.as[String]("Time (UTC)").flatMap(parseInstant)
@@ -70,44 +70,51 @@ private[beesight] object FlySightMetricsResult {
         accelerationMagnitude  <- optDouble(row, "Acceleration Magnitude (m/s^2)")
         sphericalErrorProbable <- optDouble(row, "Spherical Error Probable (m)")
         speedScoreAccuracy     <- optDouble(row, "Speed Score Accuracy (m/s)")
-      yield FlySightMetricsResult(
-        time = time,
-        elevation = elevation,
-        verticalSpeed = verticalSpeed,
-        horizontalSpeed = horizontalSpeed,
-        totalSpeed = totalSpeed,
-        diveAngle = diveAngle,
-        diveRate = diveRate,
-        glideRatio = glideRatio,
-        horizontalAccuracy = horizontalAccuracy,
-        verticalAccuracy = verticalAccuracy,
-        speedAccuracy = speedAccuracy,
-        satellites = satellites,
-        totalEnergy = totalEnergy,
-        energyRate = energyRate,
-        liftCoefficient = liftCoefficient,
-        dragCoefficient = dragCoefficient,
-        course = course,
-        courseRate = courseRate,
-        courseAccuracy = courseAccuracy,
-        accelerationForward = accelerationForward,
-        accelerationRight = accelerationRight,
-        accelerationDown = accelerationDown,
-        accelerationMagnitude = accelerationMagnitude,
-        sphericalErrorProbable = sphericalErrorProbable,
-        speedScoreAccuracy = speedScoreAccuracy,
-      )
+      yield
+        FlySightMetricsResult(
+          time = time,
+          elevation = elevation,
+          verticalSpeed = verticalSpeed,
+          horizontalSpeed = horizontalSpeed,
+          totalSpeed = totalSpeed,
+          diveAngle = diveAngle,
+          diveRate = diveRate,
+          glideRatio = glideRatio,
+          horizontalAccuracy = horizontalAccuracy,
+          verticalAccuracy = verticalAccuracy,
+          speedAccuracy = speedAccuracy,
+          satellites = satellites,
+          totalEnergy = totalEnergy,
+          energyRate = energyRate,
+          liftCoefficient = liftCoefficient,
+          dragCoefficient = dragCoefficient,
+          course = course,
+          courseRate = courseRate,
+          courseAccuracy = courseAccuracy,
+          accelerationForward = accelerationForward,
+          accelerationRight = accelerationRight,
+          accelerationDown = accelerationDown,
+          accelerationMagnitude = accelerationMagnitude,
+          sphericalErrorProbable = sphericalErrorProbable,
+          speedScoreAccuracy = speedScoreAccuracy,
+        )
+  }
 
   private def parseInstant(s: String): DecoderResult[Instant] =
-    try Right(Instant.parse(s.trim))
-    catch case t: Exception => Left(new DecoderError(t.getMessage))
+    try {
+      Right(Instant.parse(s.trim))
+    } catch {
+      case t: Exception => Left(new DecoderError(t.getMessage))
+    }
 
   /** The export writes `nan` for the values it could not compute; they compare as absent. */
   private def optDouble(row: CsvRow[String], name: String): DecoderResult[Option[Double]] =
-    row.as[String](name).map { s =>
-      val trimmed = s.trim
-      if trimmed.isEmpty || trimmed.equalsIgnoreCase("nan") then None else Some(trimmed.toDouble)
-    }
+    row
+      .as[String](name)
+      .map { s =>
+        val trimmed = s.trim
+        if trimmed.isEmpty || trimmed.equalsIgnoreCase("nan") then None else Some(trimmed.toDouble)
+      }
 
   private def optInt(row: CsvRow[String], name: String): DecoderResult[Option[Int]] =
     optDouble(row, name).map(_.map(_.toInt))
@@ -123,22 +130,26 @@ final private[beesight] case class MetricsValidationPair(
 
 private[beesight] object MetricsValidationPair {
 
-  given CsvRowDecoder[MetricsValidationPair, String] with
+  given CsvRowDecoder[MetricsValidationPair, String] with {
     def apply(row: CsvRow[String]): DecoderResult[MetricsValidationPair] =
       for
         inputFile               <- row.as[String]("input_file")
         metricsFile             <- row.as[String]("metrics_file")
         groundElevationResidual <- optDouble(row, "ground_elevation_residual")
-      yield MetricsValidationPair(
-        inputFile = inputFile.trim,
-        metricsFile = metricsFile.trim,
-        groundElevationResidual = groundElevationResidual,
-      )
+      yield
+        MetricsValidationPair(
+          inputFile = inputFile.trim,
+          metricsFile = metricsFile.trim,
+          groundElevationResidual = groundElevationResidual,
+        )
+  }
 
   private def optDouble(row: CsvRow[String], name: String): DecoderResult[Option[Double]] =
-    row.as[String](name).map { s =>
-      val trimmed = s.trim
-      if trimmed.isEmpty || trimmed.equalsIgnoreCase("nan") then None else Some(trimmed.toDouble)
-    }
+    row
+      .as[String](name)
+      .map { s =>
+        val trimmed = s.trim
+        if trimmed.isEmpty || trimmed.equalsIgnoreCase("nan") then None else Some(trimmed.toDouble)
+      }
 
 }

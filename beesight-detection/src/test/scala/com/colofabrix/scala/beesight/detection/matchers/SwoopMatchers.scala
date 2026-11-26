@@ -10,8 +10,8 @@ import org.scalatest.matchers.{ MatchResult, Matcher }
 trait SwoopMatchers {
 
   private val altitudeTolerance = 25.0 // m
-  private val speedTolerance    = 2.0  // m/s
-  private val timeTolerance     = 1.5  // s
+  private val speedTolerance    = 2.0 // m/s
+  private val timeTolerance     = 1.5 // s
 
   private val MpsToKmh = 3.6
 
@@ -54,7 +54,7 @@ trait SwoopMatchers {
               "deg",
               Math.abs(swoop.degreesOfRotation.value),
               expected.expectedAngle,
-              angleTolerance
+              angleTolerance,
             ).toList
           case _ =>
             Nil
@@ -74,14 +74,14 @@ trait SwoopMatchers {
         "m",
         swoop.turnInitiation.altitude,
         expected.turnInitiationAltitude,
-        altitudeTolerance
+        altitudeTolerance,
       ),
       check(
         "Rollout start altitude",
         "m",
         swoop.rolloutStart.altitude,
         expected.rolloutStartAltitude,
-        altitudeTolerance
+        altitudeTolerance,
       ),
       check(
         "Max vertical speed",
@@ -89,7 +89,7 @@ trait SwoopMatchers {
         swoop.maxVerticalSpeed.speed.value * MpsToKmh,
         expected.maxVerticalSpeed.map(_ * MpsToKmh),
         speedTolerance * MpsToKmh,
-        Some(swoop.maxVerticalSpeed.altitude.value)
+        Some(swoop.maxVerticalSpeed.altitude.value),
       ),
       check(
         "Max total speed",
@@ -97,7 +97,7 @@ trait SwoopMatchers {
         swoop.maxTotalSpeed.speed.value * MpsToKmh,
         expected.maxTotalSpeed.map(_ * MpsToKmh),
         speedTolerance * MpsToKmh,
-        Some(swoop.maxTotalSpeed.altitude.value)
+        Some(swoop.maxTotalSpeed.altitude.value),
       ),
       check(
         "Max horizontal speed",
@@ -105,7 +105,7 @@ trait SwoopMatchers {
         swoop.maxHorizontalSpeed.speed.value * MpsToKmh,
         expected.maxHorizontalSpeed.map(_ * MpsToKmh),
         speedTolerance * MpsToKmh,
-        Some(swoop.maxHorizontalSpeed.altitude.value)
+        Some(swoop.maxHorizontalSpeed.altitude.value),
       ),
       check(
         "Time to execute turn",
@@ -129,13 +129,15 @@ trait SwoopMatchers {
     obtained: Double,
     expected: Option[Double],
     tolerance: Double,
-    atAltitude: Option[Double] = None
+    atAltitude: Option[Double] = None,
   ): Option[String] =
     expected match {
       case Some(e) if Math.abs(obtained - e) > tolerance =>
         val diff = obtained - e
         val at   = atAltitude.fold("")(a => f" @ $a%.0f m")
-        Some(f"  $name%-30s  expected $e%.1f $unit, got $obtained%.1f $unit$at  (diff: $diff%+.1f, tol: +/- $tolerance%.1f)")
+        Some(
+          f"  $name%-30s  expected $e%.1f $unit, got $obtained%.1f $unit$at  (diff: $diff%+.1f, tol: +/- $tolerance%.1f)",
+        )
       case _ =>
         None
     }

@@ -23,6 +23,7 @@ class JumpEventsDetectorBulkSpec extends AnyWordSpec with Matchers with IOValues
   "JumpEventsDetector" should {
 
     "detect all flight events correctly for untagged files" in {
+
       val expectedSuccessRate = 99.0
 
       val untaggedLines =
@@ -45,16 +46,15 @@ class JumpEventsDetectorBulkSpec extends AnyWordSpec with Matchers with IOValues
                   val matcher     = matchEvents(expected.toFlightEvents)
                   val matchResult = matcher(result)
 
-                  if (!matchResult.matches) {
+                  if !matchResult.matches then
                     List(s"  [$idx] $filename${matchResult.failureMessage}")
-                  } else {
+                  else
                     List.empty
-                  }
                 }
           }
           .result(timeout = 5.minutes)
 
-      if (failures.nonEmpty) {
+      if failures.nonEmpty then
         val successRate = 1.0 - (failures.size.toDouble / untaggedLines.size.toDouble)
 
         info(f"Success rate is ${successRate * 100.0}%.1f%%")
@@ -63,11 +63,11 @@ class JumpEventsDetectorBulkSpec extends AnyWordSpec with Matchers with IOValues
         info(s"Failing tests summary:\n${failures.mkString("\n\n")}")
 
         successRate.should(be >= expectedSuccessRate / 100.0)
-      }
 
     }
 
     "detect all flight events correctly for PROBLEMATIC files" in {
+
       val expectedSuccessRate = 54.0
 
       val taggedLines =
@@ -90,16 +90,15 @@ class JumpEventsDetectorBulkSpec extends AnyWordSpec with Matchers with IOValues
                   val matcher     = matchEvents(expected.toFlightEvents)
                   val matchResult = matcher(result)
 
-                  if (!matchResult.matches) {
+                  if !matchResult.matches then
                     List(s"  [$idx] $filename${matchResult.failureMessage}")
-                  } else {
+                  else
                     List.empty
-                  }
                 }
           }
           .result(timeout = 5.minutes)
 
-      if (failures.nonEmpty) {
+      if failures.nonEmpty then
         val successRate = 1.0 - (failures.size.toDouble / taggedLines.size.toDouble)
 
         info(f"Success rate is ${successRate * 100.0}%.1f%%")
@@ -108,7 +107,6 @@ class JumpEventsDetectorBulkSpec extends AnyWordSpec with Matchers with IOValues
         info(s"Failing tests summary:\n${failures.mkString("\n\n")}")
 
         successRate.should(be >= expectedSuccessRate / 100.0)
-      }
 
     }
 

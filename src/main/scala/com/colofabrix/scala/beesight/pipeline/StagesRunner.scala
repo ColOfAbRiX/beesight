@@ -1,23 +1,22 @@
 package com.colofabrix.scala.beesight.pipeline
-import com.colofabrix.scala.beesight.model.WorkingPaths
 
-import com.colofabrix.scala.beesight.*
-import com.colofabrix.scala.beesight.IOConfig
 import com.colofabrix.scala.beesight.detection.readers.*
 import com.colofabrix.scala.beesight.input.CsvFileReader
 import com.colofabrix.scala.beesight.metadata.*
+import com.colofabrix.scala.beesight.model.WorkingPaths
 import com.colofabrix.scala.beesight.output.*
+import com.colofabrix.scala.beesight.{ IOConfig, * }
 import fs2.data.csv.{ CsvRowDecoder, CsvRowEncoder }
 import java.nio.file.Path
 
 /**
- * Orchestrates the canonical stages of the processing pipeline for one input file, caching the detection results
- * in the metadata file of the file.
+ * Orchestrates the canonical stages of the processing pipeline for one input file, caching the detection results in the
+ * metadata file of the file.
  */
 object StagesRunner {
 
   def run[A: PointReader: GpsReader: FlysightReader: CsvRowDecoder[*, String]: CsvRowEncoder[*, String]](
-    paths: WorkingPaths
+    paths: WorkingPaths,
   ): IOConfig[Unit] =
     for
       metadataFile <- MetadataFileStore.load(paths).to[IOConfig]

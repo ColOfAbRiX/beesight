@@ -70,8 +70,21 @@ function initDataTab(option, times) {
       var index = xs.indexOf(mark.value[0]);
       if (index < 0) return;
       var groups = mark.groups || [];
-      events[index] = { name: mark.name, kind: groups.indexOf('jump') >= 0 ? 'row-jump' : 'row-swoop' };
+      var style = mark.itemStyle || {};
+      events[index] = {
+        name: mark.name,
+        kind: groups.indexOf('jump') >= 0 ? 'row-jump' : 'row-swoop',
+        color: style.color || null,
+      };
     });
+
+  /** The marker colour at a lower opacity, for the row background. */
+  function tint(color, alpha) {
+    if (!color) return null;
+    var parts = color.match(/\d+/g);
+    if (!parts || parts.length < 3) return null;
+    return 'rgba(' + parts[0] + ', ' + parts[1] + ', ' + parts[2] + ', ' + alpha + ')';
+  }
 
   var bar = document.getElementById('data-columns');
   var wrap = document.getElementById('data-table-wrap');
@@ -103,13 +116,55 @@ function initDataTab(option, times) {
     for (var row = 0; row < rows; row += 1) {
       var event = events[row];
       var cells = '<td>' + (times[row] ? stamp.format(new Date(times[row])) : '') + '</td>';
-      cells += '<td>' + (event ? '<span class="event-tag">' + event.name + '</span>' : '') + '</td>';
+      var tag = '';
+      var rowStyle = '';
+      if (event) {
+        tag = '<span class="event-tag"' + (event.color ? ' style="background:' + event.color + '"' : '') + '>' + event.name + '</span>';
+        var background = tint(event.color, 0.16);
+        if (background) rowStyle = ' style="--event-bg:' + background + '"';
+      }
+      cells += '<td>' + tag + '</td>';
       shown.forEach(function (column) {
         cells += '<td>' + valueOf(column, row) + '</td>';
       });
-      body.push('<tr class="' + (event ? event.kind : '') + '">' + cells + '</tr>');
+      body.push('<tr data-row="' + row + '" class="' + (event ? event.kind : '') + '"' + rowStyle + '>' + cells + '</tr>');
     }
     wrap.innerHTML = '<table class="data-table">' + head + '<tbody>' + body.join('') + '</tbody></table>';
+  }
+
+  var focusTimer = null;
+
+  function jumpToRow(row) {
+    var target = wrap.querySelector('tbody tr[data-row="' + row + '"]');
+    if (!target) return;
+    target.scrollIntoView({ block: 'center' });
+    target.classList.add('row-focus');
+    if (focusTimer) clearTimeout(focusTimer);
+    focusTimer = setTimeout(function () {
+      target.classList.remove('row-focus');
+    }, 1600);
+  }
+
+  function renderPills() {
+    var pills = document.getElementById('data-pills');
+    if (!pills) return;
+    var ordered = Object.keys(events)
+      .map(Number)
+      .sort(function (a, b) {
+        return a - b;
+      });
+    pills.innerHTML = ordered
+      .map(function (row) {
+        var event = events[row];
+        var style = event.color ? ' style="background:' + event.color + '"' : '';
+        return '<button type="button" class="data-pill" data-row="' + row + '"' + style + '>' + event.name + '</button>';
+      })
+      .join('');
+    pills.querySelectorAll('.data-pill').forEach(function (pill) {
+      pill.addEventListener('click', function () {
+        jumpToRow(Number(pill.dataset.row));
+      });
+    });
   }
 
   bar.innerHTML =
@@ -151,6 +206,7 @@ function initDataTab(option, times) {
   window.showDataTableFit = fit;
 
   render();
+  renderPills();
   fit();
   requestAnimationFrame(fit);
 }

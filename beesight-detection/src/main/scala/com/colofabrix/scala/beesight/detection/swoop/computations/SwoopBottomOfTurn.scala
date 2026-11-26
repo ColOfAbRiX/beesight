@@ -5,10 +5,10 @@ import com.colofabrix.scala.beesight.detection.swoop.model.PointSeries
 import scala.annotation.tailrec
 
 /**
- * The bottom of turn: walk forward from the rollout while the altitude strictly decreases or the descent stays at
- * least the bottom descent threshold - the bottom candidate; then take the altitude crossing (first point more than
- * the offset above the bottom altitude walking backward) or the descent-rate crossing walking forward - when both
- * exist, the one with the earlier interpolated crossing time wins - else the point after the rollout.
+ * The bottom of turn: walk forward from the rollout while the altitude strictly decreases or the descent stays at least
+ * the bottom descent threshold - the bottom candidate; then take the altitude crossing (first point more than the
+ * offset above the bottom altitude walking backward) or the descent-rate crossing walking forward - when both exist,
+ * the one with the earlier interpolated crossing time wins - else the point after the rollout.
  */
 private[swoop] object SwoopBottomOfTurn {
 
@@ -46,7 +46,7 @@ private[swoop] object SwoopBottomOfTurn {
     series: PointSeries,
     rolloutIdx: Int,
     bottomCandidate: Int,
-    config: SwoopConfig
+    config: SwoopConfig,
   ): Option[(Int, Double)] =
     val targetAltitude = series.altitude(bottomCandidate) + config.bottom.altitudeOffset.value
 
@@ -71,9 +71,13 @@ private[swoop] object SwoopBottomOfTurn {
     series: PointSeries,
     rolloutIdx: Int,
     stopIdx: Int,
-    config: SwoopConfig
+    config: SwoopConfig,
   ): Option[(Int, Double)] =
-    val vzCross = config.bottom.vzCross.value
+    val vzCross =
+      config
+        .bottom
+        .vzCross
+        .value
 
     @tailrec
     def walk(k: Int): Option[(Int, Double)] =
@@ -93,10 +97,14 @@ private[swoop] object SwoopBottomOfTurn {
   // The crossing with the earlier interpolated time, when both exist.
   private def earlierCrossing(back: Option[(Int, Double)], fwd: Option[(Int, Double)]): Option[Int] =
     (back, fwd) match {
-      case (Some((b, bt)), Some((f, ft))) => if bt <= ft then Some(b) else Some(f)
-      case (Some((b, _)), None)           => Some(b)
-      case (None, Some((f, _)))           => Some(f)
-      case (None, None)                   => None
+      case (Some((b, bt)), Some((f, ft))) =>
+        if bt <= ft then Some(b) else Some(f)
+      case (Some((b, _)), None) =>
+        Some(b)
+      case (None, Some((f, _))) =>
+        Some(f)
+      case (None, None) =>
+        None
     }
 
 }

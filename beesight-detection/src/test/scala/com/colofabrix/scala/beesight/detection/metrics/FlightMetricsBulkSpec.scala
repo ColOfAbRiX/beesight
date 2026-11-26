@@ -54,11 +54,17 @@ class FlightMetricsBulkSpec extends AnyWordSpec with Matchers with IOValues with
       info(f"Success rate is ${successRate * 100.0}%.1f%%")
       info(f"    Total number of files: $total")
       info(f"    Failed files:          $failed\n")
-      fileResults.filter(_.notes.nonEmpty).foreach { c =>
-        info(s"Golden comparison notes:\n${c.notes.mkString("\n")}")
-      }
+
+      fileResults
+        .filter(_.notes.nonEmpty)
+        .foreach { c =>
+          info(s"Golden comparison notes:\n${c.notes.mkString("\n")}")
+        }
+
       if fileResults.exists(_.failures.nonEmpty) then
-        info(s"Failing tests summary:\n${fileResults.filter(_.failures.nonEmpty).map(_.failures.mkString("\n")).mkString("\n\n")}")
+        info(
+          s"Failing tests summary:\n${fileResults.filter(_.failures.nonEmpty).map(_.failures.mkString("\n")).mkString("\n\n")}",
+        )
 
       successRate shouldBe >=(1.0)
     }
@@ -81,10 +87,10 @@ class FlightMetricsBulkSpec extends AnyWordSpec with Matchers with IOValues with
       detectedGround  = MetricsGround.detect(events.landing, config)
       groundElevation = Altitude(detectedGround.value + residual.getOrElse(0.0))
       metrics        <- TestFilesHandler
-                   .readCsv[GpsCsvPoint](inputPath)
-                   .through(FlightMetricsCalculator(config, groundElevation).compute[IO, GpsCsvPoint])
-                   .compile
-                   .toList
+                          .readCsv[GpsCsvPoint](inputPath)
+                          .through(FlightMetricsCalculator(config, groundElevation).compute[IO, GpsCsvPoint])
+                          .compile
+                          .toList
     yield metrics
 
   private def detectEvents(inputPath: Path): IO[FlightEvents] =
@@ -101,11 +107,15 @@ class FlightMetricsBulkSpec extends AnyWordSpec with Matchers with IOValues with
     slopeHalfWindow: Int,
   ): Comparison =
     val structural =
-      if obtained.isEmpty then Some(List("  no input points were decoded"))
-      else if golden.isEmpty then Some(List("  no golden metrics rows were decoded"))
-      else None
+      if obtained.isEmpty then
+        Some(List("  no input points were decoded"))
+      else if golden.isEmpty then
+        Some(List("  no golden metrics rows were decoded"))
+      else
+        None
 
-    if structural.isDefined then Comparison(structural.get, Nil)
+    if structural.isDefined then
+      Comparison(structural.get, Nil)
     else
       val (leading, aligned) = obtained.span(_.time.isBefore(golden.head.time))
 
@@ -119,23 +129,30 @@ class FlightMetricsBulkSpec extends AnyWordSpec with Matchers with IOValues with
       val missingComputed = golden.count(row => !obtainedTimes.contains(row.time))
       val extraComputed   = comparable.count(metric => !goldenByTime.contains(metric.time))
 
-      val mismatches = comparable.flatMap { metric =>
-        goldenByTime.get(metric.time) match
-          case None       => Nil
-          case Some(rows) =>
-            rows.headOption.toList.flatMap { row =>
-              checkFlightMetric(metric, row).map(msg => fieldName(msg) -> msg)
-            }
-      }
-
-      val summary = mismatches
-        .groupMap(_._1)(_._2)
-        .toList
-        .sortBy(_._1)
-        .map {
-          case (field, messages) =>
-            s"  $field: ${messages.size}/${comparable.size} points mismatched; e.g.${messages.head}"
+      val mismatches =
+        comparable.flatMap { metric =>
+          goldenByTime.get(metric.time) match {
+            case None =>
+              Nil
+            case Some(rows) =>
+              rows
+                .headOption
+                .toList
+                .flatMap { row =>
+                  checkFlightMetric(metric, row).map(msg => fieldName(msg) -> msg)
+                }
+          }
         }
+
+      val summary =
+        mismatches
+          .groupMap(_._1)(_._2)
+          .toList
+          .sortBy(_._1)
+          .map {
+            case (field, messages) =>
+              s"  $field: ${messages.size}/${comparable.size} points mismatched; e.g.${messages.head}"
+          }
 
       val notes =
         Option
@@ -143,11 +160,11 @@ class FlightMetricsBulkSpec extends AnyWordSpec with Matchers with IOValues with
             s"  ${leading.size} computed metrics precede the golden export (the Viewer skips the leading sample of recordings without a units row)"
           }
           .toList ++
-        Option
-          .when(quirkZone.nonEmpty) {
-            s"  ${quirkZone.size} golden head rows are computed by the Viewer over shortened windows and are not compared"
-          }
-          .toList
+          Option
+            .when(quirkZone.nonEmpty) {
+              s"  ${quirkZone.size} golden head rows are computed by the Viewer over shortened windows and are not compared"
+            }
+            .toList
 
       val failures =
         Option.when(missingComputed > 0)(s"  $missingComputed golden metrics have no computed metric").toList ++
@@ -190,11 +207,14 @@ private object GpsCsvPoint {
 
   private given CellDecoder[OffsetDateTime] =
     CellDecoder[String].emap { value =>
-      try Right(OffsetDateTime.parse(value, DateTimeFormatter.ISO_OFFSET_DATE_TIME))
-      catch case t: Exception => Left(new DecoderError(t.getMessage))
+      try {
+        Right(OffsetDateTime.parse(value, DateTimeFormatter.ISO_OFFSET_DATE_TIME))
+      } catch {
+        case t: Exception => Left(new DecoderError(t.getMessage))
+      }
     }
 
-  given CsvRowDecoder[GpsCsvPoint, String] with
+  given CsvRowDecoder[GpsCsvPoint, String] with {
     def apply(row: CsvRow[String]): DecoderResult[GpsCsvPoint] =
       for
         time  <- row.as[OffsetDateTime]("time")
@@ -207,22 +227,26 @@ private object GpsCsvPoint {
         sAcc  <- optDouble(row, "sAcc")
         cAcc  <- optDouble(row, "cAcc")
         numSV <- optInt(row, "numSV")
-      yield GpsCsvPoint(
-        time = time.toInstant,
-        altitude = hMSL,
-        speed = GeoVector(north = velN, east = velE, vertical = velD),
-        horizontalAccuracy = hAcc,
-        verticalAccuracy = vAcc,
-        speedAccuracy = sAcc,
-        courseAccuracy = cAcc,
-        satellites = numSV,
-      )
+      yield
+        GpsCsvPoint(
+          time = time.toInstant,
+          altitude = hMSL,
+          speed = GeoVector(north = velN, east = velE, vertical = velD),
+          horizontalAccuracy = hAcc,
+          verticalAccuracy = vAcc,
+          speedAccuracy = sAcc,
+          courseAccuracy = cAcc,
+          satellites = numSV,
+        )
+  }
 
   private def optDouble(row: CsvRow[String], name: String): DecoderResult[Option[Double]] =
-    row.as[String](name).map { s =>
-      val trimmed = s.trim
-      if trimmed.isEmpty || trimmed.equalsIgnoreCase("nan") then None else Some(trimmed.toDouble)
-    }
+    row
+      .as[String](name)
+      .map { s =>
+        val trimmed = s.trim
+        if trimmed.isEmpty || trimmed.equalsIgnoreCase("nan") then None else Some(trimmed.toDouble)
+      }
 
   private def optInt(row: CsvRow[String], name: String): DecoderResult[Option[Int]] =
     optDouble(row, name).map(_.map(_.toInt))

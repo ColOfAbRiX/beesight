@@ -23,9 +23,13 @@ final private[beesight] class MetricsCsvWriter private (config: Config) {
     MetricsCsvWriter.row(metric)
 
   /**
-    * Returns a pipe that writes the metrics of each point to a CSV file when the Metrics stage is selected
-    */
-  def writePipe(filePath: Path)(using CsvRowEncoder[FlightMetric, String]): fs2.Pipe[IOConfig, (?, FlightMetric), Nothing] =
+   * Returns a pipe that writes the metrics of each point to a CSV file when the Metrics stage is selected
+   */
+  def writePipe(
+    filePath: Path,
+  )(using
+    CsvRowEncoder[FlightMetric, String],
+  ): fs2.Pipe[IOConfig, (?, FlightMetric), Nothing] =
     stream =>
       if !config.global.dryRun && config.command.stages.contains(Stage.Metrics) then
         stream

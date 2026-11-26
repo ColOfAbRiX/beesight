@@ -35,9 +35,9 @@ private[beesight] object CsvFileReader {
    */
   def readCsv[A](filePath: Path)(using CsvRowDecoder[A, String]): fs2.Stream[IOConfig, A] =
     val rawLines =
-      if isZipFile(filePath) then 
+      if isZipFile(filePath) then
         readLinesFromZip(filePath)
-      else 
+      else
         readLinesFromFile(filePath)
 
     rawLines
@@ -86,7 +86,10 @@ private[beesight] object CsvFileReader {
         .zipWithIndex
         .map {
           case (line, 0) =>
-            line.split(",", -1).map(_.trim).mkString(",")
+            line
+              .split(",", -1)
+              .map(_.trim)
+              .mkString(",")
           case (line, _) =>
             line
         }

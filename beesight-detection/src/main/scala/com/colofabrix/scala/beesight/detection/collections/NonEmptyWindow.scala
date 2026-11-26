@@ -37,18 +37,20 @@ sealed private[beesight] trait NonEmptyWindow[A] {
   protected def sliceBuffer(start: Int, count: Int): Array[Any] =
     val newBuffer = new Array[Any](count)
     var i         = 0
-    while i < count do
+    while (i < count) {
       newBuffer(i) = buffer((head + start + i) % capacity)
-      i += 1
+      i            += 1
+    }
     newBuffer
 
   /** Copy a slice from the circular buffer into a Vector. */
   protected def sliceToVector(start: Int, count: Int): Vector[A] =
     val builder = Vector.newBuilder[A]
     var i       = 0
-    while i < count do
+    while (i < count) {
       builder += buffer((head + start + i) % capacity).asInstanceOf[A]
       i       += 1
+    }
     builder.result()
 
   // Accessors //
@@ -100,9 +102,10 @@ sealed private[beesight] trait NonEmptyWindow[A] {
     val start = length - count
     var acc   = z
     var i     = start
-    while i < length do
+    while (i < length) {
       acc = f(acc, readAt(i))
-      i += 1
+      i   += 1
+    }
     acc
 
   // Focus (Zipper) //
@@ -127,9 +130,10 @@ sealed private[beesight] trait NonEmptyWindow[A] {
   def foldLeft[B](z: B)(f: (B, A) => B): B =
     var acc = z
     var i   = 0
-    while i < length do
+    while (i < length) {
       acc = f(acc, readAt(i))
-      i += 1
+      i   += 1
+    }
     acc
 
   // Display //
@@ -183,7 +187,7 @@ private[beesight] object NonEmptyWindow {
     def push(a: A): (Option[A], NonEmptyWindow[A]) =
       val tail = (head + len) % capacity
       buffer(tail) = a
-      len += 1
+      len          += 1
 
       if len >= capacity then
         val newFocusIdx = Math.min(focusIdx, capacity - 1)
@@ -203,9 +207,10 @@ private[beesight] object NonEmptyWindow {
     def map[B](f: A => B): NonEmptyFilling[B] =
       val newBuffer = new Array[Any](capacity)
       var i         = 0
-      while i < len do
+      while (i < len) {
         newBuffer(i) = f(readAt(i))
-        i += 1
+        i            += 1
+      }
       new NonEmptyFilling(newBuffer, 0, len, focusIdx, capacity)
 
     // Display //
@@ -245,8 +250,8 @@ private[beesight] object NonEmptyWindow {
     def pushReturning(a: A): (A, NonEmptyFilled[A]) =
       val outgoing = buffer(head).asInstanceOf[A]
       buffer(head) = a
-      head = (head + 1) % capacity
-      focusIdx = Math.max(0, focusIdx - 1)
+      head         = (head + 1) % capacity
+      focusIdx     = Math.max(0, focusIdx - 1)
       (outgoing, this)
 
     def shrinkReturning(n: Int): (Vector[A], Option[NonEmptyFilled[A]]) =
@@ -322,9 +327,10 @@ private[beesight] object NonEmptyWindow {
     def map[B](f: A => B): NonEmptyFilled[B] =
       val newBuffer = new Array[Any](capacity)
       var i         = 0
-      while i < capacity do
+      while (i < capacity) {
         newBuffer(i) = f(readAt(i))
-        i += 1
+        i            += 1
+      }
       new NonEmptyFilled(newBuffer, 0, focusIdx, capacity)
 
     // Display //

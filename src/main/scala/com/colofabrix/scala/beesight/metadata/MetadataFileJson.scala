@@ -39,6 +39,9 @@ object MetadataFileJson {
     encodeJson(metadataFile).noSpaces
 
   def decode(json: String): Either[Error, MetadataFile] =
-    io.circe.parser.decode[MetadataFile](json)
+    io
+      .circe
+      .parser
+      .decode[MetadataFile](json)
 
 }

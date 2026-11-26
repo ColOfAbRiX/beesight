@@ -9,11 +9,12 @@ import org.scalatest.matchers.should.Matchers
 
 class WindowedMetricsSpec extends AnyFreeSpec with Matchers {
 
-  private val ConstantFlight = Vector(
-    point(0, north = 30.0, vertical = 10.0),
-    point(1, north = 30.0, vertical = 10.0),
-    point(2, north = 30.0, vertical = 10.0),
-  )
+  private val ConstantFlight =
+    Vector(
+      point(0, north = 30.0, vertical = 10.0),
+      point(1, north = 30.0, vertical = 10.0),
+      point(2, north = 30.0, vertical = 10.0),
+    )
 
   "WindowedMetrics" - {
 
@@ -24,11 +25,12 @@ class WindowedMetricsSpec extends AnyFreeSpec with Matchers {
       }
 
       "returns the component-wise least-squares slopes" in {
-        val window = Vector(
-          point(0, vertical = 10.0),
-          point(1, vertical = 15.0),
-          point(2, vertical = 20.0),
-        )
+        val window =
+          Vector(
+            point(0, vertical = 10.0),
+            point(1, vertical = 15.0),
+            point(2, vertical = 20.0),
+          )
 
         WindowedMetrics(window).acceleration shouldBe GeoVector(north = 0.0, east = 0.0, vertical = 5.0)
       }
@@ -42,11 +44,12 @@ class WindowedMetricsSpec extends AnyFreeSpec with Matchers {
       }
 
       "unwraps the course when it crosses north" in {
-        val window = Vector(
-          point(0, courseDegrees = 350.0),
-          point(1, courseDegrees = 355.0),
-          point(2, courseDegrees = 0.0),
-        )
+        val window =
+          Vector(
+            point(0, courseDegrees = 350.0),
+            point(1, courseDegrees = 355.0),
+            point(2, courseDegrees = 0.0),
+          )
 
         WindowedMetrics(window).courseRate shouldBe 5.0 +- 1e-6
       }
@@ -60,10 +63,11 @@ class WindowedMetricsSpec extends AnyFreeSpec with Matchers {
       }
 
       "is the slope of the dive angle between two points" in {
-        val window = Vector(
-          point(0, north = 30.0, vertical = 10.0),
-          point(1, north = 30.0, vertical = 20.0),
-        )
+        val window =
+          Vector(
+            point(0, north = 30.0, vertical = 10.0),
+            point(1, north = 30.0, vertical = 20.0),
+          )
         val expected = Math.toDegrees(Math.atan2(20.0, 30.0)) - Math.toDegrees(Math.atan2(10.0, 30.0))
 
         WindowedMetrics(window).diveRate shouldBe expected +- 1e-9
@@ -78,10 +82,11 @@ class WindowedMetricsSpec extends AnyFreeSpec with Matchers {
       }
 
       "is the slope of the total speed" in {
-        val window = Vector(
-          point(0, vertical = 10.0),
-          point(1, vertical = 20.0),
-        )
+        val window =
+          Vector(
+            point(0, vertical = 10.0),
+            point(1, vertical = 20.0),
+          )
 
         WindowedMetrics(window).totalSpeedRate shouldBe 10.0 +- 1e-9
       }
@@ -99,19 +104,21 @@ class WindowedMetricsSpec extends AnyFreeSpec with Matchers {
       }
 
       "wraps the turn when the course crosses north" in {
-        val window = Vector(
-          point(0, courseDegrees = 350.0),
-          point(1, courseDegrees = 0.0),
-        )
+        val window =
+          Vector(
+            point(0, courseDegrees = 350.0),
+            point(1, courseDegrees = 0.0),
+          )
 
         WindowedMetrics(window).turnRate(1) shouldBe 10.0 +- 1e-6
       }
 
       "is 0 for a non-positive time step" in {
-        val window = Vector(
-          point(0, courseDegrees = 0.0),
-          point(0, courseDegrees = 90.0),
-        )
+        val window =
+          Vector(
+            point(0, courseDegrees = 0.0),
+            point(0, courseDegrees = 90.0),
+          )
 
         WindowedMetrics(window).turnRate(1) shouldBe 0.0
       }

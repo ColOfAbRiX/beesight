@@ -10,7 +10,10 @@ final class CliParsingSpec extends AnyFreeSpec with Matchers {
   private val cli = DeclineCommand("beesight", "spec")(Config.declineOpts)
 
   private def parse(args: String*): Either[String, Config] =
-    cli.parse(args).left.map(_.toString)
+    cli
+      .parse(args)
+      .left
+      .map(_.toString)
 
   "Parsing the command line" - {
 
@@ -31,17 +34,18 @@ final class CliParsingSpec extends AnyFreeSpec with Matchers {
     }
 
     "parses command options after the command" in {
-      val config = parse(
-        "--input",
-        "data/in",
-        "analyse",
-        "--keep-before-takeoff",
-        "10",
-        "--keep-after-landing",
-        "20",
-        "--min-retain-points",
-        "0.5",
-      ).toOption.get
+      val config =
+        parse(
+          "--input",
+          "data/in",
+          "analyse",
+          "--keep-before-takeoff",
+          "10",
+          "--keep-after-landing",
+          "20",
+          "--min-retain-points",
+          "0.5",
+        ).toOption.get
 
       config.command shouldBe Command.Analyse
       config.dataCutterConfig.keepBeforeTakeoff.value shouldBe 10

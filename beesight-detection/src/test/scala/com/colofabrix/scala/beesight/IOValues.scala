@@ -14,7 +14,11 @@ trait IOValues {
   self: Suite =>
 
   private given testRuntime: IORuntime =
-    cats.effect.unsafe.implicits.global
+    cats
+      .effect
+      .unsafe
+      .implicits
+      .global
 
   extension [A](self: IO[A]) {
 
@@ -52,7 +56,10 @@ trait IOValues {
   extension [A](self: fs2.Stream[IO, A]) {
 
     def streamResult(timeout: FiniteDuration = 30.seconds): List[A] =
-      self.compile.toList.result(timeout)
+      self
+        .compile
+        .toList
+        .result(timeout)
 
   }
 

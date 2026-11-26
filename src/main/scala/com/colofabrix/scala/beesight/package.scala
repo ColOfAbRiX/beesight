@@ -74,9 +74,10 @@ extension (self: String) {
 /**
  * LiftIO instance allowing plain IO values to be lifted into IOConfig.
  */
-given liftIoConfig: LiftIO[IOConfig] with
+given liftIoConfig: LiftIO[IOConfig] with {
   override def liftIO[A](ioa: IO[A]): IOConfig[A] =
     ReaderT.liftF(ioa)
+}
 
 /**
  * MonadThrow instance for IOConfig, enabling error handling and pure effect composition.

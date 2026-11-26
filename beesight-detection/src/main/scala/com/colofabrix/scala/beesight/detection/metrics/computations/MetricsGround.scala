@@ -1,8 +1,7 @@
 package com.colofabrix.scala.beesight.detection.metrics.computations
 
-import com.colofabrix.scala.beesight.detection.config.MetricsConfig
+import com.colofabrix.scala.beesight.detection.config.{ Altitude, MetricsConfig }
 import com.colofabrix.scala.beesight.detection.model.EventPoint
-import com.colofabrix.scala.beesight.detection.config.Altitude
 
 /**
  * Ground elevation resolution for metrics computation.

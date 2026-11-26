@@ -26,9 +26,12 @@ final class ResolvedStagesSpec extends AnyWordSpec, Matchers {
     "keep the canonical execution order regardless of the requested order" in {
       val expected = List(Stage.JumpEvents, Stage.Cut, Stage.Metrics, Stage.Swoop, Stage.Charts, Stage.Convert)
 
-      val actual = ResolvedStages.of(
-        Set(Stage.Convert, Stage.Charts, Stage.Swoop, Stage.Metrics, Stage.Cut, Stage.JumpEvents),
-      ).stages
+      val actual =
+        ResolvedStages
+          .of(
+            Set(Stage.Convert, Stage.Charts, Stage.Swoop, Stage.Metrics, Stage.Cut, Stage.JumpEvents),
+          )
+          .stages
 
       actual shouldBe expected
     }

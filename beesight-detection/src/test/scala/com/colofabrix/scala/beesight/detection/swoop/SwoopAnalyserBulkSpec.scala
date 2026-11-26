@@ -44,11 +44,10 @@ class SwoopAnalyserBulkSpec extends AnyWordSpec with Matchers with IOValues with
                   val matcher     = matchSwoop(expected, degreesTolerance = 10.0)
                   val matchResult = matcher(actual)
 
-                  if (!matchResult.matches) {
+                  if !matchResult.matches then
                     List(s"  [$idx] $filename${matchResult.failureMessage}")
-                  } else {
+                  else
                     Nil
-                  }
                 }
           }
           .result(timeout = 5.minutes)
@@ -57,7 +56,7 @@ class SwoopAnalyserBulkSpec extends AnyWordSpec with Matchers with IOValues with
       val failed      = failures.size
       val successRate = 1.0 - (failed.toDouble / total.toDouble)
 
-      if (failed > 0) then
+      if failed > 0 then
         info(f"Success rate is ${successRate * 100.0}%.1f%%")
         info(f"    Total number of files: $total")
         info(f"    Failed files:          $failed\n")
@@ -81,7 +80,7 @@ class SwoopAnalyserBulkSpec extends AnyWordSpec with Matchers with IOValues with
         .default
         .swoop
         .copy(
-          rotation = rotationConfig
+          rotation = rotationConfig,
         )
 
     BeesightConfig
@@ -89,11 +88,11 @@ class SwoopAnalyserBulkSpec extends AnyWordSpec with Matchers with IOValues with
       .copy(swoop = swoopConfig)
 
   private def detectSwoop(filePath: java.nio.file.Path): IO[Option[SwoopData]] =
-    for {
+    for
       events  <- detectEvents(filePath)
       detector = SwoopAnalyser(referenceConfig.swoop)
       swoop   <- detector.analyse(events, TestFilesHandler.readCsv[CsvPoint](filePath))
-    } yield swoop
+    yield swoop
 
   private def detectEvents(filePath: java.nio.file.Path): IO[FlightEvents] =
     TestFilesHandler

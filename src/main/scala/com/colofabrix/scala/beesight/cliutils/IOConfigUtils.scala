@@ -14,13 +14,15 @@ private[cliutils] trait IOConfigUtils {
   extension [A](self: List[A]) {
 
     def configTraverse[B](f: A => IOConfig[B]): IOConfig[List[B]] =
-      IOConfig.ask.flatMap { config =>
-        config.global.parallelism match {
-          case Some(Parallelism(1)) => self.traverse(f)
-          case Some(Parallelism(n)) => self.parTraverseN(n)(f)
-          case None                 => self.parTraverse(f)
+      IOConfig
+        .ask
+        .flatMap { config =>
+          config.global.parallelism match {
+            case Some(Parallelism(1)) => self.traverse(f)
+            case Some(Parallelism(n)) => self.parTraverseN(n)(f)
+            case None                 => self.parTraverse(f)
+          }
         }
-      }
 
   }
 

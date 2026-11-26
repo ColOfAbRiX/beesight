@@ -51,10 +51,10 @@ final private[handlers] class CanopyHandler private (config: CanopyConfig, freef
 
   protected def findInflection(window: NonEmptyFilled[WindowEntry]): Option[Int] =
     val discoveredInflection =
-      for {
+      for
         backWindow <- window.left
         inflection <- backWindow.findInflectionBy(_.smoothedSpeed.vertical)
-      } yield inflection
+      yield inflection
 
     discoveredInflection orElse window.focusIndex.some
 

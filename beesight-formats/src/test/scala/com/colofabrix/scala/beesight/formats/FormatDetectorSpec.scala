@@ -34,7 +34,7 @@ class FormatDetectorSpec extends AnyFreeSpec with Matchers {
 
     "should detect a FlySight header with extra unknown columns" in {
       FormatDetector.detect(headerOf(flysightColumns + "extraColumn" + "anotherOne")) shouldBe Some(
-        FileFormat.FlySight
+        FileFormat.FlySight,
       )
     }
 
@@ -135,8 +135,8 @@ class FormatDetectorSpec extends AnyFreeSpec with Matchers {
     }
 
     "should detect a BOM-prefixed FlySight header as Generic" in {
-      // The BOM corrupts only the first column ("date"), so FlySight no longer matches, while all of
-      // Generic's required columns (time, hMSL, velN, velE, velD, numSV) are still present
+      // The BOM corrupts only the first column ("date"), so FlySight no longer matches, while all of Generic's required
+      // columns (time, hMSL, velN, velE, velD, numSV) are still present
       val bomHeader = "\uFEFF" + headerOf(flysightColumns)
       FormatDetector.detect(bomHeader) shouldBe Some(FileFormat.Generic)
     }

@@ -10,13 +10,7 @@ class PointSeriesSpec extends AnyFreeSpec with Matchers {
 
   //  Helpers  //
 
-  private def point(
-    headingDeg: Double,
-    hSpeed: Double,
-    vSpeed: Double,
-    alt: Double,
-    tMillis: Long
-  ): IndexedPoint = {
+  private def point(headingDeg: Double, hSpeed: Double, vSpeed: Double, alt: Double, tMillis: Long): IndexedPoint =
     val rad = Math.toRadians(headingDeg)
     IndexedPoint(
       idx = tMillis,
@@ -26,15 +20,17 @@ class PointSeriesSpec extends AnyFreeSpec with Matchers {
         north = hSpeed * Math.cos(rad),
         east = hSpeed * Math.sin(rad),
         vertical = vSpeed,
-      )
+      ),
     )
-  }
 
-  private def simpleSeries: PointSeries = PointSeries(Vector(
-    point(headingDeg = 0.0, hSpeed = 10.0, vSpeed = 5.0, alt = 1000.0, tMillis = 0L),
-    point(headingDeg = 45.0, hSpeed = 15.0, vSpeed = 3.0, alt = 900.0, tMillis = 1000L),
-    point(headingDeg = 90.0, hSpeed = 20.0, vSpeed = 1.0, alt = 800.0, tMillis = 2000L),
-  ))
+  private def simpleSeries: PointSeries =
+    PointSeries(
+      Vector(
+        point(headingDeg = 0.0, hSpeed = 10.0, vSpeed = 5.0, alt = 1000.0, tMillis = 0L),
+        point(headingDeg = 45.0, hSpeed = 15.0, vSpeed = 3.0, alt = 900.0, tMillis = 1000L),
+        point(headingDeg = 90.0, hSpeed = 20.0, vSpeed = 1.0, alt = 800.0, tMillis = 2000L),
+      ),
+    )
 
   //  Tests  //
 
@@ -70,8 +66,8 @@ class PointSeriesSpec extends AnyFreeSpec with Matchers {
     "totalSpeed returns the 3D magnitude" in {
       val pts = simpleSeries
       pts.totalSpeed(0) shouldBe Math.sqrt(100 + 25) +- 1e-9 // sqrt(10^2 + 5^2)
-      pts.totalSpeed(1) shouldBe Math.sqrt(225 + 9) +- 1e-9  // sqrt(15^2 + 3^2)
-      pts.totalSpeed(2) shouldBe Math.sqrt(400 + 1) +- 1e-9  // sqrt(20^2 + 1^2)
+      pts.totalSpeed(1) shouldBe Math.sqrt(225 + 9) +- 1e-9 // sqrt(15^2 + 3^2)
+      pts.totalSpeed(2) shouldBe Math.sqrt(400 + 1) +- 1e-9 // sqrt(20^2 + 1^2)
     }
 
     "northSpeed returns the north component" in {

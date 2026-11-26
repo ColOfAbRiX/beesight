@@ -18,19 +18,18 @@ class AerodynamicsSpec extends AnyFreeSpec with Matchers {
   private val altitude     = 500.0
 
   /** Dynamic pressure of the fixture at the given altitude, from the ISA barometric formulas. */
-  private def dynamicPressure(at: Double): Double = {
+  private def dynamicPressure(at: Double): Double =
     val pressure = 101325.0 * Math.pow(1.0 - 0.0065 * at / 288.15, 9.80665 * 0.0289644 / 8.31447 / 0.0065)
     val density  = pressure / (8.31447 / 0.0289644) / (288.15 - 0.0065 * at)
 
     density * 5.0 * 5.0 / 2.0
-  }
 
   "Aerodynamics" - {
 
     "liftCoefficient" - {
 
       "projects the gravity-corrected acceleration perpendicular to the flight path" in {
-        val expected = {
+        val expected =
           val accelD    = 3.0 - 9.80665
           val proj      = accelD * 4.0 / 5.0
           val dragEast  = proj * 3.0 / 5.0
@@ -40,7 +39,6 @@ class AerodynamicsSpec extends AnyFreeSpec with Matchers {
           val accelLift = Math.sqrt(liftEast * liftEast + liftDown * liftDown)
 
           90.0 * accelLift / dynamicPressure(altitude) / 2.0
-        }
 
         aerodynamics.liftCoefficient(acceleration, speed, altitude) shouldBe expected +- 1e-9
       }
@@ -61,7 +59,7 @@ class AerodynamicsSpec extends AnyFreeSpec with Matchers {
     "dragCoefficient" - {
 
       "keeps the component of the acceleration along the flight path" in {
-        val expected = {
+        val expected =
           val accelD    = 3.0 - 9.80665
           val proj      = accelD * 4.0 / 5.0
           val dragEast  = proj * 3.0 / 5.0
@@ -69,7 +67,6 @@ class AerodynamicsSpec extends AnyFreeSpec with Matchers {
           val accelDrag = Math.sqrt(dragEast * dragEast + dragDown * dragDown)
 
           90.0 * accelDrag / dynamicPressure(altitude) / 2.0
-        }
 
         aerodynamics.dragCoefficient(acceleration, speed, altitude) shouldBe expected +- 1e-9
       }

@@ -294,10 +294,13 @@ class SpeedClipperSpec extends AnyFreeSpec with Matchers with IOValues {
 
         val actual = runPreprocess(points, config)
 
-        actual.map(extract).zip(points).foreach {
-          case (a, e) =>
-            a._3.vertical shouldBe e.speed.vertical
-        }
+        actual
+          .map(extract)
+          .zip(points)
+          .foreach {
+            case (a, e) =>
+              a._3.vertical shouldBe e.speed.vertical
+          }
       }
 
     }
@@ -309,9 +312,9 @@ class SpeedClipperSpec extends AnyFreeSpec with Matchers with IOValues {
         val points =
           List(
             point(1, verticalSpeed = 10.0),
-            point(3, verticalSpeed = 10.0),   // 2-second gap
-            point(10, verticalSpeed = 10.0),  // 7-second gap
-            point(11, verticalSpeed = 10.0),  // 1-second gap
+            point(3, verticalSpeed = 10.0), // 2-second gap
+            point(10, verticalSpeed = 10.0), // 7-second gap
+            point(11, verticalSpeed = 10.0), // 1-second gap
             point(100, verticalSpeed = 10.0), // 89-second gap
           )
 
@@ -418,12 +421,17 @@ class SpeedClipperSpec extends AnyFreeSpec with Matchers with IOValues {
     preprocessWindowSize: Int = BeesightConfig.default.jumpevents.preprocessWindowSize.value,
     accelerationClip: Double = BeesightConfig.default.jumpevents.accelerationClip.value,
   ): BeesightConfig =
-    BeesightConfig.default.copy(
-      jumpevents = BeesightConfig.default.jumpevents.copy(
-        preprocessWindowSize = WindowSize(preprocessWindowSize.refineUnsafe),
-        accelerationClip = Speed(accelerationClip),
-      ),
-    )
+    BeesightConfig
+      .default
+      .copy(
+        jumpevents = BeesightConfig
+          .default
+          .jumpevents
+          .copy(
+            preprocessWindowSize = WindowSize(preprocessWindowSize.refineUnsafe),
+            accelerationClip = Speed(accelerationClip),
+          ),
+      )
 
   private def point(
     seconds: Long,

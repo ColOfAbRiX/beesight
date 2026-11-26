@@ -1,11 +1,10 @@
 package com.colofabrix.scala.beesight.output.chart
 
-import com.colofabrix.scala.beesight.*
-import com.colofabrix.scala.beesight.IOConfig
 import com.colofabrix.scala.beesight.config.Config
 import com.colofabrix.scala.beesight.detection.model.*
 import com.colofabrix.scala.beesight.detection.readers.*
 import com.colofabrix.scala.beesight.pipeline.Stage
+import com.colofabrix.scala.beesight.{ IOConfig, * }
 import java.nio.file.{ Files, Path }
 
 /**
@@ -40,8 +39,10 @@ final private[beesight] class ChartGenerator private (config: Config) {
         stream.drain
 
   private def updateChartState[A: PointReader](
-    position: A => Option[(Double, Double)]
-  )(state: ChartState[A], data: (FlightEvents, A)): ChartState[A] =
+    position: A => Option[(Double, Double)],
+  )(state: ChartState[A],
+    data: (FlightEvents, A),
+  ): ChartState[A] =
     val (events, point) = data
     val (lat, lon)      = position(point).getOrElse((0.0, 0.0))
     ChartState(

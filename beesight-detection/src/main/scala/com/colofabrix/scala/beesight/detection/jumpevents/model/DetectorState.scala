@@ -43,8 +43,8 @@ final private[jumpevents] case class DetectingState(
 ) extends DetectorState
 
 /**
- * A single data point enriched with the kinematics used by the stage handlers, the current phase, and the
- * accumulated detection events.
+ * A single data point enriched with the kinematics used by the stage handlers, the current phase, and the accumulated
+ * detection events.
  */
 final private[jumpevents] case class WindowEntry(
   point: IndexedPoint,

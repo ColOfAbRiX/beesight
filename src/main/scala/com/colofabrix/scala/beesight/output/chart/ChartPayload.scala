@@ -13,15 +13,26 @@ import java.util.zip.{ GZIPInputStream, GZIPOutputStream }
 private[chart] object ChartPayload {
 
   def roundNumbers(json: Json): Json =
-    json.asNumber match
+    json.asNumber match {
       case Some(_) =>
-        val value = json.asNumber.map(_.toDouble).getOrElse(0.0)
+        val value =
+          json
+            .asNumber
+            .map(_.toDouble)
+            .getOrElse(0.0)
+
         Json.fromDoubleOrNull(BigDecimal(value, new MathContext(6)).toDouble)
       case None =>
-        json.asArray
+        json
+          .asArray
           .map(arr => Json.fromValues(arr.map(roundNumbers)))
-          .orElse(json.asObject.map(obj => Json.fromFields(obj.toList.map { case (key, value) => key -> roundNumbers(value) })))
+          .orElse(
+            json
+              .asObject
+              .map(obj => Json.fromFields(obj.toList.map { case (key, value) => key -> roundNumbers(value) })),
+          )
           .getOrElse(json)
+    }
 
   def gzipBase64(text: String): String =
     val buffer = new ByteArrayOutputStream()
@@ -32,7 +43,14 @@ private[chart] object ChartPayload {
 
   def gunzipBase64(encoded: String): String =
     val gzip = new GZIPInputStream(new ByteArrayInputStream(Base64.getDecoder.decode(encoded)))
-    val out  = Iterator.continually(gzip.read).takeWhile(_ != -1).map(_.toByte).toArray
+
+    val out =
+      Iterator
+        .continually(gzip.read)
+        .takeWhile(_ != -1)
+        .map(_.toByte)
+        .toArray
+
     new String(out, StandardCharsets.UTF_8)
 
 }

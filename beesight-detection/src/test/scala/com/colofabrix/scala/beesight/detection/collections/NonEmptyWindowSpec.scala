@@ -44,17 +44,19 @@ class NonEmptyWindowSpec extends AnyFreeSpec with Matchers {
     "size properties" - {
 
       "length should return current element count" in {
-        val window = NonEmptyWindow(5, 1)
-          .enqueue(2)
-          .enqueue(3)
+        val window =
+          NonEmptyWindow(5, 1)
+            .enqueue(2)
+            .enqueue(3)
 
         window.length shouldBe 3
       }
 
       "isAtCapacity should be false while filling" in {
-        val window = NonEmptyWindow(5, 1)
-          .enqueue(2)
-          .enqueue(3)
+        val window =
+          NonEmptyWindow(5, 1)
+            .enqueue(2)
+            .enqueue(3)
 
         window.isAtCapacity shouldBe false
       }
@@ -69,17 +71,19 @@ class NonEmptyWindowSpec extends AnyFreeSpec with Matchers {
     "accessors" - {
 
       "oldest should return first element (FIFO)" in {
-        val window = NonEmptyWindow(5, 1)
-          .enqueue(2)
-          .enqueue(3)
+        val window =
+          NonEmptyWindow(5, 1)
+            .enqueue(2)
+            .enqueue(3)
 
         window.oldest shouldBe 1
       }
 
       "newest should return last element added" in {
-        val window = NonEmptyWindow(5, 1)
-          .enqueue(2)
-          .enqueue(3)
+        val window =
+          NonEmptyWindow(5, 1)
+            .enqueue(2)
+            .enqueue(3)
 
         window.newest shouldBe 3
       }
@@ -91,9 +95,10 @@ class NonEmptyWindowSpec extends AnyFreeSpec with Matchers {
       }
 
       "toVector should return elements in FIFO order" in {
-        val window = NonEmptyWindow(5, 1)
-          .enqueue(2)
-          .enqueue(3)
+        val window =
+          NonEmptyWindow(5, 1)
+            .enqueue(2)
+            .enqueue(3)
 
         window.toVector shouldBe Vector(1, 2, 3)
       }
@@ -103,9 +108,10 @@ class NonEmptyWindowSpec extends AnyFreeSpec with Matchers {
     "mutations" - {
 
       "enqueue should add element to end" in {
-        val window = NonEmptyWindow(5, 1)
-          .enqueue(2)
-          .enqueue(3)
+        val window =
+          NonEmptyWindow(5, 1)
+            .enqueue(2)
+            .enqueue(3)
 
         window.toVector shouldBe Vector(1, 2, 3)
       }
@@ -127,9 +133,10 @@ class NonEmptyWindowSpec extends AnyFreeSpec with Matchers {
       }
 
       "enqueue should evict oldest when at capacity" in {
-        val window = filledWindow(1, 2, 3)
-          .enqueue(4)
-          .enqueue(5)
+        val window =
+          filledWindow(1, 2, 3)
+            .enqueue(4)
+            .enqueue(5)
 
         window.toVector shouldBe Vector(3, 4, 5)
         window.oldest shouldBe 3
@@ -137,9 +144,10 @@ class NonEmptyWindowSpec extends AnyFreeSpec with Matchers {
       }
 
       "capacity should remain constant after enqueue" in {
-        val window = filledWindow(1, 2, 3)
-          .enqueue(4)
-          .enqueue(5)
+        val window =
+          filledWindow(1, 2, 3)
+            .enqueue(4)
+            .enqueue(5)
 
         window.capacity shouldBe 3
         window.length shouldBe 3
@@ -180,18 +188,20 @@ class NonEmptyWindowSpec extends AnyFreeSpec with Matchers {
     "focus (zipper)" - {
 
       "default focus should be at index 0" in {
-        val window = NonEmptyWindow(5, 1)
-          .enqueue(2)
-          .enqueue(3)
+        val window =
+          NonEmptyWindow(5, 1)
+            .enqueue(2)
+            .enqueue(3)
 
         window.focusIndex shouldBe 0
         window.focus shouldBe 1
       }
 
       "focusAt should change focus position" in {
-        val window = NonEmptyWindow(5, 1)
-          .enqueue(2)
-          .enqueue(3)
+        val window =
+          NonEmptyWindow(5, 1)
+            .enqueue(2)
+            .enqueue(3)
 
         val focused = window.asInstanceOf[NonEmptyFilling[Int]].focusAt(2)
         focused.focusIndex shouldBe 2
@@ -248,11 +258,12 @@ class NonEmptyWindowSpec extends AnyFreeSpec with Matchers {
       }
 
       "should work on NonEmptyFilling" in {
-        val window = NonEmptyWindow(10, 1)
-          .enqueue(2)
-          .enqueue(3)
-          .enqueue(4)
-          .enqueue(5)
+        val window =
+          NonEmptyWindow(10, 1)
+            .enqueue(2)
+            .enqueue(3)
+            .enqueue(4)
+            .enqueue(5)
 
         val newest3 = window.takeNewest(3)
         newest3.toVector shouldBe Vector(3, 4, 5)
@@ -471,7 +482,11 @@ class NonEmptyWindowSpec extends AnyFreeSpec with Matchers {
         remaining.length shouldBe 2
         remaining.capacity shouldBe 5
 
-        val refilled = remaining.enqueue(6).enqueue(7).enqueue(8)
+        val refilled =
+          remaining
+            .enqueue(6)
+            .enqueue(7)
+            .enqueue(8)
         refilled.length shouldBe 5
         refilled shouldBe a[NonEmptyFilled[?]]
         refilled.toVector shouldBe Vector(4, 5, 6, 7, 8)
@@ -662,9 +677,10 @@ class NonEmptyWindowSpec extends AnyFreeSpec with Matchers {
       case class DataPoint(time: Int, value: Double)
 
       "should accumulate points during filling phase" in {
-        val window = NonEmptyWindow(51, DataPoint(1, 100.0))
-          .enqueue(DataPoint(2, 101.0))
-          .enqueue(DataPoint(3, 102.0))
+        val window =
+          NonEmptyWindow(51, DataPoint(1, 100.0))
+            .enqueue(DataPoint(2, 101.0))
+            .enqueue(DataPoint(3, 102.0))
 
         window.length shouldBe 3
         window shouldBe a[NonEmptyFilling[?]]
@@ -719,7 +735,8 @@ class NonEmptyWindowSpec extends AnyFreeSpec with Matchers {
 
   private def filledWindow[A](first: A, rest: A*): NonEmptyFilled[A] =
     val elements = first +: rest
-    elements.tail
+    elements
+      .tail
       .foldLeft(NonEmptyWindow(elements.size, first))((w, e) => w.enqueue(e))
       .asInstanceOf[NonEmptyFilled[A]]
 

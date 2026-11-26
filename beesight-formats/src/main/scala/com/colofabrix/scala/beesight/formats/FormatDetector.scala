@@ -13,7 +13,7 @@ private[beesight] object FormatDetector {
       FileFormat.FlySight -> FlysightPoint.requiredColumns,
       FileFormat.Airlog   -> AirlogPoint.requiredColumns,
       FileFormat.Dekunu   -> DekunuPoint.requiredColumns,
-      FileFormat.Generic  -> GenericPoint.requiredColumns
+      FileFormat.Generic  -> GenericPoint.requiredColumns,
     )
 
   def detect(headerLine: String): Option[FileFormat] =

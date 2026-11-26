@@ -5,4 +5,4 @@ package com.colofabrix.scala.beesight.detection
  */
 package object utils
   extends StreamAccumulators
-    with IndexedStateUtils
+  with IndexedStateUtils

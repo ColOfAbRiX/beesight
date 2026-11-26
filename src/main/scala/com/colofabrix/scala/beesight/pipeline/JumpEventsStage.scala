@@ -28,7 +28,8 @@ object JumpEventsStage {
       .flatMap { config =>
         val configHash = config.configHash
 
-        metadataFile.jumpevents
+        metadataFile
+          .jumpevents
           .filter(_ => metadataFile.configHash === configHash)
           .fold(runDetection[A](config, points, configHash)) { events =>
             loadFromMetadataFile[A](events, points, configHash).pure[IOConfig]
@@ -57,7 +58,7 @@ object JumpEventsStage {
     configHash: ConfigHash,
   ): DetectedEvents[A] =
     val detected = events.toFlightEvents
-    val rows     =
+    val rows =
       points
         .zipWithIndex
         .map {

@@ -14,13 +14,7 @@ class SwoopGroundSpec extends AnyFreeSpec with Matchers {
 
   //  Helpers  //
 
-  private def point(
-    headingDeg: Double,
-    hSpeed: Double,
-    vSpeed: Double,
-    alt: Double,
-    tMillis: Long
-  ): IndexedPoint = {
+  private def point(headingDeg: Double, hSpeed: Double, vSpeed: Double, alt: Double, tMillis: Long): IndexedPoint =
     val rad = Math.toRadians(headingDeg)
     IndexedPoint(
       idx = tMillis,
@@ -30,25 +24,27 @@ class SwoopGroundSpec extends AnyFreeSpec with Matchers {
         north = hSpeed * Math.cos(rad),
         east = hSpeed * Math.sin(rad),
         vertical = vSpeed,
-      )
+      ),
     )
-  }
 
-  private def groundSeries: PointSeries = PointSeries(Vector(
-    point(0.0, 10.0, 5.0, 1000.0, 0L),
-    point(0.0, 10.0, 5.0, 900.0, 1000L),
-    point(0.0, 10.0, 5.0, 800.0, 2000L),
-    point(0.0, 10.0, 5.0, 700.0, 3000L),
-    point(0.0, 10.0, 5.0, 600.0, 4000L),
-    point(0.0, 10.0, 5.0, 500.0, 5000L),
-    point(0.0, 10.0, 5.0, 400.0, 6000L),
-    point(0.0, 10.0, 5.0, 300.0, 7000L),
-    point(0.0, 10.0, 5.0, 200.0, 8000L),
-    point(0.0, 10.0, 5.0, 100.0, 9000L),
-    point(0.0, 10.0, 5.0, 100.0, 10000L),
-    point(0.0, 10.0, 5.0, 100.0, 11000L),
-    point(0.0, 10.0, 5.0, 100.0, 12000L),
-  ))
+  private def groundSeries: PointSeries =
+    PointSeries(
+      Vector(
+        point(0.0, 10.0, 5.0, 1000.0, 0L),
+        point(0.0, 10.0, 5.0, 900.0, 1000L),
+        point(0.0, 10.0, 5.0, 800.0, 2000L),
+        point(0.0, 10.0, 5.0, 700.0, 3000L),
+        point(0.0, 10.0, 5.0, 600.0, 4000L),
+        point(0.0, 10.0, 5.0, 500.0, 5000L),
+        point(0.0, 10.0, 5.0, 400.0, 6000L),
+        point(0.0, 10.0, 5.0, 300.0, 7000L),
+        point(0.0, 10.0, 5.0, 200.0, 8000L),
+        point(0.0, 10.0, 5.0, 100.0, 9000L),
+        point(0.0, 10.0, 5.0, 100.0, 10000L),
+        point(0.0, 10.0, 5.0, 100.0, 11000L),
+        point(0.0, 10.0, 5.0, 100.0, 12000L),
+      ),
+    )
 
   //  Tests  //
 
@@ -75,10 +71,13 @@ class SwoopGroundSpec extends AnyFreeSpec with Matchers {
     }
 
     "falls back to the last altitude when no landing and no slow point" in {
-      val series = PointSeries(Vector(
-        point(0.0, 20.0, 5.0, 1000.0, 0L),
-        point(0.0, 20.0, 5.0, 900.0, 1000L),
-      ))
+      val series =
+        PointSeries(
+          Vector(
+            point(0.0, 20.0, 5.0, 1000.0, 0L),
+            point(0.0, 20.0, 5.0, 900.0, 1000L),
+          ),
+        )
 
       val ground = SwoopGround(config).detect(series, None)
 

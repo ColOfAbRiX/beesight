@@ -20,12 +20,12 @@ class SwoopMetricsSpec extends AnyFreeSpec with Matchers {
   "SwoopMetrics.maxSpeeds" - {
 
     "selects the maximum speed within each detection window" in {
-      //  Vertical peaks at index 7, total at index 5 (sqrt(10^2 + 7^2)), horizontal at index 4; the large speeds at
-      //  the stop index must be excluded by the half-open windows.
+      //  Vertical peaks at index 7, total at index 5 (sqrt(10^2 + 7^2)), horizontal at index 4; the large speeds at the
+      //  stop index must be excluded by the half-open windows.
       val series =
         speedSeries(
           vertical = Vector(1, 1, 2, 3, 1, 7, 1, 8, 100, 1),
-          horizontal = Vector(1, 1, 5, 5, 12, 10, 11, 5, 100, 1)
+          horizontal = Vector(1, 1, 5, 5, 12, 10, 11, 5, 100, 1),
         )
 
       val result = SwoopMetrics.maxSpeeds(series, diveIdx = 1, topOfTurn = 2, rolloutIdx = 4, stopIdx = 8)
@@ -41,7 +41,7 @@ class SwoopMetricsSpec extends AnyFreeSpec with Matchers {
       val series =
         speedSeries(
           vertical = Vector(1, 1, 1, 1, 1, 1, 1, 1, 100, 1),
-          horizontal = Vector(1, 1, 1, 1, 2, 2, 2, 2, 100, 2)
+          horizontal = Vector(1, 1, 1, 1, 2, 2, 2, 2, 100, 2),
         )
 
       val result = SwoopMetrics.maxSpeeds(series, diveIdx = 1, topOfTurn = 2, rolloutIdx = 4, stopIdx = 8)
@@ -98,17 +98,18 @@ class SwoopMetricsSpec extends AnyFreeSpec with Matchers {
       val series =
         speedSeries(
           vertical = Vector(1, 3.5, 1, 1, 1, 2, 1, 1, 1, 1),
-          horizontal = Vector(1, 1, 1, 1, 1, 9, 1, 1, 1, 1)
+          horizontal = Vector(1, 1, 1, 1, 1, 9, 1, 1, 1, 1),
         )
 
       val emptyAtStop   = SwoopMetrics.maxSpeeds(series, diveIdx = 1, topOfTurn = 5, rolloutIdx = 5, stopIdx = 5)
       val emptyReversed = SwoopMetrics.maxSpeeds(series, diveIdx = 1, topOfTurn = 6, rolloutIdx = 5, stopIdx = 5)
 
-      val expected = SwoopMetrics.MaxSpeeds(
-        total = SwoopMetrics.MaxSpeed(Math.sqrt(13.25), 1),
-        vertical = SwoopMetrics.MaxSpeed(3.5, 1),
-        horizontal = SwoopMetrics.MaxSpeed(9.0, 5),
-      )
+      val expected =
+        SwoopMetrics.MaxSpeeds(
+          total = SwoopMetrics.MaxSpeed(Math.sqrt(13.25), 1),
+          vertical = SwoopMetrics.MaxSpeed(3.5, 1),
+          horizontal = SwoopMetrics.MaxSpeed(9.0, 5),
+        )
 
       def check(result: SwoopMetrics.MaxSpeeds): Unit =
         result shouldBe expected
@@ -118,12 +119,12 @@ class SwoopMetricsSpec extends AnyFreeSpec with Matchers {
     }
 
     "falls back to the rollout point when no horizontal speed in the window is positive" in {
-      //  Horizontal speed is a magnitude, so it is never negative: the only way the scan finds nothing is a window
-      //  of exact zeros.
+      //  Horizontal speed is a magnitude, so it is never negative: the only way the scan finds nothing is a window of
+      //  exact zeros.
       val series =
         speedSeries(
           vertical = Vector(1, 1, 2, 3, 1, 7, 1, 8, 1, 1),
-          horizontal = Vector(1, 1, 1, 1, 0, 0, 0, 0, 1, 1)
+          horizontal = Vector(1, 1, 1, 1, 0, 0, 0, 0, 1, 1),
         )
 
       val result = SwoopMetrics.maxSpeeds(series, diveIdx = 1, topOfTurn = 2, rolloutIdx = 4, stopIdx = 8)
@@ -201,24 +202,26 @@ class SwoopMetricsSpec extends AnyFreeSpec with Matchers {
     "reinterprets a counter-rotating run inside a steep fast dive as continuation" in {
       //  Inside a steep fast dive (dive angle > 60 deg, descent > 60 mph) a run turning against the established
       //  direction is resolved into that direction: the -60 deg run becomes +300 deg spread over its samples.
-      val series = seriesOf(
-        headings = Vector(0, 30, 60, 30, 0, 30),
-        horizontal = Vector.fill(6)(10.0),
-        vertical = Vector.fill(6)(40.0),
-        dtMillis = 100.0
-      )
+      val series =
+        seriesOf(
+          headings = Vector(0, 30, 60, 30, 0, 30),
+          horizontal = Vector.fill(6)(10.0),
+          vertical = Vector.fill(6)(40.0),
+          dtMillis = 100.0,
+        )
 
       SwoopMetrics.turnDegrees(series, topOfTurn = 0, bottomIdx = 5, config).value shouldBe 390.0 +- 1e-9
     }
 
     "keeps the raw angles of a counter-rotating run whose resolved change exceeds the segment cap" in {
       //  A -20 deg run resolves to +340 deg, above the 315 deg segment cap: the raw deltas stay.
-      val series = seriesOf(
-        headings = Vector(0, 30, 60, 50, 40, 70),
-        horizontal = Vector.fill(6)(10.0),
-        vertical = Vector.fill(6)(40.0),
-        dtMillis = 100.0
-      )
+      val series =
+        seriesOf(
+          headings = Vector(0, 30, 60, 50, 40, 70),
+          horizontal = Vector.fill(6)(10.0),
+          vertical = Vector.fill(6)(40.0),
+          dtMillis = 100.0,
+        )
 
       SwoopMetrics.turnDegrees(series, topOfTurn = 0, bottomIdx = 5, config).value shouldBe 70.0 +- 1e-9
     }
@@ -231,7 +234,7 @@ class SwoopMetricsSpec extends AnyFreeSpec with Matchers {
       headings = Vector.fill(vertical.length)(0.0),
       horizontal = horizontal,
       vertical = vertical,
-      dtMillis = 1000.0
+      dtMillis = 1000.0,
     )
 
   /** A series of points at 100 ms spacing flying the given headings at a constant speed above the reliable floor. */
@@ -239,20 +242,20 @@ class SwoopMetricsSpec extends AnyFreeSpec with Matchers {
     headings: Vector[Double],
     vertical: Double,
     horizontal: Double = 12.0,
-    dtMillis: Double = 100.0
+    dtMillis: Double = 100.0,
   ): PointSeries =
     seriesOf(
       headings = headings,
       horizontal = Vector.fill(headings.length)(horizontal),
       vertical = Vector.fill(headings.length)(vertical),
-      dtMillis = dtMillis
+      dtMillis = dtMillis,
     )
 
   private def seriesOf(
     headings: Vector[Double],
     horizontal: Vector[Double],
     vertical: Vector[Double],
-    dtMillis: Double
+    dtMillis: Double,
   ): PointSeries =
     PointSeries(
       headings
@@ -267,10 +270,10 @@ class SwoopMetricsSpec extends AnyFreeSpec with Matchers {
               north = horizontal(i) * Math.cos(rad),
               east = horizontal(i) * Math.sin(rad),
               vertical = vertical(i),
-            )
+            ),
           )
         }
-        .toVector
+        .toVector,
     )
 
 }

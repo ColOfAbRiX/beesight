@@ -48,7 +48,7 @@ final private[jumpevents] class StagesHandler private (config: JumpEventsConfig)
 
   private def runDetectionOnWindow(
     currentState: DetectingState,
-    eventType: EventType
+    eventType: EventType,
   ): Option[(FillingState, Vector[FlightEvents])] =
     val stageConfig    = config.getEventConfigs(eventType)
     val eventTypeFocus = config.getBackwindowSize(eventType)

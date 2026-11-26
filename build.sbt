@@ -42,7 +42,7 @@ lazy val beesight =
     .enablePlugins(GraalVMNativeImagePlugin)
     .settings(commonSettings)
     .settings(
-      name                 := "beesight",
+      name := "beesight",
       libraryDependencies ++= List(
         "co.fs2"                %% "fs2-core"                  % "3.13.0",
         "co.fs2"                %% "fs2-io"                    % "3.13.0",
@@ -57,8 +57,8 @@ lazy val beesight =
         "org.gnieh"             %% "fs2-data-csv"              % "1.14.1",
         "com.github.pureconfig" %% "pureconfig-core"           % "0.17.10",
         "com.github.pureconfig" %% "pureconfig-generic-scala3" % "0.17.10",
-        "org.scalacheck"        %% "scalacheck"                % "1.18.1"  % Test,
-        "org.scalatest"         %% "scalatest"                 % "3.2.20" % Test,
+        "org.scalacheck"        %% "scalacheck"                % "1.18.1"   % Test,
+        "org.scalatest"         %% "scalatest"                 % "3.2.20"   % Test,
         "org.scalatestplus"     %% "scalacheck-1-18"           % "3.2.19.0" % Test,
         "org.typelevel"         %% "cats-core"                 % "2.13.0",
         "org.typelevel"         %% "cats-effect"               % "3.7.0",
@@ -80,7 +80,7 @@ lazy val beesightFormats =
     .dependsOn(beesightDetection % "compile->compile;test->test")
     .settings(commonSettings)
     .settings(
-      name                 := "beesight-formats",
+      name := "beesight-formats",
       libraryDependencies ++= List(
         "org.gnieh"     %% "fs2-data-csv" % "1.14.1",
         "org.scalatest" %% "scalatest"    % "3.2.20" % Test,
@@ -94,7 +94,7 @@ lazy val beesightDetection =
     .in(file("beesight-detection"))
     .settings(commonSettings)
     .settings(
-      name                 := "beesight-detection",
+      name := "beesight-detection",
       libraryDependencies ++= List(
         "co.fs2"             %% "fs2-core"                      % "3.13.0",
         "io.github.iltotore" %% "iron"                          % "3.3.2",
@@ -119,14 +119,6 @@ lazy val beesightBenchmarks =
 //  Aliases  //
 
 addCommandAlias(
-  "styleApply",
-  "; set ThisBuild / scalacOptions += \"-Wunused:all\"; scalafixAll; session clear; scalafmtAll"
-)
-addCommandAlias(
-  "styleCheck",
-  "; set ThisBuild / scalacOptions += \"-Wunused:all\"; scalafixAll --check; session clear; scalafmtCheckAll"
-)
-addCommandAlias(
   "nativeImage",
-  "GraalVMNativeImage / packageBin"
+  "GraalVMNativeImage / packageBin",
 )

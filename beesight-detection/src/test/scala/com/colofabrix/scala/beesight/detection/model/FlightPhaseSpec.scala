@@ -18,7 +18,12 @@ class FlightPhaseSpec extends AnyFreeSpec with Matchers {
       }
 
       "should define all five phases with unique sequence numbers" in {
-        val sequences = FlightPhase.values.map(_.sequence).toSet
+        val sequences =
+          FlightPhase
+            .values
+            .map(_.sequence)
+            .toSet
+
         sequences.size shouldBe 5
       }
 

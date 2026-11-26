@@ -17,8 +17,8 @@ import scala.io.Source
 /**
  * End-to-end pipeline benchmark that runs the full detection pipeline on real jump data.
  *
- * Unlike JMH microbenchmarks, this measures wall-clock throughput of the entire stream pipeline
- * (preprocessing → detection → emission) on actual Flysight recordings.
+ * Unlike JMH microbenchmarks, this measures wall-clock throughput of the entire stream pipeline (preprocessing →
+ * detection → emission) on actual Flysight recordings.
  *
  * Reliability improvements over raw single-pass timing:
  *   - Full-file warmup (all files, 3 passes) for JIT compilation
@@ -50,8 +50,10 @@ object PipelineBenchmark {
   ) {
     def totalPoints: Long =
       files.map(_.totalPoints).sum
+
     def totalMs: Long =
       files.map(_.wallClockMs).sum
+
     def overallPointsPerSecond: Double =
       if totalMs == 0 then 0.0
       else totalPoints.toDouble / (totalMs / 1000.0)
@@ -87,9 +89,11 @@ object PipelineBenchmark {
     // ── Pre-count all data rows (outside measurement) ──
     println("Pre-counting data rows...")
     val pointCounts: Map[String, Long] =
-      zipFiles.map { path =>
-        path.getFileName.toString -> countCsvLines(path).toLong
-      }.toMap
+      zipFiles
+        .map { path =>
+          path.getFileName.toString -> countCsvLines(path).toLong
+        }
+        .toMap
     val totalPoints = pointCounts.values.sum
     println(s"Total data points: $totalPoints")
     println()
@@ -109,16 +113,19 @@ object PipelineBenchmark {
     // ── Measurement: multiple passes ──
     println(s"Measuring ($MeasurePasses passes)...")
     // For each pass, collect per-file timings
-    val allPassTimings: Vector[Vector[(String, Long)]] = (1 to MeasurePasses).toVector.map { pass =>
-      print(s"  Measure pass $pass/$MeasurePasses\r")
-      val timings =
-        zipFiles.map { path =>
-          val filename = path.getFileName.toString
-          val ms       = timedRun(detector, path)
-          filename -> ms
+    val allPassTimings: Vector[Vector[(String, Long)]] =
+      (1 to MeasurePasses)
+        .toVector
+        .map { pass =>
+          print(s"  Measure pass $pass/$MeasurePasses\r")
+          val timings =
+            zipFiles.map { path =>
+              val filename = path.getFileName.toString
+              val ms       = timedRun(detector, path)
+              filename -> ms
+            }
+          timings
         }
-      timings
-    }
     println(s"Measurement complete ($MeasurePasses passes)")
     println()
 
@@ -133,12 +140,13 @@ object PipelineBenchmark {
         FileResult(filename, points, medianMs, pps)
       }
 
-    val run = BenchmarkRun(
-      timestamp = java.time.Instant.now().toString,
-      jvm = s"${System.getProperty("java.vm.name")} ${System.getProperty("java.version")}",
-      config = "default",
-      files = fileResults,
-    )
+    val run =
+      BenchmarkRun(
+        timestamp = java.time.Instant.now().toString,
+        jvm = s"${System.getProperty("java.vm.name")} ${System.getProperty("java.version")}",
+        config = "default",
+        files = fileResults,
+      )
 
     // ── Summary ──
     println("=== Summary ===")
@@ -150,12 +158,14 @@ object PipelineBenchmark {
 
     // ── Per-file details ──
     println(f"=== Per-File Results (median of $MeasurePasses passes) ===")
-    run.files.foreach { r =>
-      // Show per-pass timing for visibility
-      val timings = allPassTimings.map(_.find(_._1 == r.filename).map(_._2).getOrElse(0L))
-      val passStr = timings.map(ms => f"${ms}%4d ms").mkString("  ")
-      println(f"  ${r.filename}%-30s  ${r.totalPoints}%6d pts  ${r.wallClockMs}%6d ms  | $passStr  ${r.pointsPerSecond}%10.0f pts/s")
-    }
+    run
+      .files
+      .foreach { r =>
+        // Show per-pass timing for visibility
+        val timings = allPassTimings.map(_.find(_._1 == r.filename).map(_._2).getOrElse(0L))
+        val passStr = timings.map(ms => f"${ms}%4d ms").mkString("  ")
+        println(f"  ${r.filename}%-30s  ${r.totalPoints}%6d pts  ${r.wallClockMs}%6d ms  | $passStr  ${r.pointsPerSecond}%10.0f pts/s")
+      }
     println()
 
     // ── Save baseline ──
@@ -187,7 +197,8 @@ object PipelineBenchmark {
       println(s"Test data directory not found: $flysightDir")
       Vector.empty
     else
-      dir.listFiles()
+      dir
+        .listFiles()
         .filter(_.getName.toLowerCase.endsWith(".zip"))
         .sortBy(_.getName)
         .map(_.toPath)
@@ -224,11 +235,14 @@ object PipelineBenchmark {
       .collect { case Right(value) => value }
 
   private def readLinesFromZip(filePath: Path): fs2.Stream[IO, String] =
-    val zis   = new ZipInputStream(new FileInputStream(filePath.toFile))
+    val zis = new ZipInputStream(new FileInputStream(filePath.toFile))
     val lines =
       try {
         zis.getNextEntry
-        Source.fromInputStream(zis).getLines().toList
+        Source
+          .fromInputStream(zis)
+          .getLines()
+          .toList
       } finally {
         zis.close()
       }
@@ -237,8 +251,11 @@ object PipelineBenchmark {
   private def readLinesFromFile(filePath: Path): fs2.Stream[IO, String] =
     val lines =
       val source = Source.fromFile(filePath.toFile)
-      try source.getLines().toList
-      finally source.close()
+      try {
+        source.getLines().toList
+      } finally {
+        source.close()
+      }
     fs2.Stream.emits(lines)
 
   private val trimHeaderFields: fs2.Pipe[IO, String, String] =
@@ -246,17 +263,25 @@ object PipelineBenchmark {
       stream
         .zipWithIndex
         .map {
-          case (line, 0) => line.split(",", -1).map(_.trim).mkString(",")
-          case (line, _) => line
+          case (line, 0) =>
+            line
+              .split(",", -1)
+              .map(_.trim)
+              .mkString(",")
+          case (line, _) =>
+            line
         }
 
   private given CellDecoder[OffsetDateTime] =
     CellDecoder[String].emap { value =>
-      try Right(OffsetDateTime.parse(value, DateTimeFormatter.ISO_OFFSET_DATE_TIME))
-      catch case t: Exception => Left(new DecoderError(t.getMessage()))
+      try {
+        Right(OffsetDateTime.parse(value, DateTimeFormatter.ISO_OFFSET_DATE_TIME))
+      } catch {
+        case t: Exception => Left(new DecoderError(t.getMessage()))
+      }
     }
 
-  private given CsvRowDecoder[BenchPoint, String] with
+  private given CsvRowDecoder[BenchPoint, String] with {
     def apply(row: CsvRow[String]): DecoderResult[BenchPoint] =
       for
         time <- row.as[OffsetDateTime]("time")
@@ -264,11 +289,13 @@ object PipelineBenchmark {
         velN <- row.as[Double]("velN")
         velE <- row.as[Double]("velE")
         velD <- row.as[Double]("velD")
-      yield BenchPoint(
-        time = time.toInstant,
-        altitude = hMSL,
-        speed = GeoVector(north = velN, east = velE, vertical = velD),
-      )
+      yield
+        BenchPoint(
+          time = time.toInstant,
+          altitude = hMSL,
+          speed = GeoVector(north = velN, east = velE, vertical = velD),
+        )
+  }
 
   /** A raw flight data point decoded from the Flysight CSV files, usable as detector input via [[PointReader]]. */
   private case class BenchPoint(
@@ -288,12 +315,11 @@ object PipelineBenchmark {
   }
 
   /**
-   * Timed run of a single file through the pipeline.
-   * Returns wall-clock milliseconds.
+   * Timed run of a single file through the pipeline. Returns wall-clock milliseconds.
    */
   private def timedRun(detector: JumpEventsDetector, filePath: Path): Long =
     val start = System.nanoTime()
-    val _     =
+    val _ =
       readFlysightStream(filePath)
         .through(detector.detect)
         .compile
@@ -303,7 +329,8 @@ object PipelineBenchmark {
     elapsed / 1_000_000
 
   private def medianLong(values: Vector[Long]): Long =
-    if values.isEmpty then 0L
+    if values.isEmpty then
+      0L
     else
       val sorted = values.sorted
       val n      = sorted.size

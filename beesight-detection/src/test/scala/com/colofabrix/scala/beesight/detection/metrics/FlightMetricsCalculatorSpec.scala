@@ -30,9 +30,11 @@ class FlightMetricsCalculatorSpec extends AnyFreeSpec with Matchers with IOValue
     }
 
     "compute the metrics of a steady descent" in {
-      val points = (0 until 9).map(index =>
-        pointAt(index, north = 30.0, vertical = 10.0, altitude = 1000.0 - 5.0 * index)
-      )
+      val points =
+        (0 until 9).map(
+          index =>
+            pointAt(index, north = 30.0, vertical = 10.0, altitude = 1000.0 - 5.0 * index),
+        )
 
       val results = compute(points, defaultConfig)
       val metric  = results(4)
@@ -55,9 +57,11 @@ class FlightMetricsCalculatorSpec extends AnyFreeSpec with Matchers with IOValue
     }
 
     "compute the lift and drag coefficients of a steady descent" in {
-      val points = (0 until 9).map(index =>
-        pointAt(index, north = 30.0, vertical = 10.0, altitude = 1000.0 - 5.0 * index)
-      )
+      val points =
+        (0 until 9).map(
+          index =>
+            pointAt(index, north = 30.0, vertical = 10.0, altitude = 1000.0 - 5.0 * index),
+        )
 
       val results = compute(points, defaultConfig)
       val metric  = results(4)
@@ -110,11 +114,14 @@ class FlightMetricsCalculatorSpec extends AnyFreeSpec with Matchers with IOValue
 
     "unwrap the course when it crosses north" in {
       val courses = List(350.0, 355.0, 0.0, 5.0, 10.0)
-      val points  = courses.zipWithIndex.map {
-        case (course, index) =>
-          val radians = Math.toRadians(course)
-          pointAt(index, north = 30.0 * Math.cos(radians), east = 30.0 * Math.sin(radians))
-      }
+      val points =
+        courses
+          .zipWithIndex
+          .map {
+            case (course, index) =>
+              val radians = Math.toRadians(course)
+              pointAt(index, north = 30.0 * Math.cos(radians), east = 30.0 * Math.sin(radians))
+          }
 
       val results = compute(points, defaultConfig)
       val metric  = results(2)
@@ -179,43 +186,46 @@ class FlightMetricsCalculatorSpec extends AnyFreeSpec with Matchers with IOValue
 
       val results = compute(points, defaultConfig)
 
-      val expected = FlightMetric(
-        time = Instant.ofEpochMilli(0),
-        altitude = 1000.0,
-        verticalSpeed = 0.0,
-        horizontalSpeed = 0.0,
-        totalSpeed = 0.0,
-        course = 0.0,
-        courseRate = 0.0,
-        courseAccuracy = Some(3.0),
-        courseAccuracyEstimate = Some(0.0),
-        glideRatio = 0.0,
-        liftCoefficient = 0.0,
-        dragCoefficient = 0.0,
-        diveAngle = 0.0,
-        diveRate = 0.0,
-        turnRate = 0.0,
-        speedAccuracy = Some(0.5),
-        horizontalAccuracy = Some(1.0),
-        verticalAccuracy = Some(2.0),
-        satellites = Some(11),
-        acceleration = GeoVector.zero,
-        accelerationMagnitude = 0.0,
-        accelerationAlongTrack = 0.0,
-        accelerationCrossTrack = 0.0,
-        totalEnergy = 9.80665 * 1000.0,
-        energyRate = 0.0,
-        sphericalErrorProbably = Some(0.5127 * 4.0),
-        speedScoreAccuracy = Some(Math.sqrt(2.0) * 2.0 / 3.0),
-      )
+      val expected =
+        FlightMetric(
+          time = Instant.ofEpochMilli(0),
+          altitude = 1000.0,
+          verticalSpeed = 0.0,
+          horizontalSpeed = 0.0,
+          totalSpeed = 0.0,
+          course = 0.0,
+          courseRate = 0.0,
+          courseAccuracy = Some(3.0),
+          courseAccuracyEstimate = Some(0.0),
+          glideRatio = 0.0,
+          liftCoefficient = 0.0,
+          dragCoefficient = 0.0,
+          diveAngle = 0.0,
+          diveRate = 0.0,
+          turnRate = 0.0,
+          speedAccuracy = Some(0.5),
+          horizontalAccuracy = Some(1.0),
+          verticalAccuracy = Some(2.0),
+          satellites = Some(11),
+          acceleration = GeoVector.zero,
+          accelerationMagnitude = 0.0,
+          accelerationAlongTrack = 0.0,
+          accelerationCrossTrack = 0.0,
+          totalEnergy = 9.80665 * 1000.0,
+          energyRate = 0.0,
+          sphericalErrorProbably = Some(0.5127 * 4.0),
+          speedScoreAccuracy = Some(Math.sqrt(2.0) * 2.0 / 3.0),
+        )
 
       results.head shouldBe expected
     }
 
     "fall back to the derived estimate when the format provides no course accuracy" in {
-      val points = (0 until 9).map(index =>
-        pointAt(index, north = 30.0, vertical = 40.0, gps = Some(Gps(1.0, 2.0, 0.5, None, 11)))
-      )
+      val points =
+        (0 until 9).map(
+          index =>
+            pointAt(index, north = 30.0, vertical = 40.0, gps = Some(Gps(1.0, 2.0, 0.5, None, 11))),
+        )
 
       val results = compute(points, defaultConfig)
       val metric  = results(4)
@@ -280,12 +290,16 @@ private object MetricPoint {
   given GpsReader[MetricPoint] with {
     def horizontalAccuracy(point: MetricPoint): Option[Double] =
       point.gps.map(_.horizontalAccuracy)
+
     def verticalAccuracy(point: MetricPoint): Option[Double] =
       point.gps.map(_.verticalAccuracy)
+
     def speedAccuracy(point: MetricPoint): Option[Double] =
       point.gps.map(_.speedAccuracy)
+
     def courseAccuracy(point: MetricPoint): Option[Double] =
       point.gps.flatMap(_.courseAccuracy)
+
     def satellites(point: MetricPoint): Option[Int] =
       point.gps.map(_.satellites)
   }

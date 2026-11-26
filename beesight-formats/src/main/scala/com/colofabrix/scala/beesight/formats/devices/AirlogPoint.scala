@@ -118,10 +118,13 @@ private[beesight] object AirlogPoint {
       .toSet
 
   given airlogPointReader: FlysightReader[AirlogPoint] with {
+
     def time(point: AirlogPoint): Instant =
       point.time
+
     def altitude(point: AirlogPoint): Double =
       point.altitude.barometric
+
     def speed(point: AirlogPoint): GeoVector =
       val headingRad = Math.toRadians(point.motion.heading)
       GeoVector(
@@ -129,24 +132,34 @@ private[beesight] object AirlogPoint {
         east = point.motion.speed * Math.sin(headingRad),
         vertical = point.motion.sink,
       )
+
     def lat(point: AirlogPoint): Double =
       point.coordinates.lat
+
     def lon(point: AirlogPoint): Double =
       point.coordinates.lon
+
     def heading(point: AirlogPoint): Double =
       point.motion.heading
+
     def gpsFix(point: AirlogPoint): Option[Int] =
       None
+
     def horizontalAccuracy(point: AirlogPoint): Option[Double] =
       None
+
     def verticalAccuracy(point: AirlogPoint): Option[Double] =
       None
+
     def speedAccuracy(point: AirlogPoint): Option[Double] =
       None
+
     def courseAccuracy(point: AirlogPoint): Option[Double] =
       None
+
     def satellites(point: AirlogPoint): Option[Int] =
       Some(point.metadata.numSat)
+
   }
 
   given csvRowDecoder: CsvRowDecoder[AirlogPoint, String] with {
@@ -175,17 +188,18 @@ private[beesight] object AirlogPoint {
         mark    <- markField.decode(row)
         numSat  <- numSatField.decode(row)
         msg     <- msgField.decode(row)
-      yield AirlogPoint(
-        time = time,
-        coordinates = Coordinates(lat, lon),
-        altitude = Altitude(alt, gpsAlt),
-        motion = Motion(speed, sink, heading, bSink),
-        orientation = Quaternion.fromComponents(qw, qx, qy, qz),
-        acceleration = Acceleration(ax, ay, az),
-        angularVelocity = AngularVelocity(gx, gy, gz),
-        metadata = Metadata(mark, numSat, msg),
-        extra = List.empty,
-      )
+      yield
+        AirlogPoint(
+          time = time,
+          coordinates = Coordinates(lat, lon),
+          altitude = Altitude(alt, gpsAlt),
+          motion = Motion(speed, sink, heading, bSink),
+          orientation = Quaternion.fromComponents(qw, qx, qy, qz),
+          acceleration = Acceleration(ax, ay, az),
+          angularVelocity = AngularVelocity(gx, gy, gz),
+          metadata = Metadata(mark, numSat, msg),
+          extra = List.empty,
+        )
 
   }
 
@@ -273,7 +287,8 @@ object Quaternion {
       x <- oX
       y <- oY
       z <- oZ
-    yield Quaternion(w, x, y, z)
+    yield
+      Quaternion(w, x, y, z)
 
 }
 

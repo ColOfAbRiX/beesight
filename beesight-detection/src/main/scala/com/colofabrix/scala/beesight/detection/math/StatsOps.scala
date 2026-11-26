@@ -39,8 +39,8 @@ extension [A: Fractional: ClassTag, F[_]: Foldable](window: F[A]) {
 extension (values: Array[Double]) {
 
   /**
-   * Median of the array's values, using the specialised `Median[Double]` instance (insertion sort up to 8
-   * elements, otherwise a full sort).
+   * Median of the array's values, using the specialised `Median[Double]` instance (insertion sort up to 8 elements,
+   * otherwise a full sort).
    */
   private[beesight] def median: Double =
     Median[Double].median(values)

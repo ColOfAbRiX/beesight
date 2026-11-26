@@ -6,8 +6,8 @@ import java.time.format.DateTimeFormatter
 /**
  * Stores and compares benchmark results against git-tracked baseline files.
  *
- * Baselines are stored in `beesight-benchmarks/src/main/resources/baselines/` with timestamped filenames
- * (e.g. `2026-08-25T17-30-00Z.txt`). When comparing, the newest baseline is automatically selected.
+ * Baselines are stored in `beesight-benchmarks/src/main/resources/baselines/` with timestamped filenames (e.g.
+ * `2026-08-25T17-30-00Z.txt`). When comparing, the newest baseline is automatically selected.
  *
  * File format is a simple CSV-like text file for easy diffing in PRs:
  * {{{
@@ -58,6 +58,7 @@ object BaselineStore {
   ) {
     def isRegression: Boolean =
       changePercent > tolerancePercent
+
     def isImprovement: Boolean =
       changePercent < -tolerancePercent
   }
@@ -83,9 +84,11 @@ object BaselineStore {
     sb.append(f"# overall_pps: ${run.overallPointsPerSecond}%.0f\n")
     sb.append("filename,points,wall_clock_ms,points_per_second\n")
 
-    run.files.foreach { f =>
-      sb.append(s"${f.filename},${f.totalPoints},${f.wallClockMs},${f.pointsPerSecond.toInt}\n")
-    }
+    run
+      .files
+      .foreach { f =>
+        sb.append(s"${f.filename},${f.totalPoints},${f.wallClockMs},${f.pointsPerSecond.toInt}\n")
+      }
 
     val _ = Files.writeString(path, sb.toString())
 
@@ -139,21 +142,26 @@ object BaselineStore {
     if dataLines.isEmpty then
       return None
 
-    val fileResults = dataLines.tail.flatMap { line =>
-      line.split(",", -1) match {
-        case Array(filename, points, ms, pps) =>
-          Vector(PipelineBenchmark.FileResult(filename, points.toLong, ms.toLong, pps.toDouble))
-        case _ =>
-          Vector.empty
-      }
-    }
+    val fileResults =
+      dataLines
+        .tail
+        .flatMap { line =>
+          line.split(",", -1) match {
+            case Array(filename, points, ms, pps) =>
+              Vector(PipelineBenchmark.FileResult(filename, points.toLong, ms.toLong, pps.toDouble))
+            case _ =>
+              Vector.empty
+          }
+        }
 
-    Some(PipelineBenchmark.BenchmarkRun(
-      timestamp = metadata.getOrElse("timestamp", "unknown"),
-      jvm = metadata.getOrElse("jvm", "unknown"),
-      config = metadata.getOrElse("config", "default"),
-      files = fileResults,
-    ))
+    Some(
+      PipelineBenchmark.BenchmarkRun(
+        timestamp = metadata.getOrElse("timestamp", "unknown"),
+        jvm = metadata.getOrElse("jvm", "unknown"),
+        config = metadata.getOrElse("config", "default"),
+        files = fileResults,
+      ),
+    )
 
   /** Load the newest baseline automatically. */
   def loadLatest(): Option[(Path, PipelineBenchmark.BenchmarkRun)] =
@@ -166,14 +174,30 @@ object BaselineStore {
     current: PipelineBenchmark.BenchmarkRun,
     tolerancePercent: Double,
   ): Comparison =
-    val baselineByName = baseline.files.map(f => f.filename -> f).toMap
-    val currentByName  = current.files.map(f => f.filename -> f).toMap
-    val allFiles       = (baselineByName.keySet ++ currentByName.keySet).toVector.sorted
+    val baselineByName =
+      baseline
+        .files
+        .map(f => f.filename -> f)
+        .toMap
+    val currentByName =
+      current
+        .files
+        .map(f => f.filename -> f)
+        .toMap
+    val allFiles = (baselineByName.keySet ++ currentByName.keySet).toVector.sorted
 
     val fileResults =
       allFiles.map { filename =>
-        val bPps   = baselineByName.get(filename).map(_.pointsPerSecond).getOrElse(0.0)
-        val cPps   = currentByName.get(filename).map(_.pointsPerSecond).getOrElse(0.0)
+        val bPps =
+          baselineByName
+            .get(filename)
+            .map(_.pointsPerSecond)
+            .getOrElse(0.0)
+        val cPps =
+          currentByName
+            .get(filename)
+            .map(_.pointsPerSecond)
+            .getOrElse(0.0)
         val change = if bPps > 0 then (bPps - cPps) / bPps * 100.0 else 0.0
         FileComparison(filename, bPps, cPps, change, tolerancePercent)
       }
@@ -207,7 +231,7 @@ object BaselineStore {
 
     println(s"Unchanged: ${unchanged.size} files")
 
-    val baselinePps   = comp.baseline.overallPointsPerSecond
+    val baselinePps = comp.baseline.overallPointsPerSecond
     val overallChange =
       if baselinePps > 0 then
         (baselinePps - comp.current.overallPointsPerSecond) / baselinePps * 100.0
@@ -219,4 +243,5 @@ object BaselineStore {
       println("STATUS: REGRESSION DETECTED")
     else
       println("STATUS: OK")
+
 }

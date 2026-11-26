@@ -21,18 +21,22 @@ final private[beesight] case class JumpEventsResult(
 private[beesight] object JumpEventsResult {
 
   private def optLong(row: CsvRow[String], name: String): DecoderResult[Option[Long]] =
-    row.as[String](name).map { s =>
-      val trimmed = s.trim
-      if trimmed.isEmpty then None else Some(trimmed.toLong)
-    }
+    row
+      .as[String](name)
+      .map { s =>
+        val trimmed = s.trim
+        if trimmed.isEmpty then None else Some(trimmed.toLong)
+      }
 
   private def optString(row: CsvRow[String], name: String): DecoderResult[Option[String]] =
-    row.as[String](name).map { s =>
-      val trimmed = s.trim
-      if trimmed.isEmpty then None else Some(trimmed)
-    }
+    row
+      .as[String](name)
+      .map { s =>
+        val trimmed = s.trim
+        if trimmed.isEmpty then None else Some(trimmed)
+      }
 
-  given CsvRowDecoder[JumpEventsResult, String] with
+  given CsvRowDecoder[JumpEventsResult, String] with {
     def apply(row: CsvRow[String]): DecoderResult[JumpEventsResult] =
       for
         filename <- row.as[String]("filename")
@@ -41,13 +45,15 @@ private[beesight] object JumpEventsResult {
         canopy   <- optLong(row, "canopy_pt")
         landing  <- optLong(row, "landing_pt")
         tag      <- optString(row, "tag")
-      yield JumpEventsResult(
-        filename = filename,
-        takeoff = takeoff.map(EventPoint(_, 0.0, Instant.EPOCH, GeoVector.zero)),
-        freefall = freefall.map(EventPoint(_, 0.0, Instant.EPOCH, GeoVector.zero)),
-        canopy = canopy.map(EventPoint(_, 0.0, Instant.EPOCH, GeoVector.zero)),
-        landing = landing.map(EventPoint(_, 0.0, Instant.EPOCH, GeoVector.zero)),
-        tag = tag,
-      )
+      yield
+        JumpEventsResult(
+          filename = filename,
+          takeoff = takeoff.map(EventPoint(_, 0.0, Instant.EPOCH, GeoVector.zero)),
+          freefall = freefall.map(EventPoint(_, 0.0, Instant.EPOCH, GeoVector.zero)),
+          canopy = canopy.map(EventPoint(_, 0.0, Instant.EPOCH, GeoVector.zero)),
+          landing = landing.map(EventPoint(_, 0.0, Instant.EPOCH, GeoVector.zero)),
+          tag = tag,
+        )
+  }
 
 }

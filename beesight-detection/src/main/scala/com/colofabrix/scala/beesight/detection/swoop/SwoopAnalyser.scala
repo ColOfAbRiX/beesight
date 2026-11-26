@@ -14,8 +14,7 @@ import java.time.Duration
  *
  *   1. Pattern entry: the first crossing below the pattern-entry altitude above the detected ground.
  *   2. Dive point: the first point achieving the maximum descent rate below the altitude cap.
- *   3. Top of turn: the walk-back from the dive point - pull threshold, deceleration boundary, steepening
- *      accumulator.
+ *   3. Top of turn: the walk-back from the dive point - pull threshold, deceleration boundary, steepening accumulator.
  *   4. Stop: the end of motion after the dive - the first slow point fixes the swoop heading, then the stop is the
  *      first point deviating more than the heading deviation from it or slowing below the end threshold.
  *   5. Rollout: the maximum-descent point within the rollout window above the stop altitude.
@@ -80,7 +79,7 @@ final class SwoopAnalyser private (config: SwoopConfig, knownGround: Option[Alti
     rolloutIdx: Int,
     bottomIdx: Int,
     stopIdx: Int,
-    ground: Altitude
+    ground: Altitude,
   ): SwoopData =
     val agl        = (j: Int) => series.altitude(j) - ground.value
     val eventPoint = (j: Int) => EventPoint(series(j).idx, agl(j), series.time(j), series(j).speed)
@@ -103,21 +102,21 @@ final class SwoopAnalyser private (config: SwoopConfig, knownGround: Option[Alti
       SpeedAtAltitude(
         series(maxSpeeds.vertical.index).idx,
         Speed(maxSpeeds.vertical.speed),
-        Altitude(agl(maxSpeeds.vertical.index))
+        Altitude(agl(maxSpeeds.vertical.index)),
       )
 
     val maxTotalSpeed =
       SpeedAtAltitude(
         series(maxSpeeds.total.index).idx,
         Speed(maxSpeeds.total.speed),
-        Altitude(agl(maxSpeeds.total.index))
+        Altitude(agl(maxSpeeds.total.index)),
       )
 
     val maxHorizontalSpeed =
       SpeedAtAltitude(
         series(maxSpeeds.horizontal.index).idx,
         Speed(maxSpeeds.horizontal.speed),
-        Altitude(agl(maxSpeeds.horizontal.index))
+        Altitude(agl(maxSpeeds.horizontal.index)),
       )
 
     val turnDirection =

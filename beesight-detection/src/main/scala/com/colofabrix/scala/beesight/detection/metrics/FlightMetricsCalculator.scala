@@ -32,7 +32,7 @@ final class FlightMetricsCalculator private (config: MetricsConfig, knownGround:
 
   private def advance[A: PointReader: GpsReader](
     point: A,
-    state: MetricsState[A]
+    state: MetricsState[A],
   ): (MetricsState[A], Vector[FlightMetric]) =
     val appended = state.points :+ point
     val points   = if appended.length > windowCapacity then appended.tail else appended
@@ -77,10 +77,12 @@ final class FlightMetricsCalculator private (config: MetricsConfig, knownGround:
 
     val sphericalErrorProbably = (horizontalAccuracy, verticalAccuracy).mapN(GpsMetrics.sphericalErrorProbable)
     val courseAccuracyEstimate =
-      center.speedAccuracy.map { accuracy =>
-        if totalSpeed > 0.0 then Math.toDegrees(accuracy / totalSpeed)
-        else 0.0
-      }
+      center
+        .speedAccuracy
+        .map { accuracy =>
+          if totalSpeed > 0.0 then Math.toDegrees(accuracy / totalSpeed)
+          else 0.0
+        }
 
     FlightMetric(
       time = center.time,
@@ -118,7 +120,7 @@ object FlightMetricsCalculator {
 
   final private[metrics] case class MetricsState[A](
     points: Vector[A],
-    count: Long
+    count: Long,
   )
 
   def apply(config: MetricsConfig): FlightMetricsCalculator =

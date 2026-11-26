@@ -14,10 +14,9 @@ import java.nio.file.{ Files, Path, Paths }
 /**
  * Wall-clock benchmark for the swoop analysis stage (SwoopAnalyser) on real jump recordings.
  *
- * Unlike JMH microbenchmarks, this measures the wall-clock time of the full swoop pipeline (file read → decode →
- * index → cut → materialise → cascade computations) per recording. The flight events (takeoff, freefall, canopy,
- * landing) are pre-computed outside the timed section, so the measurement isolates the cost of the swoop detection
- * itself.
+ * Unlike JMH microbenchmarks, this measures the wall-clock time of the full swoop pipeline (file read → decode → index
+ * → cut → materialise → cascade computations) per recording. The flight events (takeoff, freefall, canopy, landing) are
+ * pre-computed outside the timed section, so the measurement isolates the cost of the swoop detection itself.
  *
  * Reliability improvements over raw single-pass timing mirror [[PipelineBenchmark]]:
  *   - Full-corpus warmup (all files, 3 passes) for JIT compilation
@@ -36,8 +35,9 @@ object SwoopBenchmark {
     Vector(
       Paths.get("beesight-detection/src/test/resources/test_files/csv_files"),
       Paths.get("../beesight-detection/src/test/resources/test_files/csv_files"),
-    ).find(Files.isDirectory(_))
-      .getOrElse(Paths.get("beesight-detection/src/test/resources/test_files/csv_files"))
+    )
+    .find(Files.isDirectory(_))
+    .getOrElse(Paths.get("beesight-detection/src/test/resources/test_files/csv_files"))
 
   private val WarmupPasses  = 3
   private val MeasurePasses = 3
@@ -80,9 +80,11 @@ object SwoopBenchmark {
     // ── Pre-count all data rows (outside measurement) ──
     println("Pre-counting data rows...")
     val pointCounts: Map[String, Long] =
-      zipFiles.map { path =>
-        path.getFileName.toString -> TestFilesHandler.countLines(path).toLong
-      }.toMap
+      zipFiles
+        .map { path =>
+          path.getFileName.toString -> TestFilesHandler.countLines(path).toLong
+        }
+        .toMap
     val totalPoints = pointCounts.values.sum
     println(s"Total data points: $totalPoints")
     println()
@@ -101,14 +103,17 @@ object SwoopBenchmark {
 
     // ── Measurement: multiple passes ──
     println(s"Measuring ($MeasurePasses passes)...")
-    val allPassTimings: Vector[Vector[(String, Long)]] = (1 to MeasurePasses).toVector.map { pass =>
-      print(s"  Measure pass $pass/$MeasurePasses\r")
-      zipFiles.map { path =>
-        val filename = path.getFileName.toString
-        val ms       = timedRun(swoopAnalyser, events, path)
-        filename -> ms
-      }
-    }
+    val allPassTimings: Vector[Vector[(String, Long)]] =
+      (1 to MeasurePasses)
+        .toVector
+        .map { pass =>
+          print(s"  Measure pass $pass/$MeasurePasses\r")
+          zipFiles.map { path =>
+            val filename = path.getFileName.toString
+            val ms       = timedRun(swoopAnalyser, events, path)
+            filename -> ms
+          }
+        }
     println(s"Measurement complete ($MeasurePasses passes)")
     println()
 
@@ -123,12 +128,13 @@ object SwoopBenchmark {
         PipelineBenchmark.FileResult(filename, points, medianMs, pps)
       }
 
-    val run = PipelineBenchmark.BenchmarkRun(
-      timestamp = java.time.Instant.now().toString,
-      jvm = s"${System.getProperty("java.vm.name")} ${System.getProperty("java.version")}",
-      config = "swoop",
-      files = fileResults,
-    )
+    val run =
+      PipelineBenchmark.BenchmarkRun(
+        timestamp = java.time.Instant.now().toString,
+        jvm = s"${System.getProperty("java.vm.name")} ${System.getProperty("java.version")}",
+        config = "swoop",
+        files = fileResults,
+      )
 
     // ── Summary ──
     println("=== Summary ===")
@@ -140,11 +146,15 @@ object SwoopBenchmark {
 
     // ── Per-file details ──
     println(f"=== Per-File Results (median of $MeasurePasses passes) ===")
-    run.files.foreach { r =>
-      val timings = allPassTimings.map(_.find(_._1 == r.filename).map(_._2).getOrElse(0L))
-      val passStr = timings.map(ms => f"${ms}%4d ms").mkString("  ")
-      println(f"  ${r.filename}%-30s  ${r.totalPoints}%6d pts  ${r.wallClockMs}%6d ms  | $passStr  ${r.pointsPerSecond}%10.0f pts/s")
-    }
+    run
+      .files
+      .foreach { r =>
+        val timings = allPassTimings.map(_.find(_._1 == r.filename).map(_._2).getOrElse(0L))
+        val passStr = timings.map(ms => f"${ms}%4d ms").mkString("  ")
+        println(
+          f"  ${r.filename}%-30s  ${r.totalPoints}%6d pts  ${r.wallClockMs}%6d ms  | $passStr  ${r.pointsPerSecond}%10.0f pts/s",
+        )
+      }
     println()
 
     // ── Save baseline ──
@@ -176,7 +186,8 @@ object SwoopBenchmark {
       println(s"Test data directory not found: $dataDir")
       Vector.empty
     else
-      dir.listFiles()
+      dir
+        .listFiles()
         .filter(_.getName.toLowerCase.endsWith(".zip"))
         .sortBy(_.getName)
         .map(_.toPath)
@@ -195,18 +206,19 @@ object SwoopBenchmark {
    */
   private def timedRun(detector: SwoopAnalyser, events: Map[String, FlightEvents], filePath: Path): Long =
     val start = System.nanoTime()
-    val _     =
+    val _ =
       detector
         .analyse(
           events.getOrElse(filePath.getFileName.toString, FlightEvents.empty),
-          TestFilesHandler.readCsv[CsvPoint](filePath)
+          TestFilesHandler.readCsv[CsvPoint](filePath),
         )
         .unsafeRunSync()
     val elapsed = System.nanoTime() - start
     elapsed / 1_000_000
 
   private def medianLong(values: Vector[Long]): Long =
-    if values.isEmpty then 0L
+    if values.isEmpty then
+      0L
     else
       val sorted = values.sorted
       val n      = sorted.size

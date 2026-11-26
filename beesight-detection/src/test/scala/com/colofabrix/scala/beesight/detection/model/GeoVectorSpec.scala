@@ -216,21 +216,25 @@ class GeoVectorSpec extends AnyFreeSpec with Matchers {
       }
 
       "Ordering should be consistent with Order" in {
-        val vectors = List(
-          GeoVector(10.0, 0.0, 0.0),
-          GeoVector(1.0, 0.0, 0.0),
-          GeoVector(5.0, 0.0, 0.0),
-        )
+        val vectors =
+          List(
+            GeoVector(10.0, 0.0, 0.0),
+            GeoVector(1.0, 0.0, 0.0),
+            GeoVector(5.0, 0.0, 0.0),
+          )
+
         val sorted = vectors.sorted
         sorted.map(_.magnitude) shouldBe List(1.0, 5.0, 10.0)
       }
 
       "Ordering should sort vectors by magnitude" in {
-        val vectors = List(
-          GeoVector(0.0, 0.0, 3.0),
-          GeoVector(1.0, 0.0, 0.0),
-          GeoVector(1.0, 1.0, 1.0),
-        )
+        val vectors =
+          List(
+            GeoVector(0.0, 0.0, 3.0),
+            GeoVector(1.0, 0.0, 0.0),
+            GeoVector(1.0, 1.0, 1.0),
+          )
+
         val magnitudes = vectors.sorted.map(_.magnitude)
         magnitudes shouldBe magnitudes.sorted
       }

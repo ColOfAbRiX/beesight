@@ -31,32 +31,40 @@ class DetectorConfigActionsSpec extends AnyFreeSpec with Matchers {
       }
 
       "should return an EventConfigs for every EventType" in
-      EventType.values.foreach { event =>
-        noException should be thrownBy config.jumpevents.getEventConfigs(event)
-      }
+      EventType
+        .values
+        .foreach { event =>
+          noException should be thrownBy config.jumpevents.getEventConfigs(event)
+        }
 
     }
 
     "getBackwindowSize" - {
 
       "should return maximum of backtrack and smoothing window sizes" in
-      EventType.values.foreach { event =>
-        val eventConfig = config.jumpevents.getEventConfigs(event)
-        val expected    = Math.max(eventConfig.backtrackWindowSize.value, eventConfig.smoothingWindowSize.value)
-        config.jumpevents.getBackwindowSize(event) shouldBe expected
-      }
+      EventType
+        .values
+        .foreach { event =>
+          val eventConfig = config.jumpevents.getEventConfigs(event)
+          val expected    = Math.max(eventConfig.backtrackWindowSize.value, eventConfig.smoothingWindowSize.value)
+          config.jumpevents.getBackwindowSize(event) shouldBe expected
+        }
 
       "should return at least the smoothing window size" in
-      EventType.values.foreach { event =>
-        val eventConfig = config.jumpevents.getEventConfigs(event)
-        config.jumpevents.getBackwindowSize(event) should be >= (eventConfig.smoothingWindowSize.value: Int)
-      }
+      EventType
+        .values
+        .foreach { event =>
+          val eventConfig = config.jumpevents.getEventConfigs(event)
+          config.jumpevents.getBackwindowSize(event) should be >= (eventConfig.smoothingWindowSize.value: Int)
+        }
 
       "should return at least the backtrack window size" in
-      EventType.values.foreach { event =>
-        val eventConfig = config.jumpevents.getEventConfigs(event)
-        config.jumpevents.getBackwindowSize(event) should be >= (eventConfig.backtrackWindowSize.value: Int)
-      }
+      EventType
+        .values
+        .foreach { event =>
+          val eventConfig = config.jumpevents.getEventConfigs(event)
+          config.jumpevents.getBackwindowSize(event) should be >= (eventConfig.backtrackWindowSize.value: Int)
+        }
 
     }
 

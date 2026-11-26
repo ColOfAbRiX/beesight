@@ -88,8 +88,9 @@ object GlobalOptions {
       .map(_ => !default.dryRun)
       .withDefault(default.dryRun)
 
-  private given showOption[A: Show]: Show[Option[A]] with
+  private given showOption[A: Show]: Show[Option[A]] with {
     def show(t: Option[A]): String =
       t.fold("Not configured")(Show[A].show)
+  }
 
 }

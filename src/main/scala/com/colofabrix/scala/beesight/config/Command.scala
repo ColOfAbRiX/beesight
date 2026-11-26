@@ -67,43 +67,44 @@ object Command {
 
   }
 
-  private lazy val subcommands: List[DeclineCommand[CommandOptions]] = List(
-    withDetectionAndCut(
-      "jumpevents",
-      "Detect the jump events and write the processed CSV (default command)",
-      Command.JumpEvents,
-    ),
-    withDetectionAndCut(
-      "analyse",
-      "Run the full analysis: jump events, metrics, swoop and charts",
-      Command.Analyse
-    ),
-    withDetection(
-      "metrics",
-      "Export the flight metrics of each file as CSV",
-      Command.Metrics
-    ),
-    withDetection(
-      "swoop",
-      "Produce the swoop landing analysis report",
-      Command.Swoop
-    ),
-    plain(
-      "charts",
-      "Generate the interactive HTML charts",
-      Command.Charts
-    ),
-    plain(
-      "convert",
-      "Convert the input files to FlySight CSV format",
-      Command.Convert
-    ),
-    withDetectionAndCut(
-      "cut",
-      "Write the processed CSV trimmed around the detected jump",
-      Command.Cut
-    ),
-  )
+  private lazy val subcommands: List[DeclineCommand[CommandOptions]] =
+    List(
+      withDetectionAndCut(
+        "jumpevents",
+        "Detect the jump events and write the processed CSV (default command)",
+        Command.JumpEvents,
+      ),
+      withDetectionAndCut(
+        "analyse",
+        "Run the full analysis: jump events, metrics, swoop and charts",
+        Command.Analyse,
+      ),
+      withDetection(
+        "metrics",
+        "Export the flight metrics of each file as CSV",
+        Command.Metrics,
+      ),
+      withDetection(
+        "swoop",
+        "Produce the swoop landing analysis report",
+        Command.Swoop,
+      ),
+      plain(
+        "charts",
+        "Generate the interactive HTML charts",
+        Command.Charts,
+      ),
+      plain(
+        "convert",
+        "Convert the input files to FlySight CSV format",
+        Command.Convert,
+      ),
+      withDetectionAndCut(
+        "cut",
+        "Write the processed CSV trimmed around the detected jump",
+        Command.Cut,
+      ),
+    )
 
   private def withDetectionAndCut(name: String, help: String, command: Command): DeclineCommand[CommandOptions] =
     DeclineCommand(name, help) {

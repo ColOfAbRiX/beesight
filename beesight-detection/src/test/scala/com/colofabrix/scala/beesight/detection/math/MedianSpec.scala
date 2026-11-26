@@ -48,7 +48,6 @@ class MedianSpec extends AnyFreeSpec with Matchers {
 
       "should return the single element" in {
         val result = Array(42.0).median
-
         result shouldBe 42.0
       }
 
@@ -57,11 +56,13 @@ class MedianSpec extends AnyFreeSpec with Matchers {
     "of GeoVector values" - {
 
       "should compute the component-wise median" in {
-        val values = Array(
-          GeoVector(north = 1.0, east = 10.0, vertical = 100.0),
-          GeoVector(north = 3.0, east = 30.0, vertical = 300.0),
-          GeoVector(north = 2.0, east = 20.0, vertical = 200.0),
-        )
+        val values =
+          Array(
+            GeoVector(north = 1.0, east = 10.0, vertical = 100.0),
+            GeoVector(north = 3.0, east = 30.0, vertical = 300.0),
+            GeoVector(north = 2.0, east = 20.0, vertical = 200.0),
+          )
+
         val expected = GeoVector(north = 2.0, east = 20.0, vertical = 200.0)
 
         val result = Median[GeoVector].median(values)
@@ -70,10 +71,12 @@ class MedianSpec extends AnyFreeSpec with Matchers {
       }
 
       "should average each component for even-sized inputs" in {
-        val values = Array(
-          GeoVector(north = 1.0, east = 10.0, vertical = 100.0),
-          GeoVector(north = 3.0, east = 30.0, vertical = 300.0),
-        )
+        val values =
+          Array(
+            GeoVector(north = 1.0, east = 10.0, vertical = 100.0),
+            GeoVector(north = 3.0, east = 30.0, vertical = 300.0),
+          )
+
         val expected = GeoVector(north = 2.0, east = 20.0, vertical = 200.0)
 
         val result = Median[GeoVector].median(values)
@@ -87,25 +90,21 @@ class MedianSpec extends AnyFreeSpec with Matchers {
 
       "should compute the median of a Vector of Doubles" in {
         val result = Vector(3.0, 1.0, 2.0).median
-
         result shouldBe 2.0
       }
 
       "should average the middle elements for even-sized Vectors" in {
         val result = Vector(1.0, 2.0, 3.0, 4.0).median
-
         result shouldBe 2.5
       }
 
       "should compute the median of Floats" in {
         val result = Vector(3.0f, 1.0f, 2.0f).median
-
         result shouldBe 2.0f
       }
 
       "should compute the median of BigDecimals" in {
         val result = Vector(BigDecimal(1), BigDecimal(2)).median
-
         result shouldBe BigDecimal(1.5)
       }
 

@@ -14,8 +14,7 @@ enum TurnDirection {
 object TurnDirection {
 
   /**
-   * Resolves the turn direction from a signed rotation angle: negative degrees turn left, positive or zero turn
-   * right.
+   * Resolves the turn direction from a signed rotation angle: negative degrees turn left, positive or zero turn right.
    */
   def fromRotation(degrees: Angle): TurnDirection =
     if degrees < Angle(0.0) then

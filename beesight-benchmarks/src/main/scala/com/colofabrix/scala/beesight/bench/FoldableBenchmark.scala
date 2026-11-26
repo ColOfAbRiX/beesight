@@ -11,9 +11,8 @@ import scala.compiletime.uninitialized
  * (`foldableNonEmptyFilled`) and its zero-allocation alternatives.
  *
  * The `Foldable` instance currently materialises a `Vector` on every fold, while the trait's own
- * `foldLeft`/`foldNewest` iterate the circular buffer directly. These benchmarks capture the cost of both
- * approaches before any optimisation, so regressions and improvements can be measured against a committed
- * baseline.
+ * `foldLeft`/`foldNewest` iterate the circular buffer directly. These benchmarks capture the cost of both approaches
+ * before any optimisation, so regressions and improvements can be measured against a committed baseline.
  *
  * Window sizes mirror the production configuration (`reference.conf`): smoothing 5, backtrack 10,
  * validation/preprocess 100.
@@ -50,7 +49,8 @@ class FoldableBenchmark {
   @Benchmark
   def foldable_foldRight(): Double =
     summon[cats.Foldable[NonEmptyWindow.NonEmptyFilled]]
-      .foldRight(window, cats.Eval.now(0.0))((a, acc) => acc.map(_ + a)).value
+      .foldRight(window, cats.Eval.now(0.0))((a, acc) => acc.map(_ + a))
+      .value
 
   /** Zero-allocation alternative: fold directly over the circular buffer via the trait. */
   @Benchmark
@@ -70,6 +70,13 @@ class FoldableBenchmark {
   /** Baseline: median over the extracted array (mirrors `StatsOps.medianBy` used by jump-event handlers). */
   @Benchmark
   def median_overArray(): Double =
-    com.colofabrix.scala.beesight.detection.math.Median[Double].median(window.toArrayBy(identity))
+    com
+      .colofabrix
+      .scala
+      .beesight
+      .detection
+      .math
+      .Median[Double]
+      .median(window.toArrayBy(identity))
 
 }

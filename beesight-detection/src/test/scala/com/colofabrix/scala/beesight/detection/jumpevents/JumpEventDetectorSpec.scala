@@ -64,10 +64,10 @@ class JumpEventsDetectorSpec extends AnyWordSpec with Matchers with IOValues {
   }
 
   private def toPhase(events: FlightEvents): FlightPhase =
-    if (events.landing.isDefined) FlightPhase.Landed
-    else if (events.canopy.isDefined) FlightPhase.UnderCanopy
-    else if (events.freefall.isDefined) FlightPhase.Freefall
-    else if (events.takeoff.isDefined) FlightPhase.Climbing
+    if events.landing.isDefined then FlightPhase.Landed
+    else if events.canopy.isDefined then FlightPhase.UnderCanopy
+    else if events.freefall.isDefined then FlightPhase.Freefall
+    else if events.takeoff.isDefined then FlightPhase.Climbing
     else FlightPhase.BeforeTakeoff
 
   private def processInput: List[FlightEvents] =

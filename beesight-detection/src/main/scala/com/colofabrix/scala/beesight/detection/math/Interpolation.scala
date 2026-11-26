@@ -16,9 +16,10 @@ private[beesight] object Lerp {
   def apply[A: Lerp]: Lerp[A] =
     summon
 
-  given Lerp[Double] with
+  given Lerp[Double] with {
     def lerp(a: Double, b: Double, t1: Instant, t2: Instant, t: Instant): Double =
       a + (b - a) * tParam(t1, t2, t)
+  }
 
   def tParam(t1: Instant, t2: Instant, time: Instant): Double =
     ((time.toEpochMilli - t1.toEpochMilli).toDouble / (t2.toEpochMilli - t1.toEpochMilli))

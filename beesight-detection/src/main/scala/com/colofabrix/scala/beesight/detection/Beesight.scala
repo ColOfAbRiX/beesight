@@ -70,7 +70,7 @@ final class Beesight private (config: BeesightConfig) {
         swoopData        <- fs2.Stream.eval(swoopAnalyser.analyse[F, A](events, stream.take(idx + 1)))
         result            = EnrichedPoint(events, metrics, swoopData)
       yield result
-      
+
 }
 
 object Beesight {

@@ -46,7 +46,10 @@ private[beesight] object TestFilesHandler {
       .collect { case Right(value) => value }
 
   private def isZipFile(filePath: Path): Boolean =
-    filePath.toString.toLowerCase.endsWith(".zip")
+    filePath
+      .toString
+      .toLowerCase
+      .endsWith(".zip")
 
   private def readLinesFromZip(filePath: Path): fs2.Stream[IO, String] =
     val zis = new ZipInputStream(new FileInputStream(filePath.toFile))
@@ -54,7 +57,10 @@ private[beesight] object TestFilesHandler {
     val lines =
       try {
         zis.getNextEntry
-        Source.fromInputStream(zis).getLines().toList
+        Source
+          .fromInputStream(zis)
+          .getLines()
+          .toList
       } finally {
         zis.close()
       }
@@ -64,8 +70,11 @@ private[beesight] object TestFilesHandler {
   private def readLinesFromFile(filePath: Path): fs2.Stream[IO, String] =
     val lines =
       val source = Source.fromFile(filePath.toFile)
-      try source.getLines().toList
-      finally source.close()
+      try {
+        source.getLines().toList
+      } finally {
+        source.close()
+      }
     fs2.Stream.emits(lines)
 
   private val trimHeaderFields: fs2.Pipe[IO, String, String] =
@@ -73,8 +82,13 @@ private[beesight] object TestFilesHandler {
       stream
         .zipWithIndex
         .map {
-          case (line, 0) => line.split(",", -1).map(_.trim).mkString(",")
-          case (line, _) => line
+          case (line, 0) =>
+            line
+              .split(",", -1)
+              .map(_.trim)
+              .mkString(",")
+          case (line, _) =>
+            line
         }
 
   private given CellDecoder[OffsetDateTime] =
@@ -86,7 +100,7 @@ private[beesight] object TestFilesHandler {
       }
     }
 
-  given CsvRowDecoder[CsvPoint, String] with
+  given CsvRowDecoder[CsvPoint, String] with {
     def apply(row: CsvRow[String]): DecoderResult[CsvPoint] =
       for
         time <- row.as[OffsetDateTime]("time")
@@ -94,15 +108,17 @@ private[beesight] object TestFilesHandler {
         velN <- row.as[Double]("velN")
         velE <- row.as[Double]("velE")
         velD <- row.as[Double]("velD")
-      yield CsvPoint(
-        time = time.toInstant,
-        altitude = hMSL,
-        speed = GeoVector(
-          north = velN,
-          east = velE,
-          vertical = velD
-        ),
-      )
+      yield
+        CsvPoint(
+          time = time.toInstant,
+          altitude = hMSL,
+          speed = GeoVector(
+            north = velN,
+            east = velE,
+            vertical = velD,
+          ),
+        )
+  }
 
 }
 

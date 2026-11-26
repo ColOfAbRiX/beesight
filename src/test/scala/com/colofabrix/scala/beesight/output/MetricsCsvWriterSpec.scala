@@ -1,13 +1,12 @@
 package com.colofabrix.scala.beesight.output
 
-import com.colofabrix.scala.beesight.*
-import com.colofabrix.scala.beesight.IOConfigValues
 import com.colofabrix.scala.beesight.config.{ Command, Config }
 import com.colofabrix.scala.beesight.detection.model.*
 import com.colofabrix.scala.beesight.output.MetricsCsvWriter.given
+import com.colofabrix.scala.beesight.{ IOConfigValues, * }
 import fs2.data.csv.CsvRowEncoder
 import fs2.io.file.{ Files, Path as Fs2Path }
-import java.nio.file.{ Files as JFiles, Path }
+import java.nio.file.Files as JFiles
 import java.time.Instant
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.should.Matchers
@@ -17,37 +16,38 @@ class MetricsCsvWriterSpec extends AnyFreeSpec with Matchers with IOConfigValues
   "MetricsCsvWriter" - {
 
     "exposes the fixed header contract" in {
-      val expected = List(
-        "time",
-        "altitude",
-        "vertical_speed",
-        "horizontal_speed",
-        "total_speed",
-        "course",
-        "course_rate",
-        "course_accuracy",
-        "course_accuracy_estimate",
-        "glide_ratio",
-        "lift_coefficient",
-        "drag_coefficient",
-        "dive_angle",
-        "dive_rate",
-        "turn_rate",
-        "speed_accuracy",
-        "horizontal_accuracy",
-        "vertical_accuracy",
-        "satellites",
-        "acceleration_north",
-        "acceleration_east",
-        "acceleration_vertical",
-        "acceleration_magnitude",
-        "acceleration_along_track",
-        "acceleration_cross_track",
-        "total_energy",
-        "energy_rate",
-        "spherical_error_probable",
-        "speed_score_accuracy",
-      )
+      val expected =
+        List(
+          "time",
+          "altitude",
+          "vertical_speed",
+          "horizontal_speed",
+          "total_speed",
+          "course",
+          "course_rate",
+          "course_accuracy",
+          "course_accuracy_estimate",
+          "glide_ratio",
+          "lift_coefficient",
+          "drag_coefficient",
+          "dive_angle",
+          "dive_rate",
+          "turn_rate",
+          "speed_accuracy",
+          "horizontal_accuracy",
+          "vertical_accuracy",
+          "satellites",
+          "acceleration_north",
+          "acceleration_east",
+          "acceleration_vertical",
+          "acceleration_magnitude",
+          "acceleration_along_track",
+          "acceleration_cross_track",
+          "total_energy",
+          "energy_rate",
+          "spherical_error_probable",
+          "speed_score_accuracy",
+        )
 
       val actual = writer.header
 
@@ -55,37 +55,38 @@ class MetricsCsvWriterSpec extends AnyFreeSpec with Matchers with IOConfigValues
     }
 
     "renders a complete metric positionally" in {
-      val expected = List(
-        "2026-01-15T10:00:00Z",
-        "1200.5",
-        "40.0",
-        "30.0",
-        "50.0",
-        "315.0",
-        "12.5",
-        "1.5",
-        "2.5",
-        "0.75",
-        "0.4",
-        "0.1",
-        "45.0",
-        "-3.5",
-        "90.0",
-        "0.5",
-        "1.0",
-        "1.5",
-        "14",
-        "1.5",
-        "-2.5",
-        "9.8",
-        "10.4",
-        "9.5",
-        "0.5",
-        "2500.0",
-        "-125.0",
-        "3.5",
-        "0.25",
-      )
+      val expected =
+        List(
+          "2026-01-15T10:00:00Z",
+          "1200.5",
+          "40.0",
+          "30.0",
+          "50.0",
+          "315.0",
+          "12.5",
+          "1.5",
+          "2.5",
+          "0.75",
+          "0.4",
+          "0.1",
+          "45.0",
+          "-3.5",
+          "90.0",
+          "0.5",
+          "1.0",
+          "1.5",
+          "14",
+          "1.5",
+          "-2.5",
+          "9.8",
+          "10.4",
+          "9.5",
+          "0.5",
+          "2500.0",
+          "-125.0",
+          "3.5",
+          "0.25",
+        )
 
       val actual = writer.row(metric)
 
@@ -93,16 +94,17 @@ class MetricsCsvWriterSpec extends AnyFreeSpec with Matchers with IOConfigValues
     }
 
     "renders missing values as empty cells" in {
-      val bare = metric.copy(
-        courseAccuracy = None,
-        courseAccuracyEstimate = None,
-        speedAccuracy = None,
-        horizontalAccuracy = None,
-        verticalAccuracy = None,
-        satellites = None,
-        sphericalErrorProbably = None,
-        speedScoreAccuracy = None,
-      )
+      val bare =
+        metric.copy(
+          courseAccuracy = None,
+          courseAccuracyEstimate = None,
+          speedAccuracy = None,
+          horizontalAccuracy = None,
+          verticalAccuracy = None,
+          satellites = None,
+          sphericalErrorProbably = None,
+          speedScoreAccuracy = None,
+        )
 
       val actual = writer.row(bare)
 
@@ -123,8 +125,12 @@ class MetricsCsvWriterSpec extends AnyFreeSpec with Matchers with IOConfigValues
 
       metricsStream(
         events,
-        metric
-      ).through(MetricsCsvWriter(config).writePipe(file.toNioPath)).compile.drain.result(config)
+        metric,
+      )
+      .through(MetricsCsvWriter(config).writePipe(file.toNioPath))
+      .compile
+      .drain
+      .result(config)
 
       val content = readFile(file).result(config)
 
@@ -135,16 +141,23 @@ class MetricsCsvWriterSpec extends AnyFreeSpec with Matchers with IOConfigValues
     }
 
     "writes nothing on a dry run" in {
-      val config = Config.default.copy(
-        command = Command.Metrics,
-        global = Config.default.global.copy(dryRun = true),
-      )
+      val config =
+        Config
+          .default
+          .copy(
+            command = Command.Metrics,
+            global = Config.default.global.copy(dryRun = true),
+          )
       val file = tempFile("metrics_dry.csv")
 
       metricsStream(
         events,
-        metric
-      ).through(MetricsCsvWriter(config).writePipe(file.toNioPath)).compile.drain.result(config)
+        metric,
+      )
+      .through(MetricsCsvWriter(config).writePipe(file.toNioPath))
+      .compile
+      .drain
+      .result(config)
 
       JFiles.exists(file.toNioPath) shouldBe false
     }
@@ -155,8 +168,12 @@ class MetricsCsvWriterSpec extends AnyFreeSpec with Matchers with IOConfigValues
 
       metricsStream(
         events,
-        metric
-      ).through(MetricsCsvWriter(config).writePipe(file.toNioPath)).compile.drain.result(config)
+        metric,
+      )
+      .through(MetricsCsvWriter(config).writePipe(file.toNioPath))
+      .compile
+      .drain
+      .result(config)
 
       JFiles.exists(file.toNioPath) shouldBe false
     }
@@ -204,6 +221,10 @@ class MetricsCsvWriterSpec extends AnyFreeSpec with Matchers with IOConfigValues
     Fs2Path.fromNioPath(JFiles.createTempDirectory("metrics_csv_writer_spec").resolve(name))
 
   private def readFile(file: Fs2Path) =
-    Files[IOConfig].readAll(file).through(fs2.text.utf8.decode).compile.string
+    Files[IOConfig]
+      .readAll(file)
+      .through(fs2.text.utf8.decode)
+      .compile
+      .string
 
 }

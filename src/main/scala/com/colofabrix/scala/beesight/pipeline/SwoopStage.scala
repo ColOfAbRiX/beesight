@@ -2,12 +2,11 @@ package com.colofabrix.scala.beesight.pipeline
 
 import cats.effect.IO
 import cats.syntax.all.*
-import com.colofabrix.scala.beesight.*
-import com.colofabrix.scala.beesight.IOConfig
 import com.colofabrix.scala.beesight.detection.config.Altitude
 import com.colofabrix.scala.beesight.detection.model.*
 import com.colofabrix.scala.beesight.detection.readers.*
 import com.colofabrix.scala.beesight.detection.swoop.SwoopAnalyser
+import com.colofabrix.scala.beesight.{ IOConfig, * }
 
 /**
  * Runs the swoop analysis stage over the whole input. The analysis is a pure function of the input and the

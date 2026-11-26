@@ -37,7 +37,7 @@ private[beesight] object IndexedPoint {
     def speed(point: IndexedPoint): GeoVector = point.speed
   }
 
-  given Interpolation[IndexedPoint] with
+  given Interpolation[IndexedPoint] with {
     def interpolate(p1: IndexedPoint, p2: IndexedPoint, time: Instant): IndexedPoint =
       IndexedPoint(
         idx = p2.idx,
@@ -45,5 +45,6 @@ private[beesight] object IndexedPoint {
         altitude = Lerp[Double].lerp(p1.altitude, p2.altitude, p1.time, p2.time, time),
         speed = Lerp[GeoVector].lerp(p1.speed, p2.speed, p1.time, p2.time, time),
       )
+  }
 
 }

@@ -5,8 +5,8 @@ import com.colofabrix.scala.beesight.detection.model.IndexedPoint
 import java.time.Instant
 
 /**
- * Indexed access to the sequence of flight data points, exposing the per-sample quantities used by the swoop
- * detection stages: speeds, altitude, heading, and time.
+ * Indexed access to the sequence of flight data points, exposing the per-sample quantities used by the swoop detection
+ * stages: speeds, altitude, heading, and time.
  */
 final private[swoop] class PointSeries(val points: Vector[IndexedPoint]) {
 
@@ -41,7 +41,10 @@ final private[swoop] class PointSeries(val points: Vector[IndexedPoint]) {
     points(index).time
 
   def timeMillis(index: Int): Double =
-    points(index).time.toEpochMilli.toDouble
+    points(index)
+      .time
+      .toEpochMilli
+      .toDouble
 
 }
 

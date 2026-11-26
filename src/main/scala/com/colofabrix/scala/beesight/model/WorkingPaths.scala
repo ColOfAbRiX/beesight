@@ -5,7 +5,6 @@ import com.colofabrix.scala.beesight.config.Config
 import java.nio.file.{ FileSystems, Files, Path, Paths }
 import scala.jdk.CollectionConverters.*
 
-
 /**
  * Paths involved in the processing of a single input file.
  *
@@ -41,45 +40,61 @@ object WorkingPaths {
     def metadataFile: Path =
       self.inputFile.resolveSibling(s"${self.inputFile.getFileName}.meta")
 
-    private def sibling(file: Path, suffix: String): Path = {
-      val baseName = file.getFileName.toString.replaceFirst("\\.[^.]+$", "")
+    private def sibling(file: Path, suffix: String): Path =
+      val baseName =
+        file
+          .getFileName
+          .toString
+          .replaceFirst("\\.[^.]+$", "")
       file.resolveSibling(s"$baseName$suffix")
-    }
 
   }
 
   private def computeOutputPath(inputFile: Path): IOConfig[Path] =
-    IOConfig.ask.map { config =>
-      val (inputBaseDir, _) = parseInputAsGlob(config.global.input)
-      val parent            = Option(inputBaseDir.getParent).getOrElse(Paths.get("."))
-      val inputDirName      = inputBaseDir.getFileName
-      val relativePath      = inputBaseDir.relativize(inputFile.toAbsolutePath.normalize)
-      val relativeDir       = Option(relativePath.getParent).getOrElse(Paths.get(""))
+    IOConfig
+      .ask
+      .map { config =>
+        val (inputBaseDir, _) = parseInputAsGlob(config.global.input)
+        val parent            = Option(inputBaseDir.getParent).getOrElse(Paths.get("."))
+        val inputDirName      = inputBaseDir.getFileName
+        val relativePath      = inputBaseDir.relativize(inputFile.toAbsolutePath.normalize)
+        val relativeDir       = Option(relativePath.getParent).getOrElse(Paths.get(""))
 
-      val outputRoot     = config.global.output.getOrElse(parent)
-      val inputParent    = inputFile.toAbsolutePath.normalize.getParent
-      val sameDirectory  = outputRoot.toAbsolutePath.normalize == inputParent
-
-      val resolved =
-        if sameDirectory then outputRoot.resolve(processedFileName(inputFile)).toAbsolutePath.normalize
-        else
-          outputRoot
-            .resolve(inputDirName)
-            .resolve(relativeDir)
-            .resolve(processedFileName(inputFile))
+        val outputRoot =
+          config
+            .global
+            .output
+            .getOrElse(parent)
+        val inputParent =
+          inputFile
             .toAbsolutePath
             .normalize
+            .getParent
+        val sameDirectory = outputRoot.toAbsolutePath.normalize == inputParent
 
-      if resolved == inputFile.toAbsolutePath.normalize then suffixed(resolved, "_output") else resolved
-    }
+        val resolved =
+          if sameDirectory then
+            outputRoot
+              .resolve(processedFileName(inputFile))
+              .toAbsolutePath
+              .normalize
+          else
+            outputRoot
+              .resolve(inputDirName)
+              .resolve(relativeDir)
+              .resolve(processedFileName(inputFile))
+              .toAbsolutePath
+              .normalize
 
-  private def suffixed(file: Path, suffix: String): Path = {
+        if resolved == inputFile.toAbsolutePath.normalize then suffixed(resolved, "_output") else resolved
+      }
+
+  private def suffixed(file: Path, suffix: String): Path =
     val name = file.getFileName.toString
     val dot  = name.lastIndexOf('.')
     val base = if dot > 0 then name.substring(0, dot) else name
     val ext  = if dot > 0 then name.substring(dot) else ""
     file.resolveSibling(s"$base$suffix$ext")
-  }
 
   private def processedFileName(inputFile: Path): Path =
     val name = inputFile.getFileName.toString
@@ -90,29 +105,39 @@ object WorkingPaths {
       inputFile.getFileName
 
   /** True when the outputs are written into the input directory itself */
-  private[beesight] def writesInPlace(config: Config): Boolean = {
+  private[beesight] def writesInPlace(config: Config): Boolean =
     val (baseDir, _) = parseInputAsGlob(config.global.input)
-    val outputRoot   = config.global.output.getOrElse(Option(baseDir.getParent).getOrElse(Paths.get(".")))
-    val normalized   = outputRoot.toAbsolutePath.normalize
+    val outputRoot =
+      config
+        .global
+        .output
+        .getOrElse(Option(baseDir.getParent).getOrElse(Paths.get(".")))
+    val normalized = outputRoot.toAbsolutePath.normalize
 
     normalized == baseDir.toAbsolutePath.normalize ||
     normalized.resolve(baseDir.getFileName).toAbsolutePath.normalize == baseDir.toAbsolutePath.normalize
-  }
 
   /** True when the CSV matches an artefact the tool writes next to its inputs */
-  private[beesight] def isKnownOutput(file: Path): Boolean = {
-    val lower = file.getFileName.toString.toLowerCase
+  private[beesight] def isKnownOutput(file: Path): Boolean =
+    val lower =
+      file
+        .getFileName
+        .toString
+        .toLowerCase
 
-    if !lower.endsWith(".csv") then false
-    else {
-      val stem = file.getFileName.toString.replaceFirst("\\.[^.]+$", "")
+    if !lower.endsWith(".csv") then
+      false
+    else
+      val stem =
+        file
+          .getFileName
+          .toString
+          .replaceFirst("\\.[^.]+$", "")
 
       lower.endsWith(".metrics.csv") ||
       lower.endsWith(".flysight.csv") ||
       stem.toLowerCase.endsWith("_output") ||
       Files.isRegularFile(file.resolveSibling(s"$stem.zip"))
-    }
-  }
 
   private[beesight] def parseInputAsGlob(input: Path): (Path, String) =
     val absoluteInput = input.toAbsolutePath.normalize

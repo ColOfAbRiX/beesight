@@ -8,9 +8,9 @@ import java.lang.Math.*
 /**
  * Aerodynamic coefficients from the gravity-corrected acceleration projected on the flight path
  *
- * Gravity is removed from the vertical component of the windowed acceleration; the component of the
- * remaining acceleration along the velocity is the deceleration due to drag and everything
- * perpendicular to it is due to lift. Each acceleration becomes a coefficient through the dynamic
+ * Gravity is removed from the vertical component of the windowed acceleration; the component of the remaining
+ * acceleration along the velocity is the deceleration due to drag and everything perpendicular to it is due to lift.
+ * Each acceleration becomes a coefficient through the dynamic
  * pressure `q = ρ·V²/2`, with ρ the ISA barometric air density at the given altitude:
  * `C = m·a / (q·S)`.
  */
@@ -31,11 +31,7 @@ final private[metrics] class Aerodynamics private (config: MetricsConfig) {
   def dragCoefficient(acceleration: GeoVector, speed: GeoVector, altitude: Double): Double =
     coefficients(acceleration, speed, altitude)._2
 
-  private def coefficients(
-    acceleration: GeoVector,
-    speed: GeoVector,
-    altitude: Double
-  ): (Double, Double) =
+  private def coefficients(acceleration: GeoVector, speed: GeoVector, altitude: Double): (Double, Double) =
     val vel = speed.magnitude
 
     if vel == 0.0 then

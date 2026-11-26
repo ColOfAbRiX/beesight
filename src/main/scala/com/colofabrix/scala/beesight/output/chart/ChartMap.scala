@@ -20,11 +20,11 @@ private[chart] object ChartMap {
     Option.when(fixes.nonEmpty) {
       val stops = stageStops(state)
       Json.obj(
-        "track"    -> Json.fromValues(fixes.map(f => Json.arr(round(f.lat), round(f.lon)))),
-        "segments" -> Json.fromValues(segments(stops, stageColors)),
-        "swoop"    -> Json.fromValues(segments(swoopStops(state, swoop), swoopColors)),
-        "events"   -> Json.fromValues(eventPins(state, swoop, fixes)),
-        "flight"   -> flightSpan(stops).asJson,
+        "track"     -> Json.fromValues(fixes.map(f => Json.arr(round(f.lat), round(f.lon)))),
+        "segments"  -> Json.fromValues(segments(stops, stageColors)),
+        "swoop"     -> Json.fromValues(segments(swoopStops(state, swoop), swoopColors)),
+        "events"    -> Json.fromValues(eventPins(state, swoop, fixes)),
+        "flight"    -> flightSpan(stops).asJson,
         "swoopArea" -> swoopSpan(state, swoop).asJson,
       )
     }
@@ -38,22 +38,36 @@ private[chart] object ChartMap {
 
   /** The freefall to landing span, the part of the flight worth zooming into by default. */
   private def flightSpan(stops: List[Option[Int]]): List[Int] =
-    val start = monotonic(stops).lift(2).flatten.getOrElse(0)
-    val end   = stops.lift(4).flatten.getOrElse(stops.lift(5).flatten.getOrElse(start))
+    val start =
+      monotonic(stops)
+        .lift(2)
+        .flatten
+        .getOrElse(0)
+    val end =
+      stops
+        .lift(4)
+        .flatten
+        .getOrElse(stops.lift(5).flatten.getOrElse(start))
     List(math.min(start, end), math.max(start, end))
 
   /** A track point, keeping the index it had in the stream so the events can be matched against it. */
   final private[chart] case class Fix(index: Int, lat: Double, lon: Double)
 
   private def positions[A](state: ChartState[A]): Vector[Fix] =
-    state.lats
+    state
+      .lats
       .zip(state.lons)
       .zipWithIndex
       .collect { case ((lat, lon), index) if lat != 0.0 && lon != 0.0 => Fix(index, lat, lon) }
 
   private def trackIndexOf[A](state: ChartState[A], fixes: Vector[Fix], time: Instant): Option[Int] =
-    val positionsOf = fixes.zipWithIndex.map((fix, i) => fix.index -> i).toMap
-    val at          = state.times.indexOf(time)
+    val positionsOf =
+      fixes
+        .zipWithIndex
+        .map((fix, i) => fix.index -> i)
+        .toMap
+
+    val at = state.times.indexOf(time)
     Option.when(at >= 0)(at).flatMap(positionsOf.get)
 
   private def stageStops[A](state: ChartState[A]): List[Option[Int]] =
@@ -68,19 +82,21 @@ private[chart] object ChartMap {
     )
 
   private def swoopStops[A](state: ChartState[A], swoop: Option[SwoopData]): List[Option[Int]] =
-    val fixes = positions(state)
+    val fixes                              = positions(state)
     def at(event: EventPoint): Option[Int] = trackIndexOf(state, fixes, event.time)
 
-    swoop.toList.flatMap { data =>
-      List(
-        at(data.patternEntry),
-        at(data.divePoint),
-        at(data.turnInitiation),
-        at(data.rolloutStart),
-        at(data.bottomOfTurn),
-        at(data.stop),
-      )
-    }
+    swoop
+      .toList
+      .flatMap { data =>
+        List(
+          at(data.patternEntry),
+          at(data.divePoint),
+          at(data.turnInitiation),
+          at(data.rolloutStart),
+          at(data.bottomOfTurn),
+          at(data.stop),
+        )
+      }
 
   private def segments(stops: List[Option[Int]], colors: List[String]): List[Json] =
     val resolved = monotonic(stops).zipWithIndex.collect { case (Some(index), slot) => (slot, index) }

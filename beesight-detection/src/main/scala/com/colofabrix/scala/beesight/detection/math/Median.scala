@@ -16,7 +16,7 @@ private[beesight] object Median extends LowPriorityMedian {
   def apply[A: Median]: Median[A] =
     summon
 
-  given Median[Double] with
+  given Median[Double] with {
     def median(values: Array[Double]): Double =
       val n = values.length
       if n <= 8 then
@@ -31,18 +31,21 @@ private[beesight] object Median extends LowPriorityMedian {
           (sorted(n / 2 - 1) + sorted(n / 2)) / 2.0
         else
           sorted(n / 2)
+  }
 
   // In-place insertion sort: on the tiny windows of the small-median path it avoids the allocation of `sorted`.
   private def insertionSort(a: Array[Double]): Unit =
     var i = 1
-    while i < a.length do
+    while (i < a.length) {
       val key = a(i)
       var j   = i - 1
-      while j >= 0 && a(j) > key do
+      while (j >= 0 && a(j) > key) {
         a(j + 1) = a(j)
-        j -= 1
+        j        -= 1
+      }
       a(j + 1) = key
-      i += 1
+      i        += 1
+    }
 
 }
 

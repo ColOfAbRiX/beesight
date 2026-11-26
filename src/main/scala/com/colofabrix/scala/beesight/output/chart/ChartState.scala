@@ -22,7 +22,8 @@ private[beesight] object ChartState {
 
   /** Coordinates of the flight, dropping the empty fixes the devices report before the first lock. */
   def track(state: ChartState[?]): Vector[(Double, Double)] =
-    state.lats
+    state
+      .lats
       .zip(state.lons)
       .filter((lat, lon) => lat != 0.0 && lon != 0.0)
 
