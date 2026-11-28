@@ -14,9 +14,6 @@ Global / tpolecatExcludeOptions ++=
 
 Global / excludeLintKeys ++=
   Set(
-    com.typesafe.sbt.packager.Keys.daemonStdoutLogFile,
-    com.typesafe.sbt.packager.Keys.executableScriptName,
-    com.typesafe.sbt.packager.Keys.rpmScriptsDirectory,
     name,
     sourceDirectory,
   )
@@ -39,8 +36,22 @@ lazy val beesight =
     .in(file("."))
     .aggregate(beesightFormats, beesightDetection, beesightBenchmarks)
     .dependsOn(beesightFormats, beesightDetection % "compile->compile;test->test")
-    .enablePlugins(GraalVMNativeImagePlugin)
     .settings(commonSettings)
+    .settings(
+      NativeImage.settings(
+        "com.colofabrix.scala.beesight.Main",
+        "beesight",
+        Seq(
+          "--initialize-at-build-time",
+          "-H:+UnlockExperimentalVMOptions",
+          "-H:IncludeResources=reference.conf|chart/.*",
+          "-H:ConfigurationFileDirectories=src/main/resources/META-INF/native-image",
+        ),
+      ),
+      NativeImage.nativeImageRuns := { _ =>
+        Seq.empty
+      },
+    )
     .settings(
       name := "beesight",
       libraryDependencies ++= List(
@@ -62,13 +73,6 @@ lazy val beesight =
         "org.scalatestplus"     %% "scalacheck-1-18"           % "3.2.19.0" % Test,
         "org.typelevel"         %% "cats-core"                 % "2.13.0",
         "org.typelevel"         %% "cats-effect"               % "3.7.0",
-      ),
-      graalVMNativeImageOptions ++= Seq(
-        "--no-fallback",
-        "--initialize-at-build-time",
-        "-H:+UnlockExperimentalVMOptions",
-        "-H:IncludeResources=reference.conf|chart/.*",
-        "-H:ConfigurationFileDirectories=src/main/resources/META-INF/native-image",
       ),
       // In-process tests: the forked-test event protocol leaks oversized JSON notifications to the console
       Test / fork := false,
@@ -118,7 +122,3 @@ lazy val beesightBenchmarks =
 
 //  Aliases  //
 
-addCommandAlias(
-  "nativeImage",
-  "GraalVMNativeImage / packageBin",
-)

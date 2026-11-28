@@ -49,10 +49,10 @@ sbt --server -batch "beesight/Test/testOnly *Spec"
 To build a standalone native binary using GraalVM:
 
 ```bash
-bash build-native.sh
+sbt beesight/nativeImage
 ```
 
-The binary will be placed in `dist/beesight.bin`.
+The binary will be placed in `target/native/beesight`. The build needs `GRAALVM_HOME` pointing at a GraalVM installation with a `native-image` tool.
 
 ## Usage
 
