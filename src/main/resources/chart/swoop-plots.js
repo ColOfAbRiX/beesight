@@ -789,12 +789,18 @@ function initSwoopPlots(payload) {
   function resizeAll() {
     panels.forEach(function (panel) {
       var chart = charts[panel.id];
-      if (chart) chart.resize();
+      if (chart) {
+        chart.resize();
+        applyEqualAspect(panel, chart);
+      }
     });
     requestAnimationFrame(function () {
       panels.forEach(function (panel) {
         var chart = charts[panel.id];
-        if (chart) chart.resize();
+        if (chart) {
+          chart.resize();
+          applyEqualAspect(panel, chart);
+        }
       });
     });
   }
@@ -830,6 +836,27 @@ function initSwoopPlots(payload) {
     });
   }
 
+  /** Expands the axis ranges so one horizontal foot and one vertical foot take the same pixels. */
+  function applyEqualAspect(panel, chart) {
+    if (panel.axis !== 'path') return;
+    var gridWidth = chart.getWidth() - 100;
+    var gridHeight = chart.getHeight() - 92;
+    if (gridWidth <= 0 || gridHeight <= 0) return;
+    var xExtent = chart.getModel().getComponent('xAxis', 0).axis.scale.getExtent();
+    var yExtent = chart.getModel().getComponent('yAxis', 0).axis.scale.getExtent();
+    var xPerPx = (xExtent[1] - xExtent[0]) / gridWidth;
+    var yPerPx = (yExtent[1] - yExtent[0]) / gridHeight;
+    if (!(xPerPx > 0) || !(yPerPx > 0)) return;
+    if (Math.abs(xPerPx / yPerPx - 1) < 0.005) return;
+    var target = Math.max(xPerPx, yPerPx);
+    var xCentre = (xExtent[0] + xExtent[1]) / 2;
+    var yCentre = (yExtent[0] + yExtent[1]) / 2;
+    chart.setOption({
+      xAxis: [{ min: xCentre - (target * gridWidth) / 2, max: xCentre + (target * gridWidth) / 2 }],
+      yAxis: [{ min: yCentre - (target * gridHeight) / 2, max: yCentre + (target * gridHeight) / 2 }],
+    });
+  }
+
   function render() {
     var u = units();
     panels.forEach(function (panel) {
@@ -842,6 +869,7 @@ function initSwoopPlots(payload) {
       option.aria = { enabled: true, description: panel.title + ' — swoop analysis plot' };
       chart.setOption(option, true);
       chart.resize();
+      applyEqualAspect(panel, chart);
       ensureDots(panel);
       if (panel.axis === 'path') {
         fullPaths[panel.id] = (chart.getOption().series[0].data || []).slice();
@@ -858,7 +886,10 @@ function initSwoopPlots(payload) {
       node.dataset.watched = 'yes';
       new ResizeObserver(function () {
         var chart = charts[panel.id];
-        if (chart) chart.resize();
+        if (chart) {
+          chart.resize();
+          applyEqualAspect(panel, chart);
+        }
       }).observe(node);
     });
   }

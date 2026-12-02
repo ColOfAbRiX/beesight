@@ -127,6 +127,34 @@ private[chart] object ChartSeries {
 
     jump ++ swoopMarkers
 
+  private[chart] def axisTextColor(color: String): String =
+    raw"rgb\((\d+),\s*(\d+),\s*(\d+)\)".r.findFirstMatchIn(color) match
+      case None => color
+      case Some(found) =>
+        val rgb = List(found.group(1).toInt, found.group(2).toInt, found.group(3).toInt)
+        val legible =
+          Iterator
+            .iterate(1.0)(scale => scale - 0.02)
+            .takeWhile(_ >= 0.20)
+            .map(scale => rgb.map(channel => math.round(channel * scale).toInt))
+            .find(candidate => whiteContrast(candidate) >= 4.6)
+        legible
+          .map(channels => channels.mkString("rgb(", ", ", ")"))
+          .getOrElse("rgb(68, 68, 68)")
+
+  private def whiteContrast(channels: List[Int]): Double =
+    val List(red, green, blue) = channels
+    val luminance =
+      0.2126 * linearChannel(red) +
+        0.7152 * linearChannel(green) +
+        0.0722 * linearChannel(blue)
+    1.05 / (luminance + 0.05)
+
+  private def linearChannel(value: Int): Double =
+    val channel = value / 255.0
+    if channel <= 0.04045 then channel / 12.92
+    else math.pow((channel + 0.055) / 1.055, 2.4)
+
   def legendJson(traces: List[TraceSpec]): Json =
     Json.obj(
       "type"     -> "scroll".asJson,

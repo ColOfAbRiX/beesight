@@ -154,6 +154,7 @@ private[beesight] object ChartHtml {
        |    .data-pill:hover { filter: brightness(1.1); }
        |    .data-table { font-size: 12px; }
        |    .data-table th, .data-table td { padding: 4px 12px; }
+       |    .data-table th:nth-child(2) { width: 1%; }
        |    .data-table thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
        |    .data-table tr.row-jump td, .data-table tr.row-swoop td { background: var(--event-bg, #eef6ec); }
        |    .data-table tr.row-focus td { box-shadow: inset 0 0 0 2px rgba(31, 119, 180, 0.85); }

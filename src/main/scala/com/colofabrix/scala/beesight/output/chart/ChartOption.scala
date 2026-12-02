@@ -82,10 +82,10 @@ private[chart] object ChartOption {
             "min" -> bound._1.asJson,
             "max" -> bound._2.asJson,
             "axisLine" -> Json.obj("onZero" -> Json.False, "lineStyle" -> Json.obj("color" -> trace.color.asJson)),
-            "axisLabel" -> Json.obj("color" -> "#555".asJson),
+            "axisLabel" -> Json.obj("color" -> ChartSeries.axisTextColor(trace.color).asJson),
             "axisTick" -> Json.obj("show" -> Json.False),
             "axisPointer" -> Json.obj("label" -> Json.obj("show" -> Json.False)),
-            "nameTextStyle" -> Json.obj("color" -> "#555".asJson, "fontSize" -> 10.asJson),
+            "nameTextStyle" -> Json.obj("color" -> ChartSeries.axisTextColor(trace.color).asJson, "fontSize" -> 10.asJson),
             "splitLine" -> Json.obj("show" -> Json.False),
           )
         }*,

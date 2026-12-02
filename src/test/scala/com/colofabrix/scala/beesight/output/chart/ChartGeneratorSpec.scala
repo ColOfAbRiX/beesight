@@ -327,6 +327,15 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       actual shouldBe expected
     }
 
+    "keeps axis text legible for every trace colour" in {
+      val input = List("rgb(31, 119, 180)", "rgb(255, 215, 0)", "rgb(23, 190, 207)", "rgb(140, 86, 75)")
+      val expected = List("rgb(31, 119, 180)", "rgb(133, 112, 0)", "rgb(16, 129, 141)", "rgb(140, 86, 75)")
+
+      val actual = input.map(ChartSeries.axisTextColor)
+
+      actual shouldBe expected
+    }
+
     "gives every marker its own colour" in {
       val option = ChartOption.option(state, Some(metrics), Some(swoop))
       val colors = markerColorsOf(option)
@@ -904,10 +913,10 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       "min"           -> bound._1.asJson,
       "max"           -> bound._2.asJson,
       "axisLine"      -> Json.obj("onZero" -> Json.False, "lineStyle" -> Json.obj("color" -> color.asJson)),
-      "axisLabel"     -> Json.obj("color" -> "#555".asJson),
+      "axisLabel"     -> Json.obj("color" -> ChartSeries.axisTextColor(color).asJson),
       "axisTick"      -> Json.obj("show" -> Json.False),
       "axisPointer"   -> Json.obj("label" -> Json.obj("show" -> Json.False)),
-      "nameTextStyle" -> Json.obj("color" -> "#555".asJson, "fontSize" -> 10.asJson),
+      "nameTextStyle" -> Json.obj("color" -> ChartSeries.axisTextColor(color).asJson, "fontSize" -> 10.asJson),
       "splitLine"     -> Json.obj("show" -> Json.False),
     )
 

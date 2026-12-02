@@ -5,7 +5,7 @@ Platforms: Web only — desktop-first offline files opened via file:// at 1280�
 Visits: on
 
 ## Top tasks
-1. Read a jump's timeline and events — Flight Data tab, the screen that opens first (default traces Altitude + Vertical speed, jump/swoop markers ticked on)
+1. Read a jump's timeline and events — Timeline tab, the screen that opens first (default traces Altitude + Vertical speed, jump/swoop markers ticked on)
 2. Inspect the swoop pattern — Swoop tab, eight landing-frame plots
 3. Look up exact sample values — Data tab table (raw full-precision twin of the chart)
 
