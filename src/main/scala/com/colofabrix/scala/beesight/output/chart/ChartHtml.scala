@@ -94,13 +94,21 @@ private[beesight] object ChartHtml {
     s"""<!DOCTYPE html>
        |<html>
        |<head>
+       |    <meta name="viewport" content="width=device-width, initial-scale=1">
        |  <meta charset="utf-8">
        |  <title>Flight Analysis - ${fileName}</title>
        |  <style>
        |    body { margin: 0; padding: 6px 10px; font-family: sans-serif; background: #f5f5f5; }
        |    #header { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; margin: 0 0 6px; }
        |    #tabs { display: flex; gap: 2px; justify-self: start; min-width: 0; overflow: hidden; }
-       |    h1 { grid-column: 2; color: #333; font-size: 26px; line-height: 32px; margin: 0; text-align: center; }
+       |    h1 { grid-column: 2; color: #333; font-size: 26px; line-height: 32px; margin: 0; text-align: center; pointer-events: none; }
+       |    :focus-visible { outline: 2px solid #1f77b4; outline-offset: 1px; }
+       |    @media (max-width: 1400px) and (min-width: 1256px) { h1 { font-size: 20px; } }
+       |    @media (max-width: 1255px) {
+       |      #header { grid-template-columns: 1fr; }
+       |      #tabs { grid-row: 2; flex-wrap: wrap; overflow: visible; }
+       |      h1 { grid-column: 1; grid-row: 1; font-size: 20px; }
+       |    }
        |    .tab { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 4px 12px; font-size: 14px; font-family: inherit; color: #666; cursor: pointer; }
        |    .tab:hover { color: #333; }
        |    .tab.active { color: #1f77b4; border-bottom-color: #1f77b4; font-weight: 600; }
@@ -153,16 +161,16 @@ private[beesight] object ChartHtml {
        |    .setting-rows { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; }
        |    .setting-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #333; cursor: pointer; }
        |    .setting-row span:first-child { min-width: 120px; }
-       |    #toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+       |    #toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; row-gap: 6px; margin-bottom: 8px; }
        |    #toolbar label { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
        |    #toolbar select { font-size: 13px; font-family: inherit; }
-       |    .pill { display: inline-block; padding: 4px 12px; border: none; border-radius: 12px; color: white; font-size: 13px; cursor: pointer; font-family: inherit; }
+       |    .pill { display: inline-block; padding: 4px 12px; border: none; border-radius: 12px; color: #1a1a1a; font-size: 13px; cursor: pointer; font-family: inherit; }
        |    .mode-z { background: #93b7d4; }
-       |    .mode-z.active { background: #1f77b4; }
+       |    .mode-z.active { background: #1f77b4; color: #fff; }
        |    .mode-m { background: #f5c08a; }
        |    .mode-m.active { background: #ff7f0e; }
-       |    .set { background: #7f8c8d; }
-       |    .set.armed { background: #c0392b; }
+       |    .set { background: #eceff1; color: #1a1a1a; border: 1px solid #b0bec5; }
+       |    .set.armed { background: #c0392b; color: #fff; }
        |    #chart { width: 100%; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
        |    #map-toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
        |    #map-toolbar label { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
@@ -176,17 +184,17 @@ private[beesight] object ChartHtml {
        |</head>
        |<body>
        |  <div id="header">
-       |    <nav id="tabs">
-       |      <button class="tab active" data-tab="flight">Flight Data</button>
-       |      <button class="tab" data-tab="maps">Maps</button>
-       |      <button class="tab" data-tab="swoop">Swoop</button>
-       |      <button class="tab" data-tab="wind">Wind</button>
-       |      <button class="tab" data-tab="data">Data</button>
-       |      <button class="tab" data-tab="settings">Settings</button>
+       |    <nav id="tabs" role="tablist" aria-label="Report sections">
+       |      <button class="tab active" id="tabbtn-flight" data-tab="flight" role="tab" aria-controls="tab-flight" aria-selected="true">Timeline</button>
+       |      <button class="tab" id="tabbtn-maps" data-tab="maps" role="tab" aria-controls="tab-maps" aria-selected="false">Maps</button>
+       |      <button class="tab" id="tabbtn-swoop" data-tab="swoop" role="tab" aria-controls="tab-swoop" aria-selected="false">Swoop</button>
+       |      <button class="tab" id="tabbtn-wind" data-tab="wind" role="tab" aria-controls="tab-wind" aria-selected="false">Wind</button>
+       |      <button class="tab" id="tabbtn-data" data-tab="data" role="tab" aria-controls="tab-data" aria-selected="false">Data</button>
+       |      <button class="tab" id="tabbtn-settings" data-tab="settings" role="tab" aria-controls="tab-settings" aria-selected="false">Settings</button>
        |    </nav>
        |    <h1>Flight Analysis - ${fileName}</h1>
        |  </div>
-       |  <section id="tab-flight" class="tab-panel active">
+       |  <section id="tab-flight" class="tab-panel active" role="tabpanel" aria-labelledby="tabbtn-flight">
        |  <div id="toolbar">
        |    <button id="pill-zoom" class="pill mode-z">Zoom (Z)</button>
        |    <button id="pill-measure" class="pill mode-m">Measure (M)</button>
@@ -199,15 +207,15 @@ private[beesight] object ChartHtml {
        |${ChartInfoTables.stagesTableJs(state.stages)}
        |  </div>
        |  </section>
-       |  <section id="tab-maps" class="tab-panel">
+       |  <section id="tab-maps" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-maps">
        |${mapBody}
        |  </section>
-       |  <section id="tab-swoop" class="tab-panel">
+       |  <section id="tab-swoop" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-swoop">
        |${swoopPlots(swoopJson.isDefined)}
        |${swoopContent(swoop)}
        |  </section>
-       |  <section id="tab-wind" class="tab-panel"><p class="placeholder">No wind content yet.</p></section>
-       |  <section id="tab-data" class="tab-panel">
+       |  <section id="tab-wind" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-wind"><p class="placeholder">No wind content yet.</p></section>
+       |  <section id="tab-data" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-data">
        |    <div class="card" id="data-card">
        |      <h3>Flight Data</h3>
        |      <div id="data-columns"></div>
@@ -215,7 +223,7 @@ private[beesight] object ChartHtml {
        |      <div id="data-table-wrap"></div>
        |    </div>
        |  </section>
-       |  <section id="tab-settings" class="tab-panel">
+       |  <section id="tab-settings" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-settings">
        |    <div class="card">
        |      <h3>Points</h3>
        |      <div class="setting-rows">
@@ -234,19 +242,40 @@ private[beesight] object ChartHtml {
        |  <script>
        |    (function () {
        |      var tabs = document.querySelectorAll('.tab');
+       |      function activateTab(tab) {
+       |        tabs.forEach(function (other) {
+       |          other.classList.toggle('active', other === tab);
+       |          other.setAttribute('aria-selected', other === tab ? 'true' : 'false');
+       |        });
+       |        document.querySelectorAll('.tab-panel').forEach(function (panel) {
+       |          panel.classList.toggle('active', panel.id === 'tab-' + tab.dataset.tab);
+       |        });
+       |        if (tab.dataset.tab === 'maps' && window.showTrackMap) { window.showTrackMap(); }
+       |        if (tab.dataset.tab === 'swoop' && window.showSwoopPlots) { window.showSwoopPlots(); }
+       |        if (tab.dataset.tab === 'data' && window.showDataTable) { window.showDataTable(); }
+       |        if (typeof window.syncTableUnits === 'function') { window.syncTableUnits(); }
+       |        window.dispatchEvent(new Event('resize'));
+       |      }
+       |      function tabForHash() {
+       |        var name = location.hash.slice(1);
+       |        for (var i = 0; i < tabs.length; i += 1) {
+       |          if (tabs[i].dataset.tab === name) return tabs[i];
+       |        }
+       |        return null;
+       |      }
        |      tabs.forEach(function (tab) {
        |        tab.addEventListener('click', function () {
-       |          tabs.forEach(function (other) { other.classList.toggle('active', other === tab); });
-       |          document.querySelectorAll('.tab-panel').forEach(function (panel) {
-       |            panel.classList.toggle('active', panel.id === 'tab-' + tab.dataset.tab);
-       |          });
-       |          tab.blur();
-       |          if (tab.dataset.tab === 'maps' && window.showTrackMap) { window.showTrackMap(); }
-       |          if (tab.dataset.tab === 'swoop' && window.showSwoopPlots) { window.showSwoopPlots(); }
-       |          if (tab.dataset.tab === 'data' && window.showDataTable) { window.showDataTable(); }
-       |          if (typeof window.syncTableUnits === 'function') { window.syncTableUnits(); }
-       |          window.dispatchEvent(new Event('resize'));
+       |          activateTab(tab);
+       |          if (location.hash.slice(1) !== tab.dataset.tab) location.hash = tab.dataset.tab;
        |        });
+       |      });
+       |      window.addEventListener('hashchange', function () {
+       |        var target = tabForHash();
+       |        if (target && !target.classList.contains('active')) activateTab(target);
+       |      });
+       |      window.addEventListener('load', function () {
+       |        var target = tabForHash();
+       |        if (target && !target.classList.contains('active')) activateTab(target);
        |      });
        |    })();
        |  </script>

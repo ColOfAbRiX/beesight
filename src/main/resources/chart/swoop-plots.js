@@ -838,7 +838,9 @@ function initSwoopPlots(payload) {
       var chart = charts[panel.id] || echarts.getInstanceByDom(node);
       if (!chart) chart = echarts.init(node, null, { useDirtyRect: true });
       charts[panel.id] = chart;
-      chart.setOption(optionFor(panel, u), true);
+      var option = optionFor(panel, u);
+      option.aria = { enabled: true, description: panel.title + ' — swoop analysis plot' };
+      chart.setOption(option, true);
       chart.resize();
       ensureDots(panel);
       if (panel.axis === 'path') {

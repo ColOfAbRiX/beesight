@@ -129,6 +129,10 @@ private[chart] object ChartSeries {
 
   def legendJson(traces: List[TraceSpec]): Json =
     Json.obj(
+      "type"     -> "scroll".asJson,
+      "left"     -> 8.asJson,
+      "right"    -> 8.asJson,
+      "top"      -> 2.asJson,
       "data"     -> Json.fromValues(traces.map(_.name.asJson)),
       "selected" -> Json.fromFields(traces.map(t => t.name -> t.on.asJson)),
     )
@@ -146,6 +150,7 @@ private[chart] object ChartSeries {
           "type"       -> "line".asJson,
           "symbol"     -> "none".asJson,
           "yAxisIndex" -> index.asJson,
+          "labelLayout" -> Json.obj("hideOverlap" -> Json.True),
           "color"      -> t.color.asJson,
           "itemStyle"  -> Json.obj("color" -> t.color.asJson),
           "lineStyle"  -> Json.obj("color" -> t.color.asJson, "width" -> 1.5.asJson),
@@ -167,7 +172,11 @@ private[chart] object ChartSeries {
           "symbolSize" -> 12.asJson,
           "itemStyle"  -> Json.obj("color" -> m.color.asJson),
           "groups"     -> Json.fromValues(m.groups.toList.sorted.map(_.asJson)),
-          "label"      -> Json.obj("show" -> Json.True, "formatter" -> "{b}".asJson, "position" -> "bottom".asJson),
+          "label"      -> Json.obj(
+            "show"      -> Json.True,
+            "formatter" -> "{b}".asJson,
+            "position"  -> (if m.name == "Takeoff" then "right" else "bottom").asJson,
+          ),
         )
       }
 

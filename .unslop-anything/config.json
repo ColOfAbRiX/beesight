@@ -1,0 +1,8 @@
+{
+  "ignorePaths": [
+    "src/main/resources/chart/echarts.min.js",
+    "src/main/resources/chart/leaflet.js",
+    "src/main/resources/chart/leaflet.css"
+  ],
+  "ignoreRules": []
+}

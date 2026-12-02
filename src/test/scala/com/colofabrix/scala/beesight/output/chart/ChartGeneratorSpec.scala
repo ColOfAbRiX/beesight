@@ -193,11 +193,15 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
             "axisPointer"  -> Json.obj("type" -> "cross".asJson, "label" -> Json.obj("show" -> Json.False)),
             "extraCssText" -> "font-size: 11px; padding: 4px 8px;".asJson,
           ),
+          "aria" -> Json.obj(
+            "enabled"     -> Json.True,
+            "description" -> "Traces of altitude, speeds, coefficients and flight metrics over elapsed time, with detected event markers.".asJson,
+          ),
           "grid" -> Json.obj(
             "left"         -> 120.asJson,
             "right"        -> 30.asJson,
             "top"          -> 64.asJson,
-            "bottom"       -> 36.asJson,
+            "bottom"       -> 50.asJson,
             "containLabel" -> Json.False,
           ),
           "toolbox" -> Json.obj("show" -> Json.False),
@@ -213,6 +217,9 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
             Json.obj(
               "type"        -> "value".asJson,
               "position"    -> "bottom".asJson,
+              "name"        -> "Time from exit (mm:ss)".asJson,
+              "nameLocation" -> "middle".asJson,
+              "nameGap"     -> 24.asJson,
               "min"         -> 0.0.asJson,
               "max"         -> xMax.asJson,
               "axisLabel"   -> Json.obj("color" -> "#555".asJson, "showMinLabel" -> Json.False),
@@ -429,20 +436,23 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "<input type=\"checkbox\" id=\"swoop-points-toggle\" checked>",
         "id=\"unit-height\"",
         "id=\"unit-speed\"",
-        "<button class=\"tab active\" data-tab=\"flight\">Flight Data</button>",
-        "<button class=\"tab\" data-tab=\"maps\">Maps</button>",
-        "<button class=\"tab\" data-tab=\"swoop\">Swoop</button>",
-        "<button class=\"tab\" data-tab=\"wind\">Wind</button>",
-        "<button class=\"tab\" data-tab=\"data\">Data</button>",
-        "<button class=\"tab\" data-tab=\"settings\">Settings</button>",
-        "<section id=\"tab-flight\" class=\"tab-panel active\">",
-        "<section id=\"tab-maps\" class=\"tab-panel\">",
-        "<section id=\"tab-swoop\" class=\"tab-panel\">",
-        "<section id=\"tab-wind\" class=\"tab-panel\">",
-        "<section id=\"tab-data\" class=\"tab-panel\">",
-        "<section id=\"tab-settings\" class=\"tab-panel\">",
+        "<button class=\"tab active\" id=\"tabbtn-flight\" data-tab=\"flight\" role=\"tab\" aria-controls=\"tab-flight\" aria-selected=\"true\">Timeline</button>",
+        "<button class=\"tab\" id=\"tabbtn-maps\" data-tab=\"maps\" role=\"tab\" aria-controls=\"tab-maps\" aria-selected=\"false\">Maps</button>",
+        "<button class=\"tab\" id=\"tabbtn-swoop\" data-tab=\"swoop\" role=\"tab\" aria-controls=\"tab-swoop\" aria-selected=\"false\">Swoop</button>",
+        "<button class=\"tab\" id=\"tabbtn-wind\" data-tab=\"wind\" role=\"tab\" aria-controls=\"tab-wind\" aria-selected=\"false\">Wind</button>",
+        "<button class=\"tab\" id=\"tabbtn-data\" data-tab=\"data\" role=\"tab\" aria-controls=\"tab-data\" aria-selected=\"false\">Data</button>",
+        "<button class=\"tab\" id=\"tabbtn-settings\" data-tab=\"settings\" role=\"tab\" aria-controls=\"tab-settings\" aria-selected=\"false\">Settings</button>",
+        "<section id=\"tab-flight\" class=\"tab-panel active\" role=\"tabpanel\" aria-labelledby=\"tabbtn-flight\">",
+        "<section id=\"tab-maps\" class=\"tab-panel\" role=\"tabpanel\" aria-labelledby=\"tabbtn-maps\">",
+        "<section id=\"tab-swoop\" class=\"tab-panel\" role=\"tabpanel\" aria-labelledby=\"tabbtn-swoop\">",
+        "<section id=\"tab-wind\" class=\"tab-panel\" role=\"tabpanel\" aria-labelledby=\"tabbtn-wind\">",
+        "<section id=\"tab-data\" class=\"tab-panel\" role=\"tabpanel\" aria-labelledby=\"tabbtn-data\">",
+        "<section id=\"tab-settings\" class=\"tab-panel\" role=\"tabpanel\" aria-labelledby=\"tabbtn-settings\">",
+        "<nav id=\"tabs\" role=\"tablist\" aria-label=\"Report sections\">",
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
       )
       .foreach(container => page should include(container))
+      page should include("location.hash")
       page should not include "id=\"stats\""
 
       val panel = page.slice(page.indexOf("<section id=\"tab-flight\""), page.indexOf("\n  </section>"))
@@ -473,7 +483,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         .foreach(fragment => page should include(fragment))
     }
 
-    "keeps the flight stages in the Flight Data tab and the raw table in the Data tab" in {
+    "keeps the flight stages in the Timeline tab and the raw table in the Data tab" in {
       val page   = pageOf(state, Some(metrics), Some(swoop))
       val flight = panelOf(page, "flight")
       val data   = panelOf(page, "data")
@@ -894,10 +904,10 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       "min"           -> bound._1.asJson,
       "max"           -> bound._2.asJson,
       "axisLine"      -> Json.obj("onZero" -> Json.False, "lineStyle" -> Json.obj("color" -> color.asJson)),
-      "axisLabel"     -> Json.obj("color" -> color.asJson),
+      "axisLabel"     -> Json.obj("color" -> "#555".asJson),
       "axisTick"      -> Json.obj("show" -> Json.False),
       "axisPointer"   -> Json.obj("label" -> Json.obj("show" -> Json.False)),
-      "nameTextStyle" -> Json.obj("color" -> color.asJson, "fontSize" -> 10.asJson),
+      "nameTextStyle" -> Json.obj("color" -> "#555".asJson, "fontSize" -> 10.asJson),
       "splitLine"     -> Json.obj("show" -> Json.False),
     )
 
@@ -961,6 +971,10 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
 
   private def legendOf(names: List[String], enabled: List[String]): Json =
     Json.obj(
+      "type"     -> "scroll".asJson,
+      "left"     -> 8.asJson,
+      "right"    -> 8.asJson,
+      "top"      -> 2.asJson,
       "data"     -> Json.fromValues(names.map(_.asJson)),
       "selected" -> Json.fromFields(names.map(name => name -> enabled.contains(name).asJson)),
     )

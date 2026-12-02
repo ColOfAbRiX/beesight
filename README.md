@@ -28,6 +28,22 @@ swoop reports and an interactive HTML report that opens in any browser, fully of
   and a dry-run mode that writes nothing
 - **Native binary** — optional GraalVM native image build for fast startup
 
+## Screenshots
+
+A jump analysed with `analyse`, opened from the generated HTML file:
+
+![Flight Data tab](docs/screenshots/flight.png)
+*Flight Data — traces, detected markers and stages over elapsed time*
+
+![Maps tab](docs/screenshots/maps.jpg)
+*Maps — the track coloured by flight stage, with event pins*
+
+![Swoop tab](docs/screenshots/swoop.png)
+*Swoop — the eight plots and the analysis table*
+
+![Data tab](docs/screenshots/data.png)
+*Data — every charted series as a table at full sample resolution*
+
 ## Installation
 
 ### Prerequisites
@@ -185,22 +201,6 @@ The report is one self-contained page — no network access is needed — with a
   the jump and swoop rows highlighted and the units following Settings.
 - **Settings** — the page-wide controls: show/hide jump points, show/hide swoop points, and the height unit
   (m/ft) and speed unit (m/s, km/h, mph) selects, honoured by every surface of the page.
-
-## Screenshots
-
-A jump analysed with `analyse`, opened from the generated HTML file:
-
-![Flight Data tab](docs/screenshots/flight.png)
-*Flight Data — traces, detected markers and stages over elapsed time*
-
-![Maps tab](docs/screenshots/maps.jpg)
-*Maps — the track coloured by flight stage, with event pins*
-
-![Swoop tab](docs/screenshots/swoop.png)
-*Swoop — the eight plots and the analysis table*
-
-![Data tab](docs/screenshots/data.png)
-*Data — every charted series as a table at full sample resolution*
 
 ## Supported Data Formats
 

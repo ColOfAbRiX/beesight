@@ -86,6 +86,20 @@ function initDataTab(option, times) {
     return 'rgba(' + parts[0] + ', ' + parts[1] + ', ' + parts[2] + ', ' + alpha + ')';
   }
 
+  function inkOn(color) {
+    if (!color) return '#1a1a1a';
+    var parts = color.match(/\d+/g);
+    if (!parts || parts.length < 3) return '#1a1a1a';
+    var channels = parts.slice(0, 3).map(Number);
+    var linear = channels.map(function (value) {
+      var c = value / 255;
+      return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    var luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+    var whiteRatio = 1.05 / (luminance + 0.05);
+    return whiteRatio >= 4.5 ? '#fff' : '#1a1a1a';
+  }
+
   var bar = document.getElementById('data-columns');
   var wrap = document.getElementById('data-table-wrap');
   if (!bar || !wrap) return;
@@ -119,7 +133,7 @@ function initDataTab(option, times) {
       var tag = '';
       var rowStyle = '';
       if (event) {
-        tag = '<span class="event-tag"' + (event.color ? ' style="background:' + event.color + '"' : '') + '>' + event.name + '</span>';
+        tag = '<span class="event-tag"' + (event.color ? ' style="background:' + event.color + ';color:' + inkOn(event.color) + '"' : '') + '>' + event.name + '</span>';
         var background = tint(event.color, 0.16);
         if (background) rowStyle = ' style="--event-bg:' + background + '"';
       }
@@ -168,8 +182,8 @@ function initDataTab(option, times) {
   }
 
   bar.innerHTML =
-    '<label class="data-column-fixed"><input type="checkbox" checked disabled> <span>time</span></label>' +
-    '<label class="data-column-fixed"><input type="checkbox" checked disabled> <span>event</span></label>' +
+    '<label class="data-column-fixed"><input type="checkbox" checked disabled title="Always visible"> <span>time</span></label>' +
+    '<label class="data-column-fixed"><input type="checkbox" checked disabled title="Always visible"> <span>event</span></label>' +
     columns
       .map(function (column) {
         return (
