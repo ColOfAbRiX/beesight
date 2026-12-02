@@ -488,7 +488,11 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     "titles the page with the charted file" in {
       val page = pageOf(state, Some(metrics), None)
 
-      List("<title>Flight Analysis - flysight_sample.csv</title>", "<h1>Flight Analysis - flysight_sample.csv</h1>")
+      List(
+        "<title>Beesight · flysight_sample.csv</title>",
+        "class=\"brand\"",
+        "flysight_sample.csv</h1>",
+      )
         .foreach(fragment => page should include(fragment))
     }
 

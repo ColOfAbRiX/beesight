@@ -96,13 +96,16 @@ private[beesight] object ChartHtml {
        |<head>
        |    <meta name="viewport" content="width=device-width, initial-scale=1">
        |  <meta charset="utf-8">
-       |  <title>Flight Analysis - ${fileName}</title>
+       |  <title>Beesight · ${fileName}</title>
        |  <style>
        |    body { margin: 0; padding: 6px 10px; font-family: sans-serif; background: #f5f5f5; }
-       |    #header { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; margin: 0 0 6px; }
+       |    :root { --accent: #e8a33d; --accent-ink: #966000; }
+       |    #header { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 16px; align-items: end; margin: 0 0 6px; }
        |    #tabs { display: flex; gap: 2px; justify-self: start; min-width: 0; overflow: hidden; }
        |    h1 { grid-column: 2; color: #333; font-size: 26px; line-height: 32px; margin: 0; text-align: center; pointer-events: none; }
-       |    :focus-visible { outline: 2px solid #1f77b4; outline-offset: 1px; }
+       |    .brand { letter-spacing: -0.01em; }
+       |    .title-dot { color: #9aa0a6; margin: 0 10px; }
+       |    :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
        |    @media (max-width: 1400px) and (min-width: 1256px) { h1 { font-size: 20px; } }
        |    @media (max-width: 1255px) {
        |      #header { grid-template-columns: 1fr; }
@@ -111,7 +114,7 @@ private[beesight] object ChartHtml {
        |    }
        |    .tab { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 4px 12px; font-size: 14px; font-family: inherit; color: #666; cursor: pointer; }
        |    .tab:hover { color: #333; }
-       |    .tab.active { color: #1f77b4; border-bottom-color: #1f77b4; font-weight: 600; }
+       |    .tab.active { color: var(--accent-ink); border-bottom-color: var(--accent-ink); font-weight: 600; }
        |    .tab-panel { display: none; }
        |    .tab-panel.active { display: block; }
        |    .placeholder { margin: 0; padding: 24px; background: white; border-radius: 8px; color: #888; font-size: 14px; }
@@ -138,6 +141,7 @@ private[beesight] object ChartHtml {
        |    .card td { padding: 9px 18px; text-align: right; color: #333; border-bottom: 1px solid #f4f4f4; font-variant-numeric: tabular-nums; }
        |    .card tr:last-child td { border-bottom: none; }
        |    .card th:first-child, .card td:first-child { text-align: left; }
+       |    .card tbody tr:not(.row-jump, .row-swoop):nth-child(even) td { background: #fafafa; }
        |    .card tbody tr:hover td { background: #f5f9fd; }
        |    .card td.muted { color: #aaa; font-style: italic; }
        |    .tab-panel .card { max-width: none; }
@@ -157,7 +161,7 @@ private[beesight] object ChartHtml {
        |    .data-table th:nth-child(2) { width: 1%; }
        |    .data-table thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
        |    .data-table tr.row-jump td, .data-table tr.row-swoop td { background: var(--event-bg, #eef6ec); }
-       |    .data-table tr.row-focus td { box-shadow: inset 0 0 0 2px rgba(31, 119, 180, 0.85); }
+       |    .data-table tr.row-focus td { box-shadow: inset 0 0 0 2px rgba(150, 96, 0, 0.85); }
        |    .event-tag { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: #fff; background: #889; }
        |    .setting-rows { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; }
        |    .setting-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #333; cursor: pointer; }
@@ -166,10 +170,10 @@ private[beesight] object ChartHtml {
        |    #toolbar label { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
        |    #toolbar select { font-size: 13px; font-family: inherit; }
        |    .pill { display: inline-block; padding: 4px 12px; border: none; border-radius: 12px; color: #1a1a1a; font-size: 13px; cursor: pointer; font-family: inherit; }
-       |    .mode-z { background: #93b7d4; }
-       |    .mode-z.active { background: #1f77b4; color: #fff; }
-       |    .mode-m { background: #f5c08a; }
-       |    .mode-m.active { background: #ff7f0e; }
+       |    .mode-z { background: #93b7d4; border: 1px solid #b0bec5; }
+       |    .mode-z.active { background: var(--accent); border-color: var(--accent); color: #1a1a1a; }
+       |    .mode-m { background: #eceff1; border: 1px solid #b0bec5; }
+       |    .mode-m.active { background: #ff7f0e; border-color: #ff7f0e; }
        |    .set { background: #eceff1; color: #1a1a1a; border: 1px solid #b0bec5; }
        |    .set.armed { background: #c0392b; color: #fff; }
        |    #chart { width: 100%; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
@@ -193,7 +197,7 @@ private[beesight] object ChartHtml {
        |      <button class="tab" id="tabbtn-data" data-tab="data" role="tab" aria-controls="tab-data" aria-selected="false">Data</button>
        |      <button class="tab" id="tabbtn-settings" data-tab="settings" role="tab" aria-controls="tab-settings" aria-selected="false">Settings</button>
        |    </nav>
-       |    <h1>Flight Analysis - ${fileName}</h1>
+       |    <h1><span class="brand">Beesight</span><span class="title-dot">·</span>${fileName}</h1>
        |  </div>
        |  <section id="tab-flight" class="tab-panel active" role="tabpanel" aria-labelledby="tabbtn-flight">
        |  <div id="toolbar">

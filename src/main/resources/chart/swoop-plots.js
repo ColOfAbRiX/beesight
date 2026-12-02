@@ -852,8 +852,20 @@ function initSwoopPlots(payload) {
     var xCentre = (xExtent[0] + xExtent[1]) / 2;
     var yCentre = (yExtent[0] + yExtent[1]) / 2;
     chart.setOption({
-      xAxis: [{ min: xCentre - (target * gridWidth) / 2, max: xCentre + (target * gridWidth) / 2 }],
-      yAxis: [{ min: yCentre - (target * gridHeight) / 2, max: yCentre + (target * gridHeight) / 2 }],
+      xAxis: [
+        {
+          min: xCentre - (target * gridWidth) / 2,
+          max: xCentre + (target * gridWidth) / 2,
+          axisLabel: { showMinLabel: false, showMaxLabel: false },
+        },
+      ],
+      yAxis: [
+        {
+          min: yCentre - (target * gridHeight) / 2,
+          max: yCentre + (target * gridHeight) / 2,
+          axisLabel: { showMinLabel: false, showMaxLabel: false },
+        },
+      ],
     });
   }
 
