@@ -43,18 +43,18 @@ object NativeImage {
         // The arguments go through a file: on Windows the classpath is too long for a command line
         val arguments =
           List("-march=compatibility") ++
-            unsafeMemoryAccess ++
-            options ++
-            List(
-              // A fallback image silently needs a JDK to run: fail the build instead when metadata is missing
-              "--no-fallback",
-              "-H:+ReportExceptionStackTraces",
-              "-cp",
-              classpath.map(path).mkString(java.io.File.pathSeparator),
-              "-o",
-              path(output),
-              mainClass,
-            )
+          unsafeMemoryAccess ++
+          options ++
+          List(
+            // A fallback image silently needs a JDK to run: fail the build instead when metadata is missing
+            "--no-fallback",
+            "-H:+ReportExceptionStackTraces",
+            "-cp",
+            classpath.map(path).mkString(java.io.File.pathSeparator),
+            "-o",
+            path(output),
+            mainClass,
+          )
 
         IO.createDirectory(directory)
 
@@ -143,13 +143,14 @@ object NativeImage {
           "-property",
           "installationPath",
         ),
-      ).lazyLines
-        .headOption
-        .getOrElse(
-          sys.error(
-            "no Visual Studio installation with the C++ build tools: install them or run sbt from a Native Tools prompt",
-          ),
-        )
+      )
+      .lazyLines
+      .headOption
+      .getOrElse(
+        sys.error(
+          "no Visual Studio installation with the C++ build tools: install them or run sbt from a Native Tools prompt",
+        ),
+      )
 
     val vcvars = file(installation) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat"
 
@@ -177,10 +178,10 @@ object NativeImage {
         sys.env.get("ProgramFiles"),
         sys.env.get("LOCALAPPDATA"),
       )
-        .flatten
-        .map { home =>
-          file(home) / "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
-        }
+      .flatten
+      .map { home =>
+        file(home) / "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
+      }
 
     val fromEnvPath =
       sys
@@ -195,7 +196,7 @@ object NativeImage {
       .getOrElse {
         sys.error(
           s"vswhere.exe not found (looked in ${candidates.mkString(", ")}): " +
-            "install the Visual Studio C++ build tools, or set GRAALVM_HOME and run sbt from a Native Tools prompt",
+          "install the Visual Studio C++ build tools, or set GRAALVM_HOME and run sbt from a Native Tools prompt",
         )
       }
 

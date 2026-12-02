@@ -128,8 +128,9 @@ private[chart] object ChartSeries {
     jump ++ swoopMarkers
 
   private[chart] def axisTextColor(color: String): String =
-    raw"rgb\((\d+),\s*(\d+),\s*(\d+)\)".r.findFirstMatchIn(color) match
-      case None => color
+    raw"rgb\((\d+),\s*(\d+),\s*(\d+)\)".r.findFirstMatchIn(color) match {
+      case None =>
+        color
       case Some(found) =>
         val rgb = List(found.group(1).toInt, found.group(2).toInt, found.group(3).toInt)
         val legible =
@@ -141,13 +142,14 @@ private[chart] object ChartSeries {
         legible
           .map(channels => channels.mkString("rgb(", ", ", ")"))
           .getOrElse("rgb(68, 68, 68)")
+    }
 
   private def whiteContrast(channels: List[Int]): Double =
     val List(red, green, blue) = channels
     val luminance =
       0.2126 * linearChannel(red) +
-        0.7152 * linearChannel(green) +
-        0.0722 * linearChannel(blue)
+      0.7152 * linearChannel(green) +
+      0.0722 * linearChannel(blue)
     1.05 / (luminance + 0.05)
 
   private def linearChannel(value: Int): Double =
@@ -174,15 +176,15 @@ private[chart] object ChartSeries {
           else Json.fromValues(xs.zip(t.values).map((x, y) => Json.arr(x.asJson, y.asJson)))
 
         Json.obj(
-          "name"       -> t.name.asJson,
-          "type"       -> "line".asJson,
-          "symbol"     -> "none".asJson,
-          "yAxisIndex" -> index.asJson,
+          "name"        -> t.name.asJson,
+          "type"        -> "line".asJson,
+          "symbol"      -> "none".asJson,
+          "yAxisIndex"  -> index.asJson,
           "labelLayout" -> Json.obj("hideOverlap" -> Json.True),
-          "color"      -> t.color.asJson,
-          "itemStyle"  -> Json.obj("color" -> t.color.asJson),
-          "lineStyle"  -> Json.obj("color" -> t.color.asJson, "width" -> 1.5.asJson),
-          "data"       -> data,
+          "color"       -> t.color.asJson,
+          "itemStyle"   -> Json.obj("color" -> t.color.asJson),
+          "lineStyle"   -> Json.obj("color" -> t.color.asJson, "width" -> 1.5.asJson),
+          "data"        -> data,
         )
       }
 
@@ -200,7 +202,7 @@ private[chart] object ChartSeries {
           "symbolSize" -> 12.asJson,
           "itemStyle"  -> Json.obj("color" -> m.color.asJson),
           "groups"     -> Json.fromValues(m.groups.toList.sorted.map(_.asJson)),
-          "label"      -> Json.obj(
+          "label" -> Json.obj(
             "show"      -> Json.True,
             "formatter" -> "{b}".asJson,
             "position"  -> (if m.name == "Takeoff" then "right" else "bottom").asJson,

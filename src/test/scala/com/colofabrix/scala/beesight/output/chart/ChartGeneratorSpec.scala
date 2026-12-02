@@ -194,8 +194,9 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
             "extraCssText" -> "font-size: 11px; padding: 4px 8px;".asJson,
           ),
           "aria" -> Json.obj(
-            "enabled"     -> Json.True,
-            "description" -> "Traces of altitude, speeds, coefficients and flight metrics over elapsed time, with detected event markers.".asJson,
+            "enabled" -> Json.True,
+            "description" ->
+            "Traces of altitude, speeds, coefficients and flight metrics over elapsed time, with detected event markers.".asJson,
           ),
           "grid" -> Json.obj(
             "left"         -> 120.asJson,
@@ -215,16 +216,16 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
               "axisPointer" -> Json.obj("label" -> Json.obj("show" -> Json.False)),
             ),
             Json.obj(
-              "type"        -> "value".asJson,
-              "position"    -> "bottom".asJson,
-              "name"        -> "Time from exit (mm:ss)".asJson,
+              "type"         -> "value".asJson,
+              "position"     -> "bottom".asJson,
+              "name"         -> "Time from exit (mm:ss)".asJson,
               "nameLocation" -> "middle".asJson,
-              "nameGap"     -> 24.asJson,
-              "min"         -> 0.0.asJson,
-              "max"         -> xMax.asJson,
-              "axisLabel"   -> Json.obj("color" -> "#555".asJson, "showMinLabel" -> Json.False),
-              "axisTick"    -> Json.obj("show" -> Json.False),
-              "axisPointer" -> Json.obj("label" -> Json.obj("show" -> Json.False)),
+              "nameGap"      -> 24.asJson,
+              "min"          -> 0.0.asJson,
+              "max"          -> xMax.asJson,
+              "axisLabel"    -> Json.obj("color" -> "#555".asJson, "showMinLabel" -> Json.False),
+              "axisTick"     -> Json.obj("show" -> Json.False),
+              "axisPointer"  -> Json.obj("label" -> Json.obj("show" -> Json.False)),
             ),
           ),
           "yAxis" -> Json.arr(
@@ -328,7 +329,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     }
 
     "keeps axis text legible for every trace colour" in {
-      val input = List("rgb(31, 119, 180)", "rgb(255, 215, 0)", "rgb(23, 190, 207)", "rgb(140, 86, 75)")
+      val input    = List("rgb(31, 119, 180)", "rgb(255, 215, 0)", "rgb(23, 190, 207)", "rgb(140, 86, 75)")
       val expected = List("rgb(31, 119, 180)", "rgb(133, 112, 0)", "rgb(16, 129, 141)", "rgb(140, 86, 75)")
 
       val actual = input.map(ChartSeries.axisTextColor)
@@ -447,7 +448,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "id=\"unit-speed\"",
         "<button class=\"tab active\" id=\"tabbtn-flight\" data-tab=\"flight\" role=\"tab\" aria-controls=\"tab-flight\" aria-selected=\"true\">Timeline</button>",
         "<button class=\"tab\" id=\"tabbtn-maps\" data-tab=\"maps\" role=\"tab\" aria-controls=\"tab-maps\" aria-selected=\"false\">Maps</button>",
-        "<button class=\"tab\" id=\"tabbtn-swoop\" data-tab=\"swoop\" role=\"tab\" aria-controls=\"tab-swoop\" aria-selected=\"false\">Swoop</button>",
+        "<button class=\"tab\" id=\"tabbtn-swoop\" data-tab=\"swoop\" role=\"tab\" aria-controls=\"tab-swoop\" aria-selected=\"false\" disabled>Swoop</button>",
         "<button class=\"tab\" id=\"tabbtn-wind\" data-tab=\"wind\" role=\"tab\" aria-controls=\"tab-wind\" aria-selected=\"false\">Wind</button>",
         "<button class=\"tab\" id=\"tabbtn-data\" data-tab=\"data\" role=\"tab\" aria-controls=\"tab-data\" aria-selected=\"false\">Data</button>",
         "<button class=\"tab\" id=\"tabbtn-settings\" data-tab=\"settings\" role=\"tab\" aria-controls=\"tab-settings\" aria-selected=\"false\">Settings</button>",
@@ -493,7 +494,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "class=\"brand\"",
         "flysight_sample.csv</h1>",
       )
-        .foreach(fragment => page should include(fragment))
+      .foreach(fragment => page should include(fragment))
     }
 
     "keeps the flight stages in the Timeline tab and the raw table in the Data tab" in {
@@ -709,6 +710,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
 
       page should not include "id=\"swoop-plots\""
       page should not include "var swoopGz = \""
+      page should include("aria-selected=\"false\" disabled>Swoop</button>")
     }
 
   }

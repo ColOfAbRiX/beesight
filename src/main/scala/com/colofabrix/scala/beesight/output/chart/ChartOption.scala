@@ -36,8 +36,9 @@ private[chart] object ChartOption {
       ),
       "legend" -> ChartSeries.legendJson(traces),
       "aria" -> Json.obj(
-        "enabled"     -> Json.True,
-        "description" -> "Traces of altitude, speeds, coefficients and flight metrics over elapsed time, with detected event markers.".asJson,
+        "enabled" -> Json.True,
+        "description" ->
+        "Traces of altitude, speeds, coefficients and flight metrics over elapsed time, with detected event markers.".asJson,
       ),
       "grid" -> Json.obj(
         "left"         -> (traces.count(_.on) * 60).asJson,
@@ -57,16 +58,16 @@ private[chart] object ChartOption {
           "axisPointer" -> Json.obj("label" -> Json.obj("show" -> Json.False)),
         ),
         Json.obj(
-          "type"        -> "value".asJson,
-          "position"    -> "bottom".asJson,
-          "name"        -> "Time from exit (mm:ss)".asJson,
+          "type"         -> "value".asJson,
+          "position"     -> "bottom".asJson,
+          "name"         -> "Time from exit (mm:ss)".asJson,
           "nameLocation" -> "middle".asJson,
-          "nameGap"     -> 24.asJson,
-          "min"         -> 0.0.asJson,
-          "max"         -> xMax.asJson,
-          "axisLabel"   -> Json.obj("color" -> "#555".asJson, "showMinLabel" -> Json.False),
-          "axisTick"    -> Json.obj("show" -> Json.False),
-          "axisPointer" -> Json.obj("label" -> Json.obj("show" -> Json.False)),
+          "nameGap"      -> 24.asJson,
+          "min"          -> 0.0.asJson,
+          "max"          -> xMax.asJson,
+          "axisLabel"    -> Json.obj("color" -> "#555".asJson, "showMinLabel" -> Json.False),
+          "axisTick"     -> Json.obj("show" -> Json.False),
+          "axisPointer"  -> Json.obj("label" -> Json.obj("show" -> Json.False)),
         ),
       ),
       "yAxis" -> Json.arr(

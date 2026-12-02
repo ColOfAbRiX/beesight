@@ -34,7 +34,7 @@ private[beesight] object ChartHtml {
     if hasSwoopPlots then
       val panels =
         List(
-          "swoop-overhead" -> "Overhead",
+          "swoop-overhead" -> "Overhead view",
           "swoop-front"    -> "Front view",
           "swoop-side"     -> "Side view",
           "swoop-dive"     -> "Dive Speed",
@@ -69,8 +69,9 @@ private[beesight] object ChartHtml {
     swoop: Option[SwoopData],
     fileName: String,
   ): String =
-    val track   = ChartState.track(state)
-    val mapJson = ChartMap.payloadJson(state, swoop).map(_.noSpaces)
+    val track        = ChartState.track(state)
+    val swoopTabAttr = if swoop.isEmpty then " disabled" else ""
+    val mapJson      = ChartMap.payloadJson(state, swoop).map(_.noSpaces)
     val mapBody =
       if mapJson.isEmpty then
         """    <p class="placeholder">No GPS track in this file.</p>"""
@@ -114,6 +115,7 @@ private[beesight] object ChartHtml {
        |    }
        |    .tab { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 4px 12px; font-size: 14px; font-family: inherit; color: #666; cursor: pointer; }
        |    .tab:hover { color: #333; }
+       |    .tab:disabled, .tab:disabled:hover { color: #c4c4c4; cursor: default; }
        |    .tab.active { color: var(--accent-ink); border-bottom-color: var(--accent-ink); font-weight: 600; }
        |    .tab-panel { display: none; }
        |    .tab-panel.active { display: block; }
@@ -124,7 +126,7 @@ private[beesight] object ChartHtml {
        |    .swoop-panel.expanded { position: fixed; inset: 0; z-index: 50; background: #f5f5f5; padding: 8px 10px 10px; border-radius: 0; box-shadow: none; }
        |    .swoop-panel.expanded .swoop-plot { aspect-ratio: auto; height: calc(100vh - 26px); }
        |    body.has-expanded-panel { overflow: hidden; }
-       |    .swoop-expand { position: absolute; left: 6px; top: 4px; z-index: 2; border: none; background: transparent; color: #888; font-size: 14px; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+       |    .swoop-expand { position: absolute; left: 6px; top: 4px; z-index: 2; border: none; background: transparent; color: #888; font-size: 17px; cursor: pointer; padding: 4px 9px; border-radius: 4px; }
        |    .swoop-expand:hover { background: #f0f0f0; color: #333; }
        |    .swoop-stats { position: absolute; left: 74px; bottom: 58px; z-index: 3; font-size: 11px; color: #333; pointer-events: none; }
        |    .swoop-stats table { border-collapse: collapse; background: rgba(255,255,255,0.94); border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.18); }
@@ -161,7 +163,6 @@ private[beesight] object ChartHtml {
        |    .data-table th:nth-child(2) { width: 1%; }
        |    .data-table thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
        |    .data-table tr.row-jump td, .data-table tr.row-swoop td { background: var(--event-bg, #eef6ec); }
-       |    .data-table tr.row-focus td { box-shadow: inset 0 0 0 2px rgba(150, 96, 0, 0.85); }
        |    .event-tag { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: #fff; background: #889; }
        |    .setting-rows { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; }
        |    .setting-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #333; cursor: pointer; }
@@ -170,7 +171,7 @@ private[beesight] object ChartHtml {
        |    #toolbar label { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
        |    #toolbar select { font-size: 13px; font-family: inherit; }
        |    .pill { display: inline-block; padding: 4px 12px; border: none; border-radius: 12px; color: #1a1a1a; font-size: 13px; cursor: pointer; font-family: inherit; }
-       |    .mode-z { background: #93b7d4; border: 1px solid #b0bec5; }
+       |    .mode-z { background: #eceff1; border: 1px solid #b0bec5; }
        |    .mode-z.active { background: var(--accent); border-color: var(--accent); color: #1a1a1a; }
        |    .mode-m { background: #eceff1; border: 1px solid #b0bec5; }
        |    .mode-m.active { background: #ff7f0e; border-color: #ff7f0e; }
@@ -192,7 +193,7 @@ private[beesight] object ChartHtml {
        |    <nav id="tabs" role="tablist" aria-label="Report sections">
        |      <button class="tab active" id="tabbtn-flight" data-tab="flight" role="tab" aria-controls="tab-flight" aria-selected="true">Timeline</button>
        |      <button class="tab" id="tabbtn-maps" data-tab="maps" role="tab" aria-controls="tab-maps" aria-selected="false">Maps</button>
-       |      <button class="tab" id="tabbtn-swoop" data-tab="swoop" role="tab" aria-controls="tab-swoop" aria-selected="false">Swoop</button>
+       |      <button class="tab" id="tabbtn-swoop" data-tab="swoop" role="tab" aria-controls="tab-swoop" aria-selected="false"${swoopTabAttr}>Swoop</button>
        |      <button class="tab" id="tabbtn-wind" data-tab="wind" role="tab" aria-controls="tab-wind" aria-selected="false">Wind</button>
        |      <button class="tab" id="tabbtn-data" data-tab="data" role="tab" aria-controls="tab-data" aria-selected="false">Data</button>
        |      <button class="tab" id="tabbtn-settings" data-tab="settings" role="tab" aria-controls="tab-settings" aria-selected="false">Settings</button>
@@ -264,7 +265,7 @@ private[beesight] object ChartHtml {
        |      function tabForHash() {
        |        var name = location.hash.slice(1);
        |        for (var i = 0; i < tabs.length; i += 1) {
-       |          if (tabs[i].dataset.tab === name) return tabs[i];
+       |          if (tabs[i].dataset.tab === name && !tabs[i].disabled) return tabs[i];
        |        }
        |        return null;
        |      }

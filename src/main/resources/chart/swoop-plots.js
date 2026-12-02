@@ -4,10 +4,10 @@
  */
 function initSwoopPlots(payload) {
   var panels = [
-    { id: 'swoop-overhead', title: 'Overhead', axis: 'path', offset: 0 },
+    { id: 'swoop-overhead', title: 'Overhead view', axis: 'path', offset: 0 },
     { id: 'swoop-front', title: 'Front view', axis: 'path', offset: 0 },
     { id: 'swoop-side', title: 'Side view', axis: 'path', offset: 0 },
-    { id: 'swoop-dive', title: 'Dive Speed', axis: 'altitude', offset: 0 },
+    { id: 'swoop-dive', title: 'Dive Speed', axis: 'altitude', offset: 0, inverseX: true },
     { id: 'swoop-swoop', title: 'Swoop Speed', axis: 'distance', offset: 0 },
     { id: 'swoop-angle', title: 'Dive Angle', axis: 'altitude', offset: 0 },
     { id: 'swoop-turn', title: 'Turn Rate', axis: 'altitude', offset: 0 },
@@ -17,6 +17,7 @@ function initSwoopPlots(payload) {
   var charts = {};
   var dots = {};
   var fullPaths = {};
+  var fullExtents = {};
   var expandedId = null;
   var mode = 'z';
   var selections = {};
@@ -276,6 +277,7 @@ function initSwoopPlots(payload) {
               },
             }
           : {},
+        panel.inverseX ? { inverse: true } : {},
         { splitLine: { show: false } },
       ),
       yAxis: axis(yName),
@@ -836,33 +838,69 @@ function initSwoopPlots(payload) {
     });
   }
 
-  /** Expands the axis ranges so one horizontal foot and one vertical foot take the same pixels. */
+  function extentOf(data) {
+    var x = [Infinity, -Infinity];
+    var y = [Infinity, -Infinity];
+    data.forEach(function (point) {
+      if (!Array.isArray(point)) return;
+      if (isFinite(point[0])) {
+        if (point[0] < x[0]) x[0] = point[0];
+        if (point[0] > x[1]) x[1] = point[0];
+      }
+      if (isFinite(point[1])) {
+        if (point[1] < y[0]) y[0] = point[1];
+        if (point[1] > y[1]) y[1] = point[1];
+      }
+    });
+    return { x: x, y: y };
+  }
+
+  /** Sets both axis ranges from the full data so one horizontal foot and one vertical foot take
+      the same pixels; the horizontal overflow is split just short of evenly around the data. */
   function applyEqualAspect(panel, chart) {
     if (panel.axis !== 'path') return;
     var gridWidth = chart.getWidth() - 100;
     var gridHeight = chart.getHeight() - 92;
     if (gridWidth <= 0 || gridHeight <= 0) return;
+    var full = fullExtents[panel.id];
+    if (!full || !isFinite(full.x[0]) || !isFinite(full.y[0])) return;
     var xExtent = chart.getModel().getComponent('xAxis', 0).axis.scale.getExtent();
     var yExtent = chart.getModel().getComponent('yAxis', 0).axis.scale.getExtent();
-    var xPerPx = (xExtent[1] - xExtent[0]) / gridWidth;
-    var yPerPx = (yExtent[1] - yExtent[0]) / gridHeight;
+    var xPerPx = (full.x[1] - full.x[0]) / gridWidth;
+    var yPerPx = (full.y[1] - full.y[0]) / gridHeight;
     if (!(xPerPx > 0) || !(yPerPx > 0)) return;
-    if (Math.abs(xPerPx / yPerPx - 1) < 0.005) return;
     var target = Math.max(xPerPx, yPerPx);
-    var xCentre = (xExtent[0] + xExtent[1]) / 2;
-    var yCentre = (yExtent[0] + yExtent[1]) / 2;
+    var xRange = target * gridWidth;
+    var yRange = target * gridHeight;
+    var extra = xRange - (full.x[1] - full.x[0]);
+    var leftPad = 0;
+    if (extra > 0) {
+      leftPad = Math.max((full.x[1] - full.x[0]) * 0.03, extra * 0.45);
+      leftPad = Math.min(leftPad, extra);
+    }
+    var xMin = full.x[0] - leftPad;
+    var xMax = xMin + xRange;
+    var yCentre = (full.y[0] + full.y[1]) / 2;
+    var yMin = yCentre - yRange / 2;
+    var yMax = yCentre + yRange / 2;
+    if (
+      Math.abs(xExtent[0] - xMin) < 0.5 && Math.abs(xExtent[1] - xMax) < 0.5 &&
+      Math.abs(yExtent[0] - yMin) < 0.5 && Math.abs(yExtent[1] - yMax) < 0.5
+    ) {
+      return;
+    }
     chart.setOption({
       xAxis: [
         {
-          min: xCentre - (target * gridWidth) / 2,
-          max: xCentre + (target * gridWidth) / 2,
+          min: xMin,
+          max: xMax,
           axisLabel: { showMinLabel: false, showMaxLabel: false },
         },
       ],
       yAxis: [
         {
-          min: yCentre - (target * gridHeight) / 2,
-          max: yCentre + (target * gridHeight) / 2,
+          min: yMin,
+          max: yMax,
           axisLabel: { showMinLabel: false, showMaxLabel: false },
         },
       ],
@@ -881,11 +919,12 @@ function initSwoopPlots(payload) {
       option.aria = { enabled: true, description: panel.title + ' — swoop analysis plot' };
       chart.setOption(option, true);
       chart.resize();
-      applyEqualAspect(panel, chart);
-      ensureDots(panel);
       if (panel.axis === 'path') {
         fullPaths[panel.id] = (chart.getOption().series[0].data || []).slice();
+        fullExtents[panel.id] = extentOf(fullPaths[panel.id]);
       }
+      applyEqualAspect(panel, chart);
+      ensureDots(panel);
     });
   }
 
