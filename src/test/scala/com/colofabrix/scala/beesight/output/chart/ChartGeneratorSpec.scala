@@ -337,6 +337,28 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       actual shouldBe expected
     }
 
+    "plots the retained window when the metrics cover a trimmed stream" in {
+      val rows     = (0 until 100).toVector.map(i => metricAt(i).copy(altitude = 1000.0 - i))
+      val cutRows  = rows.slice(20, 100)
+      val cutTimes = cutRows.map(_.time)
+      val landing  = EventPoint(99, rows(99).altitude, rows(99).time, GeoVector(0.0, 0.0, 0.0))
+      val cutState =
+        ChartState(
+          times = cutTimes,
+          altitudes = cutRows.map(_.altitude),
+          velDs = cutRows.map(_.verticalSpeed),
+          lats = Vector.fill(80)(46.1),
+          lons = Vector.fill(80)(7.2),
+          stages = FlightEvents(takeoff = None, freefall = None, canopy = None, landing = Some(landing)),
+        )
+      val expected = 1000.0 - 99
+
+      val option  = ChartOption.option(cutState, ChartGenerator.alignMetrics(Some(rows), cutTimes), None)
+      val landingY = markersOf(option).collectFirst { case ("Landing", _, y) => y }
+
+      landingY shouldBe Some(expected)
+    }
+
     "gives every marker its own colour" in {
       val option = ChartOption.option(state, Some(metrics), Some(swoop))
       val colors = markerColorsOf(option)

@@ -17,12 +17,17 @@ private[chart] object ChartSwoopPlots {
   def windowOf(metrics: Vector[FlightMetric], swoop: SwoopData): Option[Window] =
     Option
       .when(metrics.nonEmpty) {
-        val last = metrics.size - 1
-        val from = math.max(0, math.min(math.min(swoop.turnInitiation.index.toInt, swoop.stop.index.toInt), last))
-        val to   = math.min(last, math.max(from, swoop.stop.index.toInt))
-        Window(from, to)
+        val from = positionOf(metrics, swoop.turnInitiation.time)
+        val to   = positionOf(metrics, swoop.stop.time)
+        Window(from, math.max(from, to))
       }
       .filter(window => window.to > window.from)
+
+  /** The metrics row closest to the given instant, so events stay locatable after the stream is cut. */
+  private def positionOf(metrics: Vector[FlightMetric], time: Instant): Int =
+    metrics
+      .indices
+      .minBy(index => math.abs(Duration.between(metrics(index).time, time).toMillis))
 
   def payloadJson[A](metrics: Vector[FlightMetric], swoop: Option[SwoopData], state: ChartState[A]): Option[Json] =
     for
@@ -41,13 +46,14 @@ private[chart] object ChartSwoopPlots {
     val ground = swoop.ground.value
 
     Option.when(rows.nonEmpty) {
-      val landing = landingIndex(state, window)
-      val dist    = distances(rows, landing - window.from)
-      val path    = groundPath(state, rows, landing - window.from)
+      val landing    = landingIndex(metrics, state, window)
+      val idxOffset  = swoop.turnInitiation.index.toInt - window.from
+      val dist       = distances(rows, landing - window.from)
+      val path       = groundPath(state, rows, landing - window.from)
 
       val marks =
         List(swoop.divePoint, swoop.turnInitiation, swoop.rolloutStart, swoop.bottomOfTurn, swoop.stop)
-          .map(point => point.index.toInt - window.from)
+          .map(point => positionOf(metrics, point.time) - window.from)
           .filter(index => index > 0 && index < rows.size)
 
       Json.obj(
@@ -63,16 +69,18 @@ private[chart] object ChartSwoopPlots {
         "y"      -> Json.fromValues(path.map((_, y) => round(y))),
         "marks"  -> Json.fromValues(marks.map(_.asJson)),
         "speedFrom" ->
-        Json.fromInt(math.max(0, math.min(rows.size - 1, swoop.maxHorizontalSpeed.idx.toInt - window.from))),
+        Json.fromInt(
+          math.max(0, math.min(rows.size - 1, swoop.maxHorizontalSpeed.idx.toInt - idxOffset - window.from)),
+        ),
       )
     }
 
   /** The landing point, or the last point of the window when the landing was not detected. */
-  private def landingIndex[A](state: ChartState[A], window: Window): Int =
+  private def landingIndex[A](metrics: Vector[FlightMetric], state: ChartState[A], window: Window): Int =
     state
       .stages
       .landing
-      .map(point => point.index.toInt)
+      .map(point => positionOf(metrics, point.time))
       .filter(index => index > window.from && index <= window.to)
       .getOrElse(window.to)
 

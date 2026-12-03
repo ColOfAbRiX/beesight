@@ -5,8 +5,12 @@ import com.colofabrix.scala.beesight.FileProcessor
 import com.colofabrix.scala.beesight.config.{ Command, Config }
 import com.colofabrix.scala.beesight.detection.config.Speed
 import com.colofabrix.scala.beesight.metadata.{ MetadataFile, MetadataFileJson, StoredSwoopData }
-import io.circe.parser
+import io.circe.{ Json, parser }
+import java.io.ByteArrayInputStream
+import java.nio.charset.StandardCharsets
 import java.nio.file.{ Files, Path, Paths }
+import java.util.Base64
+import java.util.zip.GZIPInputStream
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.should.Matchers
 import scala.jdk.CollectionConverters.*
@@ -170,5 +174,88 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
     }
 
   }
+
+  "running the chart on a trimmed jump" - {
+    List("trimmed_16-33-08.CSV", "trimmed_13-35-01.CSV").foreach { fixture =>
+      s"plots the dive of $fixture to its own landing altitude" in withCsv(fixture) {
+        (inputFile, inputDir, outputDir) =>
+          run(inputFile, inputDir, outputDir, Command.Analyse)
+
+          val metadata   = readMetadataFile(inputFile)
+          val landingAlt = metadata.flatMap(_.jumpevents).flatMap(_.landing).map(_.altitude)
+          val cutOffset  = metadata.flatMap(_.cut).map(_.firstRetainedIndex)
+          val html       = Files.readString(outputDir.resolve("in").resolve(chartNameOf(inputFile)))
+          val option     = chartOptionOf(html)
+          val markerAlt  = landingMarkerAltitudeOf(option)
+          val profileTail = lastAltitudeOf(option)
+
+          cutOffset.exists(offset => offset > 0) shouldBe true
+          landingAlt shouldBe defined
+          val expected = landingAlt.getOrElse(0.0)
+          markerAlt.exists(value => math.abs(value - expected) <= 5.0) shouldBe true
+          profileTail.exists(value => math.abs(value - expected) <= 5.0) shouldBe true
+          html should include("var swoopGz = \"")
+          html should include("id=\"swoop-plots\"")
+      }
+    }
+  }
+
+  private def withCsv(fixture: String)(f: (Path, Path, Path) => Unit): Unit =
+    val source    = Paths.get("src", "test", "resources", fixture)
+    val dir       = Files.createTempDirectory(s"beesight-csv-$fixture")
+    val inputDir  = Files.createDirectories(dir.resolve("in"))
+    val outputDir = dir.resolve("out")
+    val inputFile = Files.copy(source, inputDir.resolve(source.getFileName))
+    try {
+      f(inputFile, inputDir, outputDir)
+    } finally {
+      Files
+        .walk(dir)
+        .iterator()
+        .asScala
+        .toList
+        .reverse
+        .foreach(Files.deleteIfExists)
+      ()
+    }
+
+  private def chartNameOf(inputFile: Path): String =
+    inputFile.getFileName.toString.stripSuffix(".CSV") + ".html"
+
+  private def chartOptionOf(html: String): Json =
+    val encoded =
+      "var optionGz = \"([^\"]+)\"".r
+        .findFirstMatchIn(html)
+        .map(_.group(1))
+        .getOrElse(fail("the page carries no chart payload"))
+    val compressed = new GZIPInputStream(new ByteArrayInputStream(Base64.getDecoder.decode(encoded)))
+    val decoded    = new String(compressed.readAllBytes(), StandardCharsets.UTF_8)
+    parser.decode[Json](decoded).fold(fail("the chart payload is not valid JSON", _), identity)
+
+  private def landingMarkerAltitudeOf(option: Json): Option[Double] =
+    option
+      .hcursor
+      .downField("series")
+      .as[List[Json]]
+      .getOrElse(Nil)
+      .flatMap(_.hcursor.downField("data").as[List[Json]].getOrElse(Nil))
+      .filter(_.isObject)
+      .filter(_.hcursor.get[String]("name").contains("Landing"))
+      .flatMap(_.hcursor.downField("value").as[List[Double]].toOption)
+      .headOption
+      .flatMap(_.lift(1))
+
+  private def lastAltitudeOf(option: Json): Option[Double] =
+    option
+      .hcursor
+      .downField("series")
+      .as[List[Json]]
+      .getOrElse(Nil)
+      .find(_.hcursor.get[String]("name").contains("Altitude (m)"))
+      .flatMap(_.hcursor.downField("data").as[List[Json]].toOption)
+      .flatMap(_.filter(_.isArray).lastOption)
+      .flatMap(_.asArray.flatMap(_.lift(1)))
+      .flatMap(_.asNumber)
+      .map(_.toDouble)
 
 }

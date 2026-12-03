@@ -194,7 +194,12 @@ private[chart] object ChartSeries {
     val marks =
       markers.map { m =>
         val x = Duration.between(t0, m.time).toMillis / 1000.0
-        val y = pairs.collectFirst { case (`x`, altitude) => altitude }.getOrElse(m.altitude)
+        val nearest = pairs.minByOption((sampleX, _) => math.abs(sampleX - x))
+        val y =
+          nearest
+            .filter((sampleX, _) => math.abs(sampleX - x) <= 1.0)
+            .map(_._2)
+            .getOrElse(m.altitude)
         x -> Json.obj(
           "name"       -> m.name.asJson,
           "value"      -> Json.arr(x.asJson, y.asJson),

@@ -48,3 +48,5 @@ TODO.md
 # FIXME: These are temporary until problems fixed
 gswoop/
 .gitignore: target-wsl/.
+.slim
+.unslop-anything

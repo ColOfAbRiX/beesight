@@ -9,7 +9,7 @@ function initSwoopPlots(payload) {
     { id: 'swoop-side', title: 'Side view', axis: 'path', offset: 0 },
     { id: 'swoop-dive', title: 'Dive Speed', axis: 'altitude', offset: 0, inverseX: true },
     { id: 'swoop-swoop', title: 'Swoop Speed', axis: 'distance', offset: 0 },
-    { id: 'swoop-angle', title: 'Dive Angle', axis: 'altitude', offset: 0 },
+    { id: 'swoop-angle', title: 'Dive Angle', axis: 'altitude', offset: 0, inverseX: true },
     { id: 'swoop-turn', title: 'Turn Rate', axis: 'altitude', offset: 0 },
     { id: 'swoop-heading', title: 'Heading', axis: 'altitude', offset: 0 },
   ];
@@ -17,7 +17,6 @@ function initSwoopPlots(payload) {
   var charts = {};
   var dots = {};
   var fullPaths = {};
-  var fullExtents = {};
   var expandedId = null;
   var mode = 'z';
   var selections = {};
@@ -196,6 +195,9 @@ function initSwoopPlots(payload) {
         },
       ];
       markPoints(series[0], 0);
+      var pathBounds = fullBounds(series);
+      var pathX = pathBounds ? { min: pathBounds.xMin - (pathBounds.xMax - pathBounds.xMin) * 0.1, max: pathBounds.xMax + (pathBounds.xMax - pathBounds.xMin) * 0.1 } : {};
+      var pathY = pathBounds ? { min: pathBounds.yMin - (pathBounds.yMax - pathBounds.yMin) * 0.1, max: pathBounds.yMax + (pathBounds.yMax - pathBounds.yMin) * 0.1 } : {};
       return {
         animation: false,
         title: titleOf(panel),
@@ -208,8 +210,8 @@ function initSwoopPlots(payload) {
         toolbox: { show: false },
         brush: { xAxisIndex: 0, brushType: 'lineX', brushMode: 'single', transformable: false, throttleType: 'debounce', toolbox: [] },
         dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseWheel: false, moveOnMouseMove: false }],
-        xAxis: Object.assign(axis(xLabel), { splitLine: { show: false } }),
-        yAxis: axis(yLabel),
+        xAxis: Object.assign(axis(xLabel), pathX, { splitLine: { show: false } }),
+        yAxis: Object.assign(axis(yLabel), pathY),
         series: series,
       };
     }
@@ -250,6 +252,21 @@ function initSwoopPlots(payload) {
       markPoints(item, panel.offset || 0);
     });
 
+    var bounds = fullBounds(series);
+    if (bounds) {
+      var xSpan = bounds.xMax - bounds.xMin;
+      var ySpan = bounds.yMax - bounds.yMin;
+      var xLo = bounds.xMin - xSpan * 0.1;
+      var xHi = bounds.xMax + xSpan * 0.1;
+      var yLo = bounds.yMin - ySpan * 0.1;
+      var yHi = bounds.yMax + ySpan * 0.1;
+      if (panel.axis === 'altitude') {
+        xLo = panel.inverseX ? 0 : Math.max(xLo, 0);
+      }
+      var axisBounds = { min: xLo, max: xHi };
+      var valueBounds = { min: yLo, max: yHi };
+    }
+
     return {
       animation: false,
       title: titleOf(panel),
@@ -270,19 +287,33 @@ function initSwoopPlots(payload) {
       legend: { show: series.length > 1, top: 18, textStyle: { fontSize: 10 } },
       xAxis: Object.assign(
         axis(xName),
-        panel.axis === 'altitude'
-          ? {
-              min: function (value) {
-                return value.min < 0 ? value.min : 0;
-              },
-            }
-          : {},
+        bounds ? axisBounds : {},
         panel.inverseX ? { inverse: true } : {},
         { splitLine: { show: false } },
       ),
-      yAxis: axis(yName),
+      yAxis: Object.assign(axis(yName), bounds ? valueBounds : {}),
       series: series,
     };
+  }
+
+  /** The min and max of every point across the panel's series. */
+  function fullBounds(series) {
+    var xMin = Infinity;
+    var xMax = -Infinity;
+    var yMin = Infinity;
+    var yMax = -Infinity;
+    series.forEach(function (item) {
+      (item.data || []).forEach(function (point) {
+        if (!Array.isArray(point) || typeof point[0] !== 'number' || typeof point[1] !== 'number') return;
+        if (!isFinite(point[0]) || !isFinite(point[1])) return;
+        if (point[0] < xMin) xMin = point[0];
+        if (point[0] > xMax) xMax = point[0];
+        if (point[1] < yMin) yMin = point[1];
+        if (point[1] > yMax) yMax = point[1];
+      });
+    });
+    if (!isFinite(xMin) || !isFinite(yMin)) return null;
+    return { xMin: xMin, xMax: xMax, yMin: yMin, yMax: yMax };
   }
 
   function titleOf(panel) {
@@ -490,6 +521,9 @@ function initSwoopPlots(payload) {
     panels.forEach(function (panel) {
       var chart = charts[panel.id];
       if (!chart) return;
+      if (panel.axis === 'path') {
+        return;
+      }
       var component = chart.getModel().getComponent('dataZoom', 0);
       if (!component) {
         chart.setOption({ yAxis: { min: null, max: null } });
@@ -502,29 +536,25 @@ function initSwoopPlots(payload) {
       if (rescaleKey[panel.id] === key) return;
       rescaleKey[panel.id] = key;
 
-      if (start <= 0.01 && end >= 99.99) {
-        chart.setOption({ yAxis: { min: null, max: null } });
-        return;
-      }
-
       var series = chart.getOption().series || [];
       var low = Infinity;
       var high = -Infinity;
+      var range = start <= 0.01 && end >= 99.99 ? null : zoomRange(chart, zoom);
+      var lo = range ? Math.min(range[0], range[1]) : -Infinity;
+      var hi = range ? Math.max(range[0], range[1]) : Infinity;
       series.forEach(function (item) {
-        var data = item.data || [];
-        if (data.length < 2) return;
-        var first = Math.max(0, Math.floor((start / 100) * (data.length - 1)));
-        var last = Math.min(data.length - 1, Math.ceil((end / 100) * (data.length - 1)));
-        for (var i = first; i <= last; i += 1) {
-          var value = data[i][1];
-          if (typeof value !== 'number' || !isFinite(value)) continue;
+        (item.data || []).forEach(function (point) {
+          if (!Array.isArray(point)) return;
+          if (range && (point[0] < lo || point[0] > hi)) return;
+          var value = point[1];
+          if (typeof value !== 'number' || !isFinite(value)) return;
           if (value < low) low = value;
           if (value > high) high = value;
-        }
+        });
       });
 
       if (!isFinite(low) || !isFinite(high)) return;
-      var pad = (high - low) * 0.02 || Math.abs(high) * 0.02 || 1;
+      var pad = (high - low) * 0.1 || Math.abs(high) * 0.1 || 1;
       chart.setOption({ yAxis: { min: low - pad, max: high + pad } });
     });
   }
@@ -570,16 +600,26 @@ function initSwoopPlots(payload) {
           if (full) chart.setOption({ series: [{ data: full.slice() }] });
           return;
         }
-        var data = chart.getOption().series[0].data || [];
-        if (data.length < 2) return;
-        var xs = data.map(function (point) {
-          return point[0];
+        if (!(chart.getOption().series[0].data || []).length) return;
+        var yLow = Infinity;
+        var yHigh = -Infinity;
+        (chart.getOption().series || []).forEach(function (item) {
+          (item.data || []).forEach(function (point) {
+            if (!Array.isArray(point) || typeof point[1] !== 'number' || !isFinite(point[1])) return;
+            if (point[1] < yLow) yLow = point[1];
+            if (point[1] > yHigh) yHigh = point[1];
+          });
         });
+        if (isFinite(yLow) && isFinite(yHigh)) {
+          var yPad = (yHigh - yLow) * 0.1 || Math.abs(yHigh) * 0.1 || 1;
+          chart.setOption({ yAxis: { min: yLow - yPad, max: yHigh + yPad } });
+        }
+        rescaleKey[panel.id] = null;
         chart.dispatchAction({
           type: 'dataZoom',
           dataZoomIndex: 0,
-          startValue: Math.min.apply(null, xs),
-          endValue: Math.max.apply(null, xs),
+          start: 0,
+          end: 100,
         });
       });
     } finally {
@@ -793,7 +833,6 @@ function initSwoopPlots(payload) {
       var chart = charts[panel.id];
       if (chart) {
         chart.resize();
-        applyEqualAspect(panel, chart);
       }
     });
     requestAnimationFrame(function () {
@@ -801,7 +840,6 @@ function initSwoopPlots(payload) {
         var chart = charts[panel.id];
         if (chart) {
           chart.resize();
-          applyEqualAspect(panel, chart);
         }
       });
     });
@@ -838,75 +876,6 @@ function initSwoopPlots(payload) {
     });
   }
 
-  function extentOf(data) {
-    var x = [Infinity, -Infinity];
-    var y = [Infinity, -Infinity];
-    data.forEach(function (point) {
-      if (!Array.isArray(point)) return;
-      if (isFinite(point[0])) {
-        if (point[0] < x[0]) x[0] = point[0];
-        if (point[0] > x[1]) x[1] = point[0];
-      }
-      if (isFinite(point[1])) {
-        if (point[1] < y[0]) y[0] = point[1];
-        if (point[1] > y[1]) y[1] = point[1];
-      }
-    });
-    return { x: x, y: y };
-  }
-
-  /** Sets both axis ranges from the full data so one horizontal foot and one vertical foot take
-      the same pixels; the horizontal overflow is split just short of evenly around the data. */
-  function applyEqualAspect(panel, chart) {
-    if (panel.axis !== 'path') return;
-    var gridWidth = chart.getWidth() - 100;
-    var gridHeight = chart.getHeight() - 92;
-    if (gridWidth <= 0 || gridHeight <= 0) return;
-    var full = fullExtents[panel.id];
-    if (!full || !isFinite(full.x[0]) || !isFinite(full.y[0])) return;
-    var xExtent = chart.getModel().getComponent('xAxis', 0).axis.scale.getExtent();
-    var yExtent = chart.getModel().getComponent('yAxis', 0).axis.scale.getExtent();
-    var xPerPx = (full.x[1] - full.x[0]) / gridWidth;
-    var yPerPx = (full.y[1] - full.y[0]) / gridHeight;
-    if (!(xPerPx > 0) || !(yPerPx > 0)) return;
-    var target = Math.max(xPerPx, yPerPx);
-    var xRange = target * gridWidth;
-    var yRange = target * gridHeight;
-    var extra = xRange - (full.x[1] - full.x[0]);
-    var leftPad = 0;
-    if (extra > 0) {
-      leftPad = Math.max((full.x[1] - full.x[0]) * 0.03, extra * 0.45);
-      leftPad = Math.min(leftPad, extra);
-    }
-    var xMin = full.x[0] - leftPad;
-    var xMax = xMin + xRange;
-    var yCentre = (full.y[0] + full.y[1]) / 2;
-    var yMin = yCentre - yRange / 2;
-    var yMax = yCentre + yRange / 2;
-    if (
-      Math.abs(xExtent[0] - xMin) < 0.5 && Math.abs(xExtent[1] - xMax) < 0.5 &&
-      Math.abs(yExtent[0] - yMin) < 0.5 && Math.abs(yExtent[1] - yMax) < 0.5
-    ) {
-      return;
-    }
-    chart.setOption({
-      xAxis: [
-        {
-          min: xMin,
-          max: xMax,
-          axisLabel: { showMinLabel: false, showMaxLabel: false },
-        },
-      ],
-      yAxis: [
-        {
-          min: yMin,
-          max: yMax,
-          axisLabel: { showMinLabel: false, showMaxLabel: false },
-        },
-      ],
-    });
-  }
-
   function render() {
     var u = units();
     panels.forEach(function (panel) {
@@ -921,9 +890,7 @@ function initSwoopPlots(payload) {
       chart.resize();
       if (panel.axis === 'path') {
         fullPaths[panel.id] = (chart.getOption().series[0].data || []).slice();
-        fullExtents[panel.id] = extentOf(fullPaths[panel.id]);
       }
-      applyEqualAspect(panel, chart);
       ensureDots(panel);
     });
   }
@@ -939,7 +906,6 @@ function initSwoopPlots(payload) {
         var chart = charts[panel.id];
         if (chart) {
           chart.resize();
-          applyEqualAspect(panel, chart);
         }
       }).observe(node);
     });

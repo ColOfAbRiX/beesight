@@ -6,6 +6,7 @@ import com.colofabrix.scala.beesight.detection.readers.*
 import com.colofabrix.scala.beesight.pipeline.Stage
 import com.colofabrix.scala.beesight.{ IOConfig, * }
 import java.nio.file.{ Files, Path }
+import java.time.Instant
 
 /**
  * Generates an interactive HTML chart showing the flight traces with toggleable lines and the detected points.
@@ -27,10 +28,11 @@ final private[beesight] class ChartGenerator private (config: Config) {
         stream
           .fold(ChartState.empty[A])(updateChartState[A](position))
           .evalMap { state =>
+            val alignedMetrics = ChartGenerator.alignMetrics(metrics, state.times)
             for
               _       <- IOConfig.blocking(Files.createDirectories(chartHtml.getParent))
               fileName = chartHtml.getFileName.toString.stripSuffix(".html") + ".csv"
-              html     = ChartHtml.build(state, metrics, swoop, fileName)
+              html     = ChartHtml.build(state, alignedMetrics, swoop, fileName)
               _       <- IOConfig.blocking(Files.writeString(chartHtml, html))
             yield ()
           }
@@ -57,6 +59,18 @@ final private[beesight] class ChartGenerator private (config: Config) {
 }
 
 private[beesight] object ChartGenerator {
+
+  private[chart] def alignMetrics(
+    metrics: Option[Vector[FlightMetric]],
+    times: Vector[Instant],
+  ): Option[Vector[FlightMetric]] =
+    metrics.map { rows =>
+      times.headOption match
+        case None       => Vector.empty
+        case Some(from) =>
+          val to = times.last
+          rows.filter(row => !row.time.isBefore(from) && !row.time.isAfter(to))
+    }
 
   def apply(config: Config): ChartGenerator =
     new ChartGenerator(config)
