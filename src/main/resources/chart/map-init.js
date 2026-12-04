@@ -147,9 +147,33 @@ function initTrackMap(payload) {
     fitRange(range[0], range[1]);
   });
 
-  document.getElementById('map-fit-flight').addEventListener('click', function () {
-    var span = payload.flight || [0, payload.track.length - 1];
-    fitRange(span[0], span[1]);
+  function eventIndex(name) {
+    var pin = (payload.events || []).filter(function (event) {
+      return event.n === name;
+    })[0];
+    return pin ? pin.i : -1;
+  }
+
+  function fitEvents(fromName, toName) {
+    var from = eventIndex(fromName);
+    var to = eventIndex(toName);
+    if (from < 0 || to < 0 || to <= from) return false;
+    fitRange(from, to);
+    return true;
+  }
+
+  document.getElementById('map-fit-jump').addEventListener('click', function () {
+    var span = payload.flight;
+    if (span && span[1] > span[0]) fitRange(span[0], span[1]);
+    else if (!fitEvents('Exit', 'Landing')) host.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 });
+  });
+
+  document.getElementById('map-fit-freefall').addEventListener('click', function () {
+    if (!fitEvents('Exit', 'Canopy')) host.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 });
+  });
+
+  document.getElementById('map-fit-canopy').addEventListener('click', function () {
+    if (!fitEvents('Canopy', 'Landing')) host.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 });
   });
 
   document.getElementById('map-stages').addEventListener('change', function (e) {

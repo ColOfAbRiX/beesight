@@ -100,8 +100,24 @@ function initSwoopPlots(payload) {
   }
 
   /** Marks the swoop points with a dot on the curve, never with a guide line. */
-  function markPoints(series, offset) {
+  function buildMarks(data, offset) {
     var marks = swoopPointsShown() ? payload.marks || [] : [];
+    return marks
+      .map(function (mark) {
+        var index = typeof mark === 'object' ? mark.i : mark;
+        var colour = typeof mark === 'object' && mark.c ? mark.c : '#d62728';
+        return { index: index, colour: colour };
+      })
+      .filter(function (mark) {
+        return mark.index >= offset && data[mark.index - offset] !== undefined;
+      })
+      .map(function (mark) {
+        return { coord: data[mark.index - offset], itemStyle: { color: mark.colour } };
+      });
+  }
+
+  /** One dot per swoop point, parked off-screen until the cursor lands on a point. */
+  function markPoints(series, offset) {
     series.markPoint = {
       symbol: 'circle',
       symbolSize: 7,
@@ -109,14 +125,15 @@ function initSwoopPlots(payload) {
       label: { show: false },
       silent: true,
       tooltip: { show: false },
-      data: marks
-        .filter(function (index) {
-          return index >= offset && series.data[index - offset] !== undefined;
-        })
-        .map(function (index) {
-          return { coord: series.data[index - offset] };
-        }),
+      data: buildMarks(series.data, offset),
     };
+  }
+
+  /** Keeps the swoop dots tied to the drawn part of the path: rebuilt from the payload for every slice. */
+  function syncPathMarks(chart, data) {
+    var series = chart.getOption().series[0];
+    if (!series || !series.markPoint) return;
+    chart.setOption({ series: [{ markPoint: { data: buildMarks(data, 0) } }] });
   }
 
   function tooltipConfig(formatter) {
@@ -128,6 +145,7 @@ function initSwoopPlots(payload) {
         label: { show: false },
       },
       formatter: formatter,
+      textStyle: { fontSize: 10 },
     };
   }
 
@@ -597,7 +615,10 @@ function initSwoopPlots(payload) {
         if (!chart) return;
         if (panel.axis === 'path') {
           var full = fullPaths[panel.id];
-          if (full) chart.setOption({ series: [{ data: full.slice() }] });
+          if (full) {
+            chart.setOption({ series: [{ data: full.slice() }] });
+            syncPathMarks(chart, full);
+          }
           return;
         }
         if (!(chart.getOption().series[0].data || []).length) return;
@@ -701,7 +722,9 @@ function initSwoopPlots(payload) {
         if (!full) return;
         var a = Math.max(0, window.first - offset);
         var b = Math.min(full.length - 1, window.last - offset);
-        chart.setOption({ series: [{ data: full.slice(Math.max(0, a), b + 1) }] });
+        var sliced = full.slice(Math.max(0, a), b + 1);
+        chart.setOption({ series: [{ data: sliced }] });
+        syncPathMarks(chart, sliced);
         return;
       }
 

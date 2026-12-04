@@ -78,7 +78,9 @@ private[beesight] object ChartHtml {
       else
         """    <div id="map-toolbar">
            |      <button class="pill set" id="map-fit-all">Whole flight</button>
-           |      <button class="pill set" id="map-fit-flight">Flight area</button>
+           |      <button class="pill set" id="map-fit-jump">Whole jump</button>
+           |      <button class="pill set" id="map-fit-freefall">Freefall area</button>
+           |      <button class="pill set" id="map-fit-canopy">Canopy area</button>
            |      <button class="pill set" id="map-fit-swoop">Swoop area</button>
            |      <label><input type="checkbox" id="map-stages" checked> Flight stages</label>
            |      <label><input type="checkbox" id="map-swoop"> Swoop</label>

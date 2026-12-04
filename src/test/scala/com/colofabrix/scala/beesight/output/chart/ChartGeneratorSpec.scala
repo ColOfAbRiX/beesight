@@ -708,11 +708,19 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
     "marks the swoop points and finds where the swoop speed starts" in {
       val payload = ChartSwoopPlots.payloadJson(metrics, Some(swoop), state)
 
-      def indices(field: String): List[Int] =
-        payload.flatMap(_.hcursor.downField(field).as[List[Int]].toOption).getOrElse(Nil)
+      def marksOf(field: String): List[(Int, String)] =
+        payload.flatMap(_.hcursor.downField(field).as[List[Json]].toOption).getOrElse(Nil).flatMap { item =>
+          for
+            i <- item.hcursor.get[Int]("i").toOption
+            c <- item.hcursor.get[String]("c").toOption
+          yield (i, c)
+        }
 
+      val swoopPalette =
+        Set("rgb(255, 127, 14)", "rgb(227, 119, 194)", "rgb(23, 190, 207)", "rgb(188, 189, 34)", "rgb(140, 86, 75)")
       payload.flatMap(_.hcursor.downField("speedFrom").as[Int].toOption) shouldBe Some(1)
-      indices("marks").forall(index => index > 0) shouldBe true
+      marksOf("marks").forall((index, _) => index > 0) shouldBe true
+      marksOf("marks").map((_, colour) => colour).toSet.subsetOf(swoopPalette) shouldBe true
     }
 
     "carries the ground path for the overhead view, with the landing at the origin" in {
@@ -811,7 +819,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       actual shouldBe Some((2, List((0, 1, "#d62728"))))
     }
 
-    "reports the freefall to landing span used by the Flight area button" in {
+    "reports the freefall to landing span used by the default map fit" in {
       val expected = List(1, 2)
 
       val actual =
@@ -843,7 +851,9 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "id=\"map-stages\"",
         "id=\"map-swoop\"",
         "id=\"map-fit-all\"",
-        "id=\"map-fit-flight\"",
+        "id=\"map-fit-jump\"",
+        "id=\"map-fit-freefall\"",
+        "id=\"map-fit-canopy\"",
         "id=\"map-fit-swoop\"",
         "Leaflet 1.9.4",
         "var mapGz = \"",

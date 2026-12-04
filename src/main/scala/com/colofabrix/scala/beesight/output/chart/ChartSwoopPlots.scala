@@ -51,10 +51,22 @@ private[chart] object ChartSwoopPlots {
       val dist       = distances(rows, landing - window.from)
       val path       = groundPath(state, rows, landing - window.from)
 
+      val markColours =
+        ChartSeries
+          .markerSpecs(state.stages, Some(swoop))
+          .map(spec => spec.name -> spec.color)
+          .toMap
+      val fallbackColour = markColours.getOrElse("Landing", "rgb(214, 39, 40)")
       val marks =
-        List(swoop.divePoint, swoop.turnInitiation, swoop.rolloutStart, swoop.bottomOfTurn, swoop.stop)
-          .map(point => positionOf(metrics, point.time) - window.from)
-          .filter(index => index > 0 && index < rows.size)
+        List(
+          (swoop.divePoint, "Dive point"),
+          (swoop.turnInitiation, "Turn initiation"),
+          (swoop.rolloutStart, "Rollout start"),
+          (swoop.bottomOfTurn, "Bottom of turn"),
+          (swoop.stop, "Landing"),
+        ).map { case (point, name) =>
+          positionOf(metrics, point.time) - window.from -> markColours.getOrElse(name, fallbackColour)
+        }.filter { case (index, _) => index > 0 && index < rows.size }
 
       Json.obj(
         "alt"    -> Json.fromValues(rows.map(row => round(row.altitude - ground))),
@@ -67,7 +79,7 @@ private[chart] object ChartSwoopPlots {
         "dist"   -> Json.fromValues(dist.map(round)),
         "x"      -> Json.fromValues(path.map((x, _) => round(x))),
         "y"      -> Json.fromValues(path.map((_, y) => round(y))),
-        "marks"  -> Json.fromValues(marks.map(_.asJson)),
+        "marks"  -> Json.fromValues(marks.map { case (index, colour) => Json.obj("i" -> index.asJson, "c" -> colour.asJson) }),
         "speedFrom" ->
         Json.fromInt(
           math.max(0, math.min(rows.size - 1, swoop.maxHorizontalSpeed.idx.toInt - idxOffset - window.from)),
