@@ -196,7 +196,14 @@ The report is one self-contained page — no network access is needed — with a
   Speed, Swoop Speed, Dive Angle, Turn Rate, Heading. The three path views are drawn in the landing frame,
   with distances and altitude measured from the landing point, and redraw for the selected sample window;
   every swoop plot supports Zoom (Z) and Measure (M) modes and can be expanded.
-- **Wind** — reserved, currently empty.
+- **Wind** — wind correction for the flight: `None`, `Uniform wind` or `Wind by altitude` (one row per 1,000 ft),
+  applied by one toggle and shown by a red pill on the Timeline, Swoop and Data tabs. Online winds come from the
+  profile stored at processing time first and the archive only when the page carries none. The tool card plots the
+  altitude profile and a velocity hodograph: pick a range by dragging or by stage, and the drift model is fitted,
+  stored in the chosen mode (clamped to the nearest measured value above and below) and waits for Apply. The
+  correction rebuilds every velocity-derived measure from the air vector — speeds, course, course rate, glide ratio,
+  dive angle and rate, turn rate, accelerations, energy and the lift/drag coefficients — while recorded positions
+  and distances stay on the ground.
 - **Data** — the numeric twin of the chart: every charted series as columns at full sample resolution, with
   the jump and swoop rows highlighted and the units following Settings.
 - **Settings** — the page-wide controls: show/hide jump points, show/hide swoop points, and the height unit
