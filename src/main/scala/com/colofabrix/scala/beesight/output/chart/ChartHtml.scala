@@ -154,6 +154,14 @@ private[beesight] object ChartHtml {
        |    .wind-chip { display: inline-block; margin-left: auto; padding: 4px 14px; border: none; border-radius: 14px; background: #ff0000; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: 0.2px; align-self: center; cursor: pointer; }
        |    .wind-chip.off { background: #a00000; }
        |    #wind-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; align-items: start; }
+       |    #wind-layers { overflow-x: auto; }
+       |    #wind-card .wind-table tr.held input { color: #888; }
+       |    #wind-card .wind-table tr.held td:first-child::after { content: ' held'; font-size: 9px; color: #999; text-transform: uppercase; letter-spacing: 0.04em; }
+       |    @media (max-width: 900px) {
+       |      #wind-layout { grid-template-columns: 1fr; }
+       |      #wind-tool-left { height: auto !important; }
+       |      #wind-wheel { height: 320px !important; }
+       |    }
        |    #wind-tool-left { display: flex; flex-direction: column; gap: 8px; min-width: 0; justify-content: flex-end; }
        |    #wind-alt-strip { height: 150px; }
        |    #wind-wheel { height: 456px; }
@@ -287,7 +295,7 @@ private[beesight] object ChartHtml {
        |            <button class="pill set" id="wind-fetch" hidden>Fetch online wind</button>
        |          </div>
        |          <div id="wind-tool-controls">
-       |            <p class="wind-hint">Drag a range on the altitude graph, or pick a stage: the drift circle is fitted to it and stored, waiting for Apply.</p>
+       |            <p class="wind-hint">Drag a range or pick a stage; the pink band is the fit range, Apply makes the correction active.</p>
        |            <div id="wind-stage-buttons">
        |              <button class="pill set" id="wind-select-plane">Plane</button>
        |              <button class="pill set" id="wind-select-freefall">Freefall</button>
@@ -295,6 +303,7 @@ private[beesight] object ChartHtml {
        |              <button class="pill set" id="wind-select-all">Whole flight</button>
        |            </div>
        |            <p class="wind-hint" id="wind-fit-stats"></p>
+       |            <p class="wind-hint">Pink band and dashed lines mark the range used for the fit.</p>
        |          </div>
        |          <div id="wind-single" class="setting-rows" hidden>
        |            <label class="setting-row"><span>Speed (<span id="wind-unit-speed">mph</span>)</span><input type="number" id="wind-single-speed" min="0" step="1" value="0"></label>
@@ -306,6 +315,7 @@ private[beesight] object ChartHtml {
        |              <tbody id="wind-layers-body"></tbody>
        |            </table>
        |            <button class="pill set" id="wind-add-layer">Add level</button>
+       |            <p class="wind-hint" id="wind-table-legend">HELD repeats the nearest measured wind; rows inside the measured band are fitted.</p>
        |          </div>
        |          <p class="wind-notice" id="wind-notice" hidden></p>
        |        </div>

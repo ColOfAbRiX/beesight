@@ -40,6 +40,7 @@
 
   var state = {
     mode: 'none',
+    heldRange: null,
     active: false,
     single: { speed: 0, from: 0 },
     layers: [],
@@ -463,6 +464,10 @@
     body.innerHTML = '';
     state.layers.forEach(function (layer, index) {
       var row = document.createElement('tr');
+      if (state.heldRange && (layer.altitude < state.heldRange.low || layer.altitude > state.heldRange.high)) {
+        row.className = 'held';
+        row.title = 'Held: repeats the nearest measured wind.';
+      }
       row.innerHTML =
         '<td><input type="number" data-layer="' + index + '" data-field="altitude" value="' + Number((layer.altitude * heights).toFixed(0)) + '"></td>' +
         '<td><input type="number" data-layer="' + index + '" data-field="speed" value="' + Number((layer.speed * factor).toFixed(1)) + '"></td>' +
@@ -625,6 +630,7 @@
   }
 
   function storeFetchedProfile(profile) {
+    state.heldRange = null;
     var grid = toGrid(profile, 1000, Math.max.apply(null, valuesOf(ALTITUDE_SERIES)));
     if (state.mode === 'single') {
       state.single = meanWind(grid);
@@ -684,7 +690,8 @@
     var factors = toolFactors();
     return {
       animation: false,
-      grid: { left: 56, right: 16, top: 14, bottom: 26 },
+      aria: { enabled: true, label: { description: 'Altitude profile of the flight, used to pick the range to fit.' } },
+      grid: { left: 56, right: 16, top: 24, bottom: 34 },
       tooltip: { trigger: 'axis', textStyle: { fontSize: 10 } },
       brush: { xAxisIndex: 0, brushType: 'lineX', brushMode: 'single', transformable: false, throttleType: 'debounce', toolbox: [] },
       dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseWheel: false, moveOnMouseMove: false }],
@@ -693,11 +700,15 @@
         type: 'value',
         min: tool.xs[0],
         max: tool.xs[tool.xs.length - 1],
-        axisLabel: { fontSize: 10, formatter: function (v) { return String(Math.round(v)); } },
+        name: 'Time (s)',
+        nameLocation: 'middle',
+        nameGap: 20,
+        nameTextStyle: { fontSize: 10 },
+        axisLabel: { fontSize: 10, hideOverlap: true, formatter: function (v) { return String(Math.round(v)); } },
       },
       yAxis: {
         type: 'value',
-        name: units().heightUnit,
+        name: 'Altitude (' + units().heightUnit + ')',
         nameTextStyle: { fontSize: 10 },
         axisLabel: { fontSize: 10, formatter: shortNumber },
       },
@@ -742,11 +753,14 @@
       .map(function (i) { return Math.sqrt(east[i] * east[i] + north[i] * north[i]); })
       .sort(function (a, b) { return a - b; });
     var limit = Math.max(5, (radii[Math.floor(radii.length * 0.98)] || 0) * 1.15);
-    var fits = tool.layerFits && tool.layerFits.length > 0 ? tool.layerFits : tool.fit ? [tool.fit] : [];
+    var fits = state.mode === 'single' ? (tool.fit && tool.fit.circle ? [tool.fit] : []) : tool.layerFits || [];
     fits.forEach(function (fit) {
-      limit = Math.max(limit, (Math.abs(fit.speed) + Math.abs(fit.radius)) * factors.speed * 1.1);
+      var magnitude = Math.sqrt((fit.windE || 0) * (fit.windE || 0) + (fit.windN || 0) * (fit.windN || 0));
+      var ringRadius = isFinite(fit.radius) ? fit.radius : 0;
+      limit = Math.max(limit, (magnitude + ringRadius) * factors.speed * 1.1);
     });
-    var limit2 = limit;
+    var limit2 = isFinite(limit) && limit > 0 ? limit : 20;
+    limit2 = limit2 <= 20 ? Math.ceil(limit2 / 5) * 5 : Math.ceil(limit2 / 10) * 10;
 
     var series = [];
     [0.25, 0.5, 0.75, 1].forEach(function (fraction) {
@@ -773,7 +787,7 @@
 
     var arcsOnly = tool.layerFits && tool.layerFits.length > 0;
     fits.forEach(function (fit) {
-      if (!arcsOnly) {
+      if (!arcsOnly && fit.circle) {
         series.push({
           type: 'line',
           symbol: 'none',
@@ -802,18 +816,21 @@
 
     return {
       animation: false,
+      aria: { enabled: true, label: { description: 'Hodograph of ground velocity: the drift circle is the wind, its radius the airspeed.' } },
       grid: { left: Math.max(56, (boxWidth - side) / 2), top: 36, width: side, height: side },
       tooltip: { textStyle: { fontSize: 10 } },
       xAxis: {
         type: 'value', min: -limit2, max: limit2,
-        name: 'east ' + units().speedUnit, nameLocation: 'middle', nameGap: 26, nameTextStyle: { fontSize: 10 },
-        axisLabel: { fontSize: 10, formatter: shortNumber, showMinLabel: false, showMaxLabel: false },
+        name: 'east ' + units().speedUnit, nameLocation: 'end', nameGap: 10, nameTextStyle: { fontSize: 10 },
+        axisLabel: { fontSize: 10, formatter: shortNumber },
+        splitNumber: 4,
         splitLine: { lineStyle: { color: '#f0f0f0' } },
       },
       yAxis: {
         type: 'value', min: -limit2, max: limit2,
         name: 'north ' + units().speedUnit, nameLocation: 'middle', nameRotate: 90, nameGap: 40, nameTextStyle: { fontSize: 10 },
-        axisLabel: { fontSize: 10, formatter: shortNumber, showMinLabel: false, showMaxLabel: false },
+        axisLabel: { fontSize: 10, formatter: shortNumber },
+        splitNumber: 4,
         splitLine: { lineStyle: { color: '#f0f0f0' } },
       },
       series: series,
@@ -838,7 +855,11 @@
       Number((meanAlt * factors.height).toFixed(0)) + ' ' + units().heightUnit +
       ' · sweep ' + Number(span.toFixed(0)) + '°';
     if (tool.layerFits && tool.layerFits.length > 0) {
-      text += ' · ' + tool.layerFits.length + ' layers fitted';
+      if (state.heldRange) {
+        text +=
+          ' · measured ' + Number((state.heldRange.low * factors.height).toFixed(0)) + '–' +
+          Number((state.heldRange.high * factors.height).toFixed(0)) + ' ' + units().heightUnit;
+      }
       if (tool.fit && tool.fit.fellBack) text += ' · shear not resolvable, uniform';
       else if (tool.fit && tool.fit.shear) {
         text += ' · shear ' + Number((tool.fit.shear * factors.speed * 0.3048).toFixed(1)) + ' ' +
@@ -1229,6 +1250,9 @@
           }
           var start = Math.min.apply(null, unwrapped);
           var finish = Math.max.apply(null, unwrapped);
+          var residual = radii.reduce(function (total, value) { return total + (value - radius) * (value - radius); }, 0);
+          var spread = Math.sqrt(residual / radii.length);
+          if (finish - start < 150 || spread > 5) return { altitude: rowAltitude, speed: vector.speed, from: vector.from };
           var arc = [];
           var arcStep = Math.max(2, (finish - start) / 120);
           for (var deg = start; deg <= finish; deg += arcStep) {
@@ -1253,6 +1277,7 @@
         shear: Math.sqrt(model.shearE * model.shearE + model.shearN * model.shearN),
       };
       tool.layerFits = layerFits;
+      state.heldRange = { low: lowSample, high: highSample };
       state.layers = grid;
       renderLayers();
     }
@@ -1329,6 +1354,11 @@
       var left = document.getElementById('wind-tool-left');
       var card = document.getElementById('wind-card');
       if (!left || !card) return;
+      if (window.innerWidth <= 900) {
+        left.style.height = '';
+        wheelEl.style.height = Math.round(Math.max(240, Math.min(320, window.innerWidth - 60))) + 'px';
+        return;
+      }
       var top = card.getBoundingClientRect().top;
       var available = Math.max(560, window.innerHeight - top - 16);
       left.style.height = available + 'px';
@@ -1361,6 +1391,10 @@
       if (stripEl.clientWidth === 0) return;
       fitHeight();
       if (!tool.strip) {
+        stripEl.setAttribute('role', 'img');
+        stripEl.setAttribute('aria-label', 'Altitude profile for picking the wind fitting range');
+        wheelEl.setAttribute('role', 'img');
+        wheelEl.setAttribute('aria-label', 'Hodograph of ground velocity with the fitted wind circles');
         tool.strip = echarts.init(stripEl, null, { useDirtyRect: true });
         tool.wheel = echarts.init(wheelEl, null, { useDirtyRect: true });
         tool.strip.on('brushEnd', function (event) {
@@ -1487,6 +1521,7 @@
     });
 
     if (airData.wind && airData.wind.levels && state.layers.length === 0) {
+      state.heldRange = null;
       state.layers = toGrid(fromStored(airData.wind.levels), 1000, Math.max.apply(null, valuesOf(ALTITUDE_SERIES)));
       state.single = meanWind(state.layers);
       state.onlineSource = true;
