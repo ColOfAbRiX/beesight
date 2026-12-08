@@ -1,6 +1,7 @@
 package com.colofabrix.scala.beesight.metadata
 
 import com.colofabrix.scala.beesight.detection.model.*
+import com.colofabrix.scala.beesight.model.{ WindLevel, WindProfile }
 import com.colofabrix.scala.beesight.metadata.StoredConversions.*
 import io.circe.Json
 import io.circe.syntax.*
@@ -58,8 +59,18 @@ class MetadataFileSpec extends AnyFreeSpec with Matchers with ScalaCheckProperty
         configHash <- org.scalacheck.Gen.identifier
         jumpevents <- org.scalacheck.Gen.option(Arbitrary.arbitrary[StoredFlightEvents])
         cut        <- org.scalacheck.Gen.option(Arbitrary.arbitrary[StoredCutSummary])
+        levels <- org.scalacheck.Gen.listOf(
+                    for
+                      altitude  <- org.scalacheck.Gen.chooseNum(0.0, 6000.0)
+                      speed     <- org.scalacheck.Gen.chooseNum(0.0, 60.0)
+                      direction <- org.scalacheck.Gen.chooseNum(0.0, 359.9)
+                    yield WindLevel(altitude, speed, direction),
+                  )
+        wind <- org.scalacheck.Gen.option(WindProfile(levels))
+        jumperMass   <- org.scalacheck.Gen.option(org.scalacheck.Gen.chooseNum(40.0, 150.0))
+        planformArea <- org.scalacheck.Gen.option(org.scalacheck.Gen.chooseNum(1.0, 3.0))
       yield
-        MetadataFile(version, ConfigHash.of(configHash), jumpevents, cut)
+        MetadataFile(version, ConfigHash.of(configHash), jumpevents, cut, wind, jumperMass, planformArea)
     }
 
   private val at    = Instant.parse("2026-01-15T10:00:00Z")
@@ -72,12 +83,17 @@ class MetadataFileSpec extends AnyFreeSpec with Matchers with ScalaCheckProperty
       landing = Some(point.copy(index = 10)),
     )
   private val cutSummary = StoredCutSummary(true, 5000, 2000, 1000, 2999)
+  private val windProfile =
+    WindProfile(List(WindLevel(500.0, 8.0, 270.0), WindLevel(3000.0, 14.5, 315.0)))
   private val metadataFile =
     MetadataFile(
       "1.0.0",
       configHash = ConfigHash.of("hash-a"),
       jumpevents = Some(events.toStored),
       cut = Some(cutSummary),
+      wind = Some(windProfile),
+      jumperMass = Some(90.0),
+      planformArea = Some(2.0),
     )
 
   "MetadataFile JSON codecs" - {
@@ -108,6 +124,18 @@ class MetadataFileSpec extends AnyFreeSpec with Matchers with ScalaCheckProperty
       val actual = MetadataFileJson.decode(obsolete.noSpaces)
 
       actual.isLeft shouldBe true
+    }
+
+    "leave the wind fields out when the flight carries no wind data" in {
+      val encoded = MetadataFileJson.encodeJson(MetadataFile.forInput("1.0.0"))
+
+      List("wind", "jumperMass", "planformArea").foreach(field => encoded.hcursor.downField(field).focus shouldBe None)
+    }
+
+    "round-trip the stored wind, jumper mass and planform area" in {
+      val actual = MetadataFileJson.decode(MetadataFileJson.encodeToString(metadataFile))
+
+      actual shouldBe Right(metadataFile)
     }
 
   }

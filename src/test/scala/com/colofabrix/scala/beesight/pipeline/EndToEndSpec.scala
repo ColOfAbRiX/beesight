@@ -19,6 +19,9 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
 
   private val sampleZip = Paths.get("beesight-formats", "src", "test", "resources", "flysight_sample.zip")
 
+  // The suite never calls the online wind archive; the pipeline's lookup is switched off for the test JVM.
+  System.setProperty("beesight.wind", "off")
+
   private def withWorkspace(name: String)(f: (Path, Path, Path) => Unit): Unit =
     val dir       = Files.createTempDirectory(s"beesight-e2e-$name")
     val inputDir  = Files.createDirectories(dir.resolve("in"))
@@ -64,6 +67,16 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
       metadataFile <- MetadataFileJson.decode(content).toOption
     yield metadataFile
 
+  /** The air data object embedded in the generated page, the wind, jumper mass and planform area handover to the report. */
+  private def pageOf(html: String): Option[Json] =
+    val marker = "    var airData = "
+    val start  = html.indexOf(marker)
+    if start < 0 then None
+    else
+      val from = start + marker.length
+      val to   = html.indexOf(';', from)
+      parser.parse(html.slice(from, to)).toOption
+
   "running analyse" - {
 
     "produces every output file and the metadata file" in withWorkspace("analyse") { (inputFile, inputDir, outputDir) =>
@@ -93,6 +106,14 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
       val metadataFile = readMetadataFile(inputFile)
       metadataFile.map(_.jumpevents.isDefined) shouldBe Some(true)
       metadataFile.map(_.cut.isDefined) shouldBe Some(true)
+      metadataFile.flatMap(_.wind) shouldBe None
+      metadataFile.flatMap(_.jumperMass) shouldBe Some(90.0)
+      metadataFile.flatMap(_.planformArea) shouldBe Some(2.0)
+
+      val page = pageOf(html)
+      page.flatMap(_.hcursor.downField("jumperMass").as[Double].toOption) shouldBe Some(90.0)
+      page.flatMap(_.hcursor.downField("planformArea").as[Double].toOption) shouldBe Some(2.0)
+      page.flatMap(_.hcursor.downField("wind").focus) shouldBe None
     }
 
     "takes the swoop ground from the landing point detected for the flight" in withWorkspace("swoop-ground") { (inputFile, inputDir, outputDir) =>

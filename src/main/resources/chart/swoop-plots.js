@@ -899,6 +899,19 @@ function initSwoopPlots(payload) {
     });
   }
 
+  var windGround = null;
+
+  /** Swaps in the wind-corrected horizontal and total speeds; passing null restores the ground values. */
+  window.applySwoopWind = function (horiz, total) {
+    if (!payload) return;
+    if (windGround === null) {
+      windGround = { horiz: payload.horiz.slice(), total: payload.total.slice() };
+    }
+    payload.horiz = horiz ? horiz.slice() : windGround.horiz.slice();
+    payload.total = total ? total.slice() : windGround.total.slice();
+    if (rendered) render();
+  };
+
   function render() {
     var u = units();
     panels.forEach(function (panel) {

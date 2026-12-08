@@ -25,8 +25,9 @@ object StagesRunner {
       metrics      <- MetricsStage.run[A](dataPoints)
       swoop        <- SwoopStage.run[A](dataPoints, events.finalEvents)
       cutDataset   <- CsvFileCutter().map(_.cutVector(events.rows))
-      _            <- StageOutputs.run[A](cutDataset.retained, events.finalEvents, metrics.metrics, swoop.swoop, paths)
-      _            <- MetadataFileStore.save(events, cutDataset, paths)
+      wind         <- WindStage.run[A](dataPoints, metadataFile.wind)
+      _            <- StageOutputs.run[A](cutDataset.retained, events.finalEvents, metrics.metrics, swoop.swoop, wind, paths)
+      _            <- MetadataFileStore.save(events, cutDataset, wind, paths)
     yield ()
 
 }

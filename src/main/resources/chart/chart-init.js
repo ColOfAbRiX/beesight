@@ -292,6 +292,29 @@ function initChart(option) {
     return [lo - pad, hi + pad];
   }
 
+  /** Replaces the values of the named series and refits the axes, leaving the rest of the chart untouched. */
+  window.applyChartWind = function (byName) {
+    (option.series || []).forEach(function (series, index) {
+      var values = byName[series.name];
+      if (!values) return;
+      (series.data || []).forEach(function (item, row) {
+        if (Array.isArray(item) && row < values.length) item[1] = values[row];
+      });
+      pairsOf[index] = series.data.filter(Array.isArray);
+    });
+    chart.setOption({
+      series: (option.series || []).map(function (series) {
+        return {
+          name: series.name,
+          data: series.data.map(function (item) {
+            return Array.isArray(item) ? [item[0], item[1]] : item;
+          }),
+        };
+      }),
+    });
+    applyAxes();
+  };
+
   function applyAxes() {
     var live = chart.getModel().getComponent('legend', 0).option;
     var current = (live && live.selected) || visible;
@@ -396,20 +419,114 @@ function initChart(option) {
     return rows;
   }
 
+  function cursorInside() {
+    if (cursorDataX === null || !mStats) return false;
+    return cursorDataX >= mStats.x0 && cursorDataX <= mStats.x1;
+  }
+
+  function currentValue(index) {
+    return cursorDataX !== null && pairsOf[index] ? valueAt(pairsOf[index], cursorDataX) : null;
+  }
+
+  function currentRowsHtml() {
+    if (cursorDataX === null) return '';
+    var rows = '';
+    (option.series || []).forEach(function (series, index) {
+      if (!visible[series.name]) return;
+      var current = currentValue(index);
+      if (current === null || !isFinite(current)) return;
+      rows +=
+        '<tr><td style="text-align:left;padding:1px 8px 1px 0;">' + seriesLabel(index, series.name) + '</td>' +
+        '<td style="text-align:center;padding:1px 8px;">' + compact(convert(index, current)) + '</td></tr>';
+    });
+    if (!rows) return '';
+    return (
+      '<table style="border-collapse:collapse;font-size:11px;margin-top:4px;">' +
+      '<thead><tr><th style="text-align:left;padding:1px 8px 1px 0;">Series</th>' +
+      '<th style="text-align:center;padding:1px 8px;">Current</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table>'
+    );
+  }
+
+  var clockFormat = new Intl.DateTimeFormat(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    fractionalSecondDigits: 3,
+  });
+
+  /** Clock time of the sample at an x value, from the timestamps carried by the page. */
+  function clockAt(x) {
+    var times = window.chartTimes || [];
+    if (times.length === 0) return xFormat(x);
+    var pairs = null;
+    for (var i = 0; i < (option.series || []).length; i++) {
+      if (Array.isArray(option.series[i].data) && option.series[i].data[0] && Array.isArray(option.series[i].data[0])) {
+        pairs = option.series[i].data.filter(Array.isArray);
+        break;
+      }
+    }
+    if (!pairs || pairs.length === 0) return xFormat(x);
+    var lo = 0;
+    var hi = pairs.length - 1;
+    if (x <= pairs[0][0]) lo = 0;
+    else if (x >= pairs[hi][0]) lo = hi;
+    else {
+      while (hi - lo > 1) {
+        var mid = (lo + hi) >> 1;
+        if (pairs[mid][0] <= x) lo = mid;
+        else hi = mid;
+      }
+      if (Math.abs(pairs[hi][0] - x) < Math.abs(pairs[lo][0] - x)) lo = hi;
+    }
+    var stamp = times[lo];
+    if (!stamp) return xFormat(x);
+    return clockFormat.format(new Date(stamp));
+  }
+
   function statsHtml() {
-    if (!mStats) return '<div>Select an interval</div>';
+    if (!mStats) return '<div>Select an interval</div>' + currentRowsHtml();
+    var withCursor = cursorDataX !== null;
     var rows = mStats.rows.map(function (row) {
       var index = (option.series || []).findIndex(function (series) { return series.name === row[0]; });
-      return '<tr><td>' + seriesLabel(index, row[0]) + '</td>' + row
+      var current = withCursor ? currentValue(index) : null;
+      var cells = row
         .slice(1)
-        .map(function (value) { return '<td>' + compact(convert(index, value)) + '</td>'; })
-        .join('') + '</tr>';
+        .map(function (value) { return '<td style="text-align:center;padding:1px 8px;">' + compact(convert(index, value)) + '</td>'; })
+        .join('');
+      return (
+        '<tr><td style="text-align:left;padding:1px 8px 1px 0;">' + seriesLabel(index, row[0]) + '</td>' +
+        (withCursor
+          ? '<td style="text-align:center;padding:1px 8px;">' +
+            (current === null || !isFinite(current) ? '' : compact(convert(index, current))) +
+            '</td>'
+          : '') +
+        cells +
+        '</tr>'
+      );
     }).join('');
+    var head = function (label) {
+      return '<th style="text-align:center;padding:1px 8px;">' + label + '</th>';
+    };
+    var cell = function (value) {
+      return '<td style="text-align:center;padding:1px 8px;">' + value + '</td>';
+    };
+    var empty = cell('');
+    var timeRow =
+      '<tr><td style="text-align:left;padding:1px 8px 1px 0;">Time (local)</td>' +
+      (withCursor ? cell(clockAt(cursorDataX)) : '') +
+      cell(clockAt(mStats.x0)) +
+      cell(clockAt(mStats.x1)) +
+      cell(mStats.duration.toFixed(1) + ' s') +
+      empty + empty + empty +
+      '</tr>';
     return (
       '<table style="border-collapse:collapse;font-size:11px;">' +
-      '<thead><tr><th style="text-align:left;padding:1px 8px 1px 0;">Series</th><th style="padding:1px 8px;">Start</th><th style="padding:1px 8px;">End</th><th style="padding:1px 8px;">Δ</th><th style="padding:1px 8px;">Min</th><th style="padding:1px 8px;">Max</th><th style="padding:1px 8px;">Avg</th></tr></thead>' +
-      '<tbody>' + rows + '</tbody></table>' +
-      '<div style="margin-top:3px;font-size:11px;">Duration: ' + mStats.duration.toFixed(1) + ' s</div>'
+      '<thead><tr><th style="text-align:left;padding:1px 8px 1px 0;">Series</th>' +
+      (withCursor ? head('Current') : '') +
+      head('Start') + head('End') + head('Δ') + head('Min') + head('Max') + head('Avg') +
+      '</tr></thead>' +
+      '<tbody>' + rows + timeRow + '</tbody></table>'
     );
   }
 
@@ -551,6 +668,8 @@ function initChart(option) {
     if (!area || !area.coordRange) return;
     if (mode === 'm') {
       mStats = {
+        x0: area.coordRange[0],
+        x1: area.coordRange[1],
         rows: selectionStats(area.coordRange[0], area.coordRange[1]),
         duration: area.coordRange[1] - area.coordRange[0],
       };
@@ -637,6 +756,7 @@ function initChart(option) {
   }
 
   var cursorPoint = null;
+  var cursorDataX = null;
   var cursorFrame = null;
   var cursorDots = [];
 
@@ -706,6 +826,7 @@ function initChart(option) {
 
   chart.getZr().on('mousemove', function (event) {
     cursorPoint = pixelX(event);
+    cursorDataX = chart.convertFromPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [cursorPoint, 0])[0];
     if (cursorFrame === null) cursorFrame = requestAnimationFrame(flushCursorDots);
   });
 

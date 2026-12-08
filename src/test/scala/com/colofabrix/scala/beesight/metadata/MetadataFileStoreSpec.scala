@@ -17,7 +17,7 @@ final class MetadataFileStoreSpec extends AnyWordSpec, Matchers {
     WorkingPaths(input).run(Config.default).unsafeRunSync()
 
   private def fileWithCut(version: String): MetadataFile =
-    MetadataFile(version, ConfigHash.of("hash"), None, Some(section))
+    MetadataFile(version, ConfigHash.of("hash"), None, Some(section), None, None, None)
 
   "MetadataFileStore.load" should {
 

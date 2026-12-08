@@ -4,7 +4,7 @@ import cats.syntax.all.*
 import com.colofabrix.scala.beesight.config.Config
 import com.colofabrix.scala.beesight.detection.model.*
 import com.colofabrix.scala.beesight.detection.readers.*
-import com.colofabrix.scala.beesight.model.WorkingPaths
+import com.colofabrix.scala.beesight.model.{ WindProfile, WorkingPaths }
 import com.colofabrix.scala.beesight.output.MetricsCsvWriter.given
 import com.colofabrix.scala.beesight.output.chart.ChartGenerator
 import com.colofabrix.scala.beesight.pipeline.Stage
@@ -23,12 +23,13 @@ object StageOutputs {
     finalEvents: FlightEvents,
     metrics: Option[Vector[FlightMetric]],
     swoop: Option[SwoopData],
+    wind: Option[WindProfile],
     paths: WorkingPaths,
   ): IOConfig[Unit] =
     for
       gps     = summon[FlysightReader[A]]
       config <- IOConfig.ask
-      _      <- processedOutputs[A](config, retained, metrics, swoop, paths, p => Some((gps.lat(p), gps.lon(p))))
+      _      <- processedOutputs[A](config, retained, metrics, swoop, wind, paths, p => Some((gps.lat(p), gps.lon(p))))
       _      <- metricsCsv(config, finalEvents, metrics, paths)
       _      <- swoopJson(config, swoop, paths)
     yield ()
@@ -38,6 +39,7 @@ object StageOutputs {
     retained: Vector[(FlightEvents, A)],
     metrics: Option[Vector[FlightMetric]],
     swoop: Option[SwoopData],
+    wind: Option[WindProfile],
     paths: WorkingPaths,
     position: A => Option[(Double, Double)],
   ): IOConfig[Unit] =
@@ -45,7 +47,7 @@ object StageOutputs {
       .emits(retained)
       .broadcastThrough(
         OutputCsvWriter(cfg).writePipe(paths.outputFile),
-        ChartGenerator(cfg).chartPipe[A](paths.chartHtml, metrics, swoop, position),
+        ChartGenerator(cfg).chartPipe[A](paths.chartHtml, metrics, swoop, wind, position),
         SummaryOutput(cfg).printStagesPipe,
       )
       .compile

@@ -4,7 +4,7 @@ import cats.effect.IO
 import cats.syntax.all.*
 import com.colofabrix.scala.beesight.IOConfig
 import com.colofabrix.scala.beesight.metadata.StoredConversions.*
-import com.colofabrix.scala.beesight.model.WorkingPaths
+import com.colofabrix.scala.beesight.model.{ WindProfile, WorkingPaths }
 import com.colofabrix.scala.beesight.output.CsvFileCutter
 import com.colofabrix.scala.beesight.pipeline.JumpEventsStage
 import java.nio.charset.StandardCharsets
@@ -34,17 +34,22 @@ object MetadataFileStore {
   def save(
     events: JumpEventsStage.DetectedEvents[?],
     cut: CsvFileCutter.CutResult[?],
+    wind: Option[WindProfile],
     allPaths: WorkingPaths,
   ): IOConfig[Unit] =
     IOConfig
       .ask
       .flatMap { config =>
+        val metrics = config.detectionConfig.metrics
         val updated =
           MetadataFile(
             version,
             events.configHash,
             Some(events.storedEvents),
             Some(cut.summary.toStored),
+            wind,
+            Some(metrics.mass.value),
+            Some(metrics.planformArea.value),
           )
 
         save(updated, allPaths.metadataFile).whenA(!config.global.dryRun).to[IOConfig]

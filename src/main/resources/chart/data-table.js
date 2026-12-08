@@ -202,6 +202,15 @@ function initDataTab(option, times) {
     });
   });
 
+  /** Re-reads the series values (they are mutated in place by the wind correction) and repaints the table. */
+  window.refreshDataTable = function () {
+    series.forEach(function (item, index) {
+      values[index] = (item.data || []).filter(Array.isArray);
+    });
+    render();
+    renderPills();
+  };
+
   function fit() {
     if (!wrap || wrap.offsetParent === null) return;
     var top = wrap.getBoundingClientRect().top;

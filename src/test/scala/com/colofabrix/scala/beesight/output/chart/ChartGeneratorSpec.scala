@@ -2,6 +2,7 @@ package com.colofabrix.scala.beesight.output.chart
 
 import com.colofabrix.scala.beesight.detection.config.{ Altitude, Angle, Speed }
 import com.colofabrix.scala.beesight.detection.model.*
+import com.colofabrix.scala.beesight.model.AirData
 import io.circe.Json
 import io.circe.syntax.*
 import java.time.{ Duration, Instant }
@@ -503,7 +504,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       settings should include("Show swoop points")
       page should include("Detected Flight Stages")
       List("maps", "wind").foreach(name => panelOf(page, name) should not include "id=\"chart\"")
-      panelOf(page, "wind") should include("class=\"placeholder\"")
+      panelOf(page, "wind") should include("id=\"wind-card\"")
       panelOf(page, "maps") should include("id=\"map\"")
       page.indexOf("<div id=\"header\">") should be < page.indexOf("<h1>")
     }
@@ -843,6 +844,36 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       ChartMap.payloadJson(noGps, Some(swoop)) shouldBe None
     }
 
+    "embeds the wind correction controls in the Wind tab" in {
+      val page = pageOf(state, Some(metrics), Some(swoop))
+
+      List(
+        "id=\"wind-card\"",
+        "id=\"wind-layout\"",
+        "id=\"wind-alt-strip\"",
+        "id=\"wind-wheel\"",
+        "id=\"wind-select-plane\"",
+        "id=\"wind-select-freefall\"",
+        "id=\"wind-select-canopy\"",
+        "id=\"wind-select-all\"",
+        "name=\"wind-mode\" value=\"none\" checked",
+        "name=\"wind-mode\" value=\"single\"",
+        "name=\"wind-mode\" value=\"layered\"",
+        "id=\"wind-single-speed\"",
+        "id=\"wind-single-from\"",
+        "id=\"wind-layers-body\"",
+        "id=\"wind-add-layer\"",
+        "id=\"wind-toggle\"",
+        ">Uniform wind<",
+        "id=\"wind-fetch\"",
+        "id=\"wind-online-badge\"",
+        "var windSite = ",
+        "window.initWind = function",
+      ).foreach(fragment => page should include(fragment))
+
+      page.split("class=\"wind-chip\"").length - 1 shouldBe 3
+    }
+
     "embeds the map in the Maps tab" in {
       val page = pageOf(state, Some(metrics), Some(swoop))
 
@@ -887,7 +918,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
   }
 
   private def pageOf[A](state: ChartState[A], metrics: Option[Vector[FlightMetric]], swoop: Option[SwoopData]): String =
-    ChartHtml.build(state, metrics, swoop, "flysight_sample.csv")
+    ChartHtml.build(state, metrics, swoop, AirData(None, Some(90.0), Some(2.0), 4), "flysight_sample.csv")
 
   private def panelOf(page: String, name: String): String =
     val start = page.indexOf(s"<section id=\"tab-$name\"")

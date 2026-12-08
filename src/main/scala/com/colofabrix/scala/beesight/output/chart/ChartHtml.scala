@@ -1,6 +1,8 @@
 package com.colofabrix.scala.beesight.output.chart
 
 import com.colofabrix.scala.beesight.detection.model.*
+import com.colofabrix.scala.beesight.model.AirData
+import io.circe.syntax.*
 
 /**
  * Renders the chart HTML: one figure with all the available traces, a legend to toggle them, and the detected points
@@ -25,6 +27,7 @@ private[beesight] object ChartHtml {
   private lazy val mapInitJs    = resource("/chart/map-init.js")
   private lazy val swoopPlotsJs = resource("/chart/swoop-plots.js")
   private lazy val dataTableJs  = resource("/chart/data-table.js")
+  private lazy val windJs       = resource("/chart/wind.js")
 
   private def swoopContent(swoop: Option[SwoopData]): String =
     if swoop.isDefined then ChartInfoTables.swoopTableJs(swoop)
@@ -56,6 +59,7 @@ private[beesight] object ChartHtml {
       s"""    <div id="swoop-modes">
          |      <button class="pill mode-z active" data-mode="z">Zoom (Z)</button>
          |      <button class="pill mode-m" data-mode="m">Measure (M)</button>
+         |      <button type="button" class="wind-chip" hidden>Apply wind correction</button>
          |    </div>
          |    <div id="swoop-plots">
          |$body
@@ -67,6 +71,7 @@ private[beesight] object ChartHtml {
     state: ChartState[A],
     metrics: Option[Vector[FlightMetric]],
     swoop: Option[SwoopData],
+    airData: AirData,
     fileName: String,
   ): String =
     val track        = ChartState.track(state)
@@ -94,6 +99,13 @@ private[beesight] object ChartHtml {
       swoopJson.fold("    var swoopGz = null;")(
         json => s"""    var swoopGz = "${ChartPayload.gzipBase64(json.noSpaces)}";""",
       )
+    val airScript = s"""    var airData = ${airData.asJson.dropNullValues.noSpaces};"""
+    val siteJson  = ChartState.track(state).find((lat, lon) => lat != 0.0 && lon != 0.0)
+    val siteScript =
+      siteJson.fold("    var windSite = null;") { (lat, lon) =>
+        val at = state.times.headOption.map(_.toString).getOrElse("")
+        s"""    var windSite = {"latitude": $lat, "longitude": $lon, "time": "${at}"};"""
+      }
     s"""<!DOCTYPE html>
        |<html>
        |<head>
@@ -138,6 +150,39 @@ private[beesight] object ChartHtml {
        |    .swoop-stats td:first-child { text-align: left; }
        |    .swoop-stat-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
        |    #swoop-modes { display: flex; gap: 6px; margin: 6px 0 16px 8px; }
+       |    [hidden] { display: none !important; }
+       |    .wind-chip { display: inline-block; margin-left: auto; padding: 4px 14px; border: none; border-radius: 14px; background: #ff0000; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: 0.2px; align-self: center; cursor: pointer; }
+       |    .wind-chip.off { background: #a00000; }
+       |    #wind-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; align-items: start; }
+       |    #wind-tool-left { display: flex; flex-direction: column; gap: 8px; min-width: 0; justify-content: flex-end; }
+       |    #wind-alt-strip { height: 150px; }
+       |    #wind-wheel { height: 456px; }
+       |    #wind-tool-right { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+       |    #wind-tool-right h3 { margin-top: 0; }
+       |    #wind-modes { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+       |    #wind-tool-controls { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; border-top: 1px solid #eee; padding-top: 8px; }
+       |    #wind-stage-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+       |    #wind-stage-buttons .pill { margin: 0; }
+       |    .wind-tool-off #wind-tool-left { opacity: 0.45; }
+       |    .wind-tool-off #wind-tool-left, .wind-tool-off #wind-fit { pointer-events: none; }
+       |    .wind-hint { margin: 0; font-size: 12px; color: #555; }
+       |    .wind-source { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 10px; background: #e3f2fd; color: #1565c0; font-size: 11px; font-weight: 600; vertical-align: middle; }
+       |    .wind-notice { margin: 6px 0 0; font-size: 12px; color: #b00020; }
+       |    .wind-notice[hidden] { display: none; }
+       |    #wind-modes { flex-direction: row; flex-wrap: wrap; gap: 18px; }
+       |    #data-pills-row { display: flex; align-items: center; gap: 10px; }
+       |    #data-pills-row #data-pills { flex: 1 1 auto; }
+       |    #wind-card .pill { margin: 4px 6px 4px 0; }
+       |    #wind-card .wind-table .pill { margin: 0; }
+       |    #wind-single input, #wind-layers input[type="number"] { width: 46px; padding: 1px 4px; text-align: right; -moz-appearance: textfield; appearance: textfield; }
+       |    #wind-single input::-webkit-outer-spin-button, #wind-single input::-webkit-inner-spin-button,
+       |    #wind-layers input::-webkit-outer-spin-button, #wind-layers input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+       |    #wind-card .wind-table { border-collapse: collapse; margin: 6px 0; }
+       |    #wind-card .wind-table th, #wind-card .wind-table td { padding: 2px 8px; text-align: left; font-size: 12px; }
+       |    #wind-card .wind-table input { width: 76px; }
+       |    #wind-actions { display: flex; gap: 8px; margin: 14px 0 4px; }
+       |    #wind-toggle { margin: 6px 0 8px; }
+       |    #wind-toggle.wind-on { background: #ff0000; border-color: #ff0000; color: #fff; }
        |    .card { background: white; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); max-width: 760px; overflow: hidden; }
        |    .card h3 { margin: 0; padding: 12px 18px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #555; background: #fafafa; border-bottom: 1px solid #eee; }
        |    .card table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -209,6 +254,7 @@ private[beesight] object ChartHtml {
        |    <button id="pill-exit" class="pill set">Set Exit time (X)</button>
        |    <button id="pill-ground" class="pill set">Set Ground (N)</button>
        |    <label><input type="checkbox" id="tooltip-toggle" checked> Tooltip</label>
+       |    <button type="button" class="wind-chip" hidden>Apply wind correction</button>
        |  </div>
        |  <div id="chart"></div>
        |  <div id="flight-stages">
@@ -222,12 +268,55 @@ private[beesight] object ChartHtml {
        |${swoopPlots(swoopJson.isDefined)}
        |${swoopContent(swoop)}
        |  </section>
-       |  <section id="tab-wind" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-wind"><p class="placeholder">No wind content yet.</p></section>
+       |  <section id="tab-wind" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-wind">
+       |    <div class="card" id="wind-card">
+       |      <div id="wind-layout">
+       |        <div id="wind-tool-left">
+       |          <div id="wind-wheel"></div>
+       |          <div id="wind-alt-strip"></div>
+       |        </div>
+       |        <div id="wind-tool-right">
+       |          <h3>Wind correction <span class="wind-source" id="wind-online-badge" hidden>Online wind</span></h3>
+       |          <div id="wind-modes">
+       |            <label class="setting-row"><input type="radio" name="wind-mode" value="none" checked> <span>None</span></label>
+       |            <label class="setting-row"><input type="radio" name="wind-mode" value="single"> <span>Uniform wind</span></label>
+       |            <label class="setting-row"><input type="radio" name="wind-mode" value="layered"> <span>Wind by altitude</span></label>
+       |          </div>
+       |          <div id="wind-actions">
+       |            <button class="pill mode-z" id="wind-toggle">Apply wind correction</button>
+       |            <button class="pill set" id="wind-fetch" hidden>Fetch online wind</button>
+       |          </div>
+       |          <div id="wind-tool-controls">
+       |            <p class="wind-hint">Drag a range on the altitude graph, or pick a stage: the drift circle is fitted to it and stored, waiting for Apply.</p>
+       |            <div id="wind-stage-buttons">
+       |              <button class="pill set" id="wind-select-plane">Plane</button>
+       |              <button class="pill set" id="wind-select-freefall">Freefall</button>
+       |              <button class="pill set" id="wind-select-canopy">Canopy</button>
+       |              <button class="pill set" id="wind-select-all">Whole flight</button>
+       |            </div>
+       |            <p class="wind-hint" id="wind-fit-stats"></p>
+       |          </div>
+       |          <div id="wind-single" class="setting-rows" hidden>
+       |            <label class="setting-row"><span>Speed (<span id="wind-unit-speed">mph</span>)</span><input type="number" id="wind-single-speed" min="0" step="1" value="0"></label>
+       |            <label class="setting-row"><span>From (degrees)</span><input type="number" id="wind-single-from" min="0" max="359" step="1" value="0"></label>
+       |          </div>
+       |          <div id="wind-layers" hidden>
+       |            <table class="wind-table">
+       |              <thead><tr><th>Altitude (<span id="wind-unit-height">ft</span>)</th><th>Speed (<span id="wind-unit-speed-2">mph</span>)</th><th>From (&deg;)</th><th></th></tr></thead>
+       |              <tbody id="wind-layers-body"></tbody>
+       |            </table>
+       |            <button class="pill set" id="wind-add-layer">Add level</button>
+       |          </div>
+       |          <p class="wind-notice" id="wind-notice" hidden></p>
+       |        </div>
+       |      </div>
+       |    </div>
+       |  </section>
        |  <section id="tab-data" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-data">
        |    <div class="card" id="data-card">
        |      <h3>Flight Data</h3>
        |      <div id="data-columns"></div>
-       |      <div id="data-pills"></div>
+       |      <div id="data-pills-row"><div id="data-pills"></div><button type="button" class="wind-chip" hidden>Apply wind correction</button></div>
        |      <div id="data-table-wrap"></div>
        |    </div>
        |  </section>
@@ -293,6 +382,7 @@ private[beesight] object ChartHtml {
        |  <script>__MAP_INIT__</script>
        |  <script>__SWOOP_PLOTS__</script>
        |  <script>__DATA_TABLE__</script>
+       |  <script>__WIND__</script>
        |  <script>
        |    (function () {
        |      var height = document.getElementById('unit-height');
@@ -309,6 +399,8 @@ private[beesight] object ChartHtml {
        |    var chartDefaults = ${ChartPayload.roundNumbers(ChartOption.chartDefaultsJson(state, metrics)).noSpaces};
        |${mapScript}
        |${swoopScript}
+       |${airScript}
+       |${siteScript}
        |    var optionGz = "${ChartPayload.gzipBase64(ChartPayload.roundNumbers(ChartOption.option(state, metrics, swoop)).noSpaces)}";
        |    (async function () {
        |      try {
@@ -316,8 +408,10 @@ private[beesight] object ChartHtml {
        |        var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
        |        var option = JSON.parse(await new Response(stream).text());
        |        var chartTimes = option.times || [];
+       |        window.chartTimes = chartTimes;
        |        delete option.times;
        |        initChart(option);
+       |        if (typeof window.initWind === 'function') window.initWind(option, chartTimes);
        |        var dataShown = false;
        |        window.showDataTable = function () {
        |          if (typeof initDataTab === 'function') {
@@ -351,5 +445,6 @@ private[beesight] object ChartHtml {
       .replace("__MAP_INIT__", if mapJson.isEmpty then "" else mapInitJs)
       .replace("__SWOOP_PLOTS__", if swoopJson.isEmpty then "" else swoopPlotsJs)
       .replace("__DATA_TABLE__", dataTableJs)
+      .replace("__WIND__", windJs)
 
 }
