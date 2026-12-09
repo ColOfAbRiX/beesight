@@ -920,5 +920,6 @@ function initChart(option) {
   setMode('z');
 
   window.syncMapWindow = syncMapWindow;
+  window.chartSeries = function () { return option.series; };
 }
 

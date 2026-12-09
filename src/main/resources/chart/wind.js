@@ -371,6 +371,7 @@
     state.active = !!corrected;
     refreshChips();
     refreshBadge();
+    window.dispatchEvent(new Event('beesight-wind'));
   }
 
   function maybeUpdate() {
@@ -1532,6 +1533,9 @@
     refreshToolState();
     refreshBadge();
     fitStatsText();
+
+    window.windActive = function () { return state.active; };
+    window.windAt = windVectorAt;
   }
 
   /** Lets the page and the tests read the current correction state. */

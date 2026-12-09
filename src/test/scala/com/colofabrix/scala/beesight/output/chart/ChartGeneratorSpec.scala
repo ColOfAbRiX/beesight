@@ -506,7 +506,25 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       List("maps", "wind").foreach(name => panelOf(page, name) should not include "id=\"chart\"")
       panelOf(page, "wind") should include("id=\"wind-card\"")
       panelOf(page, "maps") should include("id=\"map\"")
-      page.indexOf("<div id=\"header\">") should be < page.indexOf("<h1>")
+      page.indexOf("<div id=\"header\">") should be < page.indexOf("<h1 title=")
+    }
+
+    "renders the drag polar tab and inlines its script" in {
+      val page = pageOf(state, Some(metrics), None)
+
+      List(
+        "id=\"tab-polar\"",
+        "id=\"polar-chart\"",
+        "function initPolar",
+      ).foreach(fragment => page should include(fragment))
+    }
+
+    "disables the drag polar tab when the file carries no metrics" in {
+      val page = pageOf(state, None, None)
+
+      page should include(
+        "<button class=\"tab\" id=\"tabbtn-polar\" data-tab=\"polar\" role=\"tab\" aria-controls=\"tab-polar\" aria-selected=\"false\" disabled>Aerodynamic</button>",
+      )
     }
 
     "titles the page with the charted file" in {

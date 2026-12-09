@@ -28,6 +28,7 @@ private[beesight] object ChartHtml {
   private lazy val swoopPlotsJs = resource("/chart/swoop-plots.js")
   private lazy val dataTableJs  = resource("/chart/data-table.js")
   private lazy val windJs       = resource("/chart/wind.js")
+  private lazy val polarJs      = resource("/chart/polar.js")
 
   private def swoopContent(swoop: Option[SwoopData]): String =
     if swoop.isDefined then ChartInfoTables.swoopTableJs(swoop)
@@ -76,6 +77,7 @@ private[beesight] object ChartHtml {
   ): String =
     val track        = ChartState.track(state)
     val swoopTabAttr = if swoop.isEmpty then " disabled" else ""
+    val polarTabAttr = if metrics.exists(_.nonEmpty) then "" else " disabled"
     val mapJson      = ChartMap.payloadJson(state, swoop).map(_.noSpaces)
     val mapBody =
       if mapJson.isEmpty then
@@ -117,17 +119,17 @@ private[beesight] object ChartHtml {
        |    :root { --accent: #e8a33d; --accent-ink: #966000; }
        |    #header { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 16px; align-items: end; margin: 0 0 6px; }
        |    #tabs { display: flex; gap: 2px; justify-self: start; min-width: 0; overflow: hidden; }
-       |    h1 { grid-column: 2; color: #333; font-size: 26px; line-height: 32px; margin: 0; text-align: center; pointer-events: none; }
+       |    h1 { grid-column: 2; color: #333; font-size: 26px; line-height: 32px; margin: 0; text-align: center; max-width: max(160px, calc(100vw - 900px)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
        |    .brand { letter-spacing: -0.01em; }
        |    .title-dot { color: #9aa0a6; margin: 0 10px; }
        |    :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
-       |    @media (max-width: 1400px) and (min-width: 1256px) { h1 { font-size: 20px; } }
-       |    @media (max-width: 1255px) {
+       |    @media (max-width: 1056px) {
        |      #header { grid-template-columns: 1fr; }
        |      #tabs { grid-row: 2; flex-wrap: wrap; overflow: visible; }
-       |      h1 { grid-column: 1; grid-row: 1; font-size: 20px; }
+       |      h1 { grid-column: 1; grid-row: 1; font-size: 20px; max-width: none; }
        |    }
-       |    .tab { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 4px 12px; font-size: 14px; font-family: inherit; color: #666; cursor: pointer; }
+       |    .tab { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 4px 8px; font-size: 14px; font-family: inherit; color: #666; cursor: pointer; white-space: nowrap; }
+       |    @media (max-width: 1480px) { .tab { padding: 4px 6px; font-size: 13px; } h1 { font-size: 20px; } }
        |    .tab:hover { color: #333; }
        |    .tab:disabled, .tab:disabled:hover { color: #c4c4c4; cursor: default; }
        |    .tab.active { color: var(--accent-ink); border-bottom-color: var(--accent-ink); font-weight: 600; }
@@ -226,6 +228,7 @@ private[beesight] object ChartHtml {
        |    #toolbar label { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
        |    #toolbar select { font-size: 13px; font-family: inherit; }
        |    .pill { display: inline-block; padding: 4px 12px; border: none; border-radius: 12px; color: #1a1a1a; font-size: 13px; cursor: pointer; font-family: inherit; }
+       |    .pill:disabled { opacity: 0.5; cursor: default; }
        |    .mode-z { background: #eceff1; border: 1px solid #b0bec5; }
        |    .mode-z.active { background: var(--accent); border-color: var(--accent); color: #1a1a1a; }
        |    .mode-m { background: #eceff1; border: 1px solid #b0bec5; }
@@ -233,6 +236,22 @@ private[beesight] object ChartHtml {
        |    .set { background: #eceff1; color: #1a1a1a; border: 1px solid #b0bec5; }
        |    .set.armed { background: #c0392b; color: #fff; }
        |    #chart { width: 100%; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+       |    #polar-chart { width:100%; height:62vh; min-height:420px; background:#fff; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+       |    #polar-layout { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:10px; align-items:start; }
+       |    #polar-left, #polar-right { min-width:0; }
+       |    #polar-hint { margin:0 0 8px; }
+       |    @media (max-width: 1100px) { #polar-layout { grid-template-columns:1fr; } }
+       |    #polar-strip { height:140px; background:#fff; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); margin-bottom:8px; grid-column:1 / -1; }
+       |    #polar-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:8px; }
+       |    #polar-toolbar label { font-size:13px; display:flex; align-items:center; gap:4px; }
+       |    .polar-sep { width:10px; }
+       |    #polar-actions { display:flex; flex-wrap:wrap; gap:6px; padding:10px 18px 0; }
+       |    #polar-card table { font-size:11px; }
+       |    #polar-card th, #polar-card td { padding:4px 5px; }
+       |    #polar-card td { white-space:nowrap; }
+       |    #polar-card td:last-child { white-space:normal; }
+       |    #polar-fit { padding:8px 18px; font-size:12px; color:#555; }
+       |    .pill.toggled { background:#d6e4f0; border-color:#90b4d6; }
        |    #map-toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
        |    #map-toolbar label { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
        |    #map-notice { font-size: 13px; color: #c0392b; }
@@ -250,10 +269,11 @@ private[beesight] object ChartHtml {
        |      <button class="tab" id="tabbtn-maps" data-tab="maps" role="tab" aria-controls="tab-maps" aria-selected="false">Maps</button>
        |      <button class="tab" id="tabbtn-swoop" data-tab="swoop" role="tab" aria-controls="tab-swoop" aria-selected="false"${swoopTabAttr}>Swoop</button>
        |      <button class="tab" id="tabbtn-wind" data-tab="wind" role="tab" aria-controls="tab-wind" aria-selected="false">Wind</button>
+       |      <button class="tab" id="tabbtn-polar" data-tab="polar" role="tab" aria-controls="tab-polar" aria-selected="false"${polarTabAttr}>Aerodynamic</button>
        |      <button class="tab" id="tabbtn-data" data-tab="data" role="tab" aria-controls="tab-data" aria-selected="false">Data</button>
        |      <button class="tab" id="tabbtn-settings" data-tab="settings" role="tab" aria-controls="tab-settings" aria-selected="false">Settings</button>
        |    </nav>
-       |    <h1><span class="brand">Beesight</span><span class="title-dot">·</span>${fileName}</h1>
+       |    <h1 title="${fileName}"><span class="brand">Beesight</span><span class="title-dot">·</span>${fileName}</h1>
        |  </div>
        |  <section id="tab-flight" class="tab-panel active" role="tabpanel" aria-labelledby="tabbtn-flight">
        |  <div id="toolbar">
@@ -322,6 +342,38 @@ private[beesight] object ChartHtml {
        |      </div>
        |    </div>
        |  </section>
+       |  <section id="tab-polar" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-polar">
+       |    <div id="polar-toolbar">
+       |      <button class="pill mode-z active" id="polar-view-drag">Drag polar</button>
+       |      <button class="pill mode-z" id="polar-view-speed">Speed polar</button>
+       |      <span class="polar-sep"></span>
+       |      <button class="pill set" id="polar-stage-all">Whole flight</button>
+       |      <button class="pill set" id="polar-stage-freefall">Freefall</button>
+       |      <button class="pill set" id="polar-stage-canopy">Canopy</button>
+       |      <label><input type="checkbox" id="polar-steady" checked> Steady samples only</label>
+       |      <button class="pill set" id="polar-range-clear" disabled>Clear range</button>
+       |    </div>
+       |    <p class="wind-hint" id="polar-hint">Drag a band on the altitude profile to fit that altitude range.</p>
+       |    <div id="polar-layout">
+       |    <div id="polar-strip"></div>
+       |    <div id="polar-left">
+       |    <div id="polar-chart"></div>
+       |    </div>
+       |    <div id="polar-right">
+       |    <div class="card" id="polar-card">
+       |      <h3>Operating points</h3>
+       |      <div id="polar-actions">
+       |        <button class="pill set toggled" id="polar-best-glide">Best glide</button>
+       |        <button class="pill set toggled" id="polar-min-sink">Min sink</button>
+       |        <button class="pill set toggled" id="polar-max-speed">Max speed</button>
+       |        <button class="pill set" id="polar-into-wind">Into wind</button>
+       |      </div>
+       |      <div id="polar-fit"></div>
+       |      <div id="polar-readout"></div>
+       |    </div>
+       |    </div>
+       |    </div>
+       |  </section>
        |  <section id="tab-data" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-data">
        |    <div class="card" id="data-card">
        |      <h3>Flight Data</h3>
@@ -359,6 +411,7 @@ private[beesight] object ChartHtml {
        |        });
        |        if (tab.dataset.tab === 'maps' && window.showTrackMap) { window.showTrackMap(); }
        |        if (tab.dataset.tab === 'swoop' && window.showSwoopPlots) { window.showSwoopPlots(); }
+       |        if (tab.dataset.tab === 'polar' && window.showPolar) { window.showPolar(); }
        |        if (tab.dataset.tab === 'data' && window.showDataTable) { window.showDataTable(); }
        |        if (typeof window.syncTableUnits === 'function') { window.syncTableUnits(); }
        |        window.dispatchEvent(new Event('resize'));
@@ -393,6 +446,7 @@ private[beesight] object ChartHtml {
        |  <script>__SWOOP_PLOTS__</script>
        |  <script>__DATA_TABLE__</script>
        |  <script>__WIND__</script>
+       |  <script>__POLAR__</script>
        |  <script>
        |    (function () {
        |      var height = document.getElementById('unit-height');
@@ -422,6 +476,7 @@ private[beesight] object ChartHtml {
        |        delete option.times;
        |        initChart(option);
        |        if (typeof window.initWind === 'function') window.initWind(option, chartTimes);
+       |        if (typeof window.initPolar === 'function') window.initPolar();
        |        var dataShown = false;
        |        window.showDataTable = function () {
        |          if (typeof initDataTab === 'function') {
@@ -456,5 +511,6 @@ private[beesight] object ChartHtml {
       .replace("__SWOOP_PLOTS__", if swoopJson.isEmpty then "" else swoopPlotsJs)
       .replace("__DATA_TABLE__", dataTableJs)
       .replace("__WIND__", windJs)
+      .replace("__POLAR__", polarJs)
 
 }

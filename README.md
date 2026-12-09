@@ -204,6 +204,12 @@ The report is one self-contained page — no network access is needed — with a
   correction rebuilds every velocity-derived measure from the air vector — speeds, course, course rate, glide ratio,
   dive angle and rate, turn rate, accelerations, energy and the lift/drag coefficients — while recorded positions
   and distances stay on the ground.
+- **Aerodynamic** — the glide polar of the flight in two views: the drag polar plots lift coefficient against drag
+  coefficient with the fitted curve and its tangent from the origin, and the speed polar plots sink rate against
+  horizontal speed with the same curve, the best-glide tangent and, with a wind correction applied, the wind tangent.
+  A stage picker and an altitude band brushed on the time strip choose the window, a steady-samples filter keeps only
+  the settled part of the flight, and four operating points — best glide, min sink, max speed and into wind — are
+  marked on the chart and tabulated with their speeds, sink rates, glide ratios and gains.
 - **Data** — the numeric twin of the chart: every charted series as columns at full sample resolution, with
   the jump and swoop rows highlighted and the units following Settings.
 - **Settings** — the page-wide controls: show/hide jump points, show/hide swoop points, and the height unit
