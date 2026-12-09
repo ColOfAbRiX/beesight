@@ -523,7 +523,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       val page = pageOf(state, None, None)
 
       page should include(
-        "<button class=\"tab\" id=\"tabbtn-polar\" data-tab=\"polar\" role=\"tab\" aria-controls=\"tab-polar\" aria-selected=\"false\" disabled>Aerodynamic</button>",
+        "<button class=\"tab\" id=\"tabbtn-polar\" data-tab=\"polar\" role=\"tab\" aria-controls=\"tab-polar\" aria-selected=\"false\" disabled>Aerodynamics</button>",
       )
     }
 
@@ -867,13 +867,11 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
 
       List(
         "id=\"wind-card\"",
+        "id=\"wind-stage-buttons\"",
+        "spansFromChart",
         "id=\"wind-layout\"",
         "id=\"wind-alt-strip\"",
         "id=\"wind-wheel\"",
-        "id=\"wind-select-plane\"",
-        "id=\"wind-select-freefall\"",
-        "id=\"wind-select-canopy\"",
-        "id=\"wind-select-all\"",
         "name=\"wind-mode\" value=\"none\" checked",
         "name=\"wind-mode\" value=\"single\"",
         "name=\"wind-mode\" value=\"layered\"",
@@ -884,12 +882,11 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "id=\"wind-toggle\"",
         ">Uniform wind<",
         "id=\"wind-fetch\"",
-        "id=\"wind-online-badge\"",
         "var windSite = ",
         "window.initWind = function",
       ).foreach(fragment => page should include(fragment))
 
-      page.split("class=\"wind-chip\"").length - 1 shouldBe 3
+      page.split("class=\"wind-chip\"").length - 1 shouldBe 4
     }
 
     "embeds the map in the Maps tab" in {
@@ -899,11 +896,8 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "id=\"map\"",
         "id=\"map-stages\"",
         "id=\"map-swoop\"",
-        "id=\"map-fit-all\"",
-        "id=\"map-fit-jump\"",
-        "id=\"map-fit-freefall\"",
-        "id=\"map-fit-canopy\"",
-        "id=\"map-fit-swoop\"",
+        "id=\"map-sections\"",
+        "spansFromMap",
         "Leaflet 1.9.4",
         "var mapGz = \"",
       ).foreach(

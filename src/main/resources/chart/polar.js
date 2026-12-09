@@ -33,12 +33,12 @@
     view: 'drag',
     stage: null,
     steady: true,
-    altitude: null,
+    range: null,
   };
 
   var toggles = { glide: true, sink: true, speed: true, wind: false };
   var chart = null;
-  var strip = null;
+  var stripModule = null;
 
   //  Units and air  //
 
@@ -133,13 +133,23 @@
   function stageRanges(xs, markers) {
     var first = xs.length > 0 ? xs[0] : NaN;
     var last = xs.length > 0 ? xs[xs.length - 1] : NaN;
+    var takeoff = markers['Takeoff'];
     var exit = markers['Exit'];
     var canopy = markers['Canopy'];
     var landing = isFinite(markers['Landing']) ? markers['Landing'] : last;
+    var turn = markers['Turn initiation'];
+    var start = isFinite(takeoff) ? takeoff : first;
+    var end = isFinite(markers['Landing']) ? landing : last;
+    function span(id, from, to) {
+      return { id: id, from: from, to: to, enabled: isFinite(from) && isFinite(to) && from <= to };
+    }
     return [
-      { id: 'all', from: first, to: last, enabled: isFinite(first) && isFinite(last) },
-      { id: 'freefall', from: exit, to: canopy, enabled: isFinite(exit) && isFinite(canopy) && exit <= canopy },
-      { id: 'canopy', from: canopy, to: landing, enabled: isFinite(canopy) && isFinite(landing) && canopy <= landing },
+      span('all', start, end),
+      span('plane', takeoff, exit),
+      span('jump', exit, landing),
+      span('freefall', exit, canopy),
+      span('canopy', canopy, landing),
+      span('swoop', turn, landing),
     ];
   }
 
@@ -400,9 +410,9 @@
 
   //  The fitted window  //
 
-  function inBand(altitude) {
-    if (!state.altitude) return true;
-    return isFinite(altitude) && altitude >= state.altitude.low && altitude <= state.altitude.high;
+  function inRange(x) {
+    if (!state.range) return true;
+    return isFinite(x) && x >= state.range.from && x <= state.range.to;
   }
 
   function collect(range, data) {
@@ -411,8 +421,9 @@
     var stageCount = 0;
     data.xs.forEach(function (x, index) {
       if (!(x >= range.from - 1e-9 && x <= range.to + 1e-9)) return;
+      if (!inRange(x)) return;
       var sample = sampleAt(data, index);
-      if (!sample || !inBand(sample.altitude)) return;
+      if (!sample) return;
       stageCount += 1;
       allSamples.push(sample);
       var steady = steadyAt(data, index);
@@ -442,15 +453,18 @@
     if (data.xs.length === 0 || !data.horizontal || !data.vertical) return empty;
 
     var ranges = stageRanges(data.xs, data.markers);
-    var range = ranges.filter(function (candidate) {
+    var stageRange = ranges.filter(function (candidate) {
       return candidate.id === state.stage && candidate.enabled;
     })[0];
-    if (!range) {
+    if (!stageRange) {
       state.stage = chooseStage(ranges, data);
-      range = ranges.filter(function (candidate) { return candidate.id === state.stage; })[0];
+      stageRange = ranges.filter(function (candidate) { return candidate.id === state.stage; })[0];
     }
-    if (!range || !range.enabled) return empty;
+    if (!stageRange || !stageRange.enabled) return empty;
 
+    var range = state.range
+      ? { id: null, from: state.range.from, to: state.range.to, enabled: true }
+      : stageRange;
     var collected = collect(range, data);
     var fitted = fitPolar(collected.samples);
     var fit = fitted.error ? null : fitted;
@@ -817,123 +831,6 @@
     return chart;
   }
 
-  //  Altitude strip  //
-
-  function stripData(data) {
-    var factor = heightFactor();
-    var points = [];
-    data.xs.forEach(function (x, index) {
-      var altitude = data.altitude[index] * factor;
-      if (isFinite(x) && isFinite(altitude)) points.push([x, altitude]);
-    });
-    return points;
-  }
-
-  function bandArea() {
-    if (!state.altitude) return [];
-    var factor = heightFactor();
-    return [[
-      { yAxis: state.altitude.low * factor },
-      { yAxis: state.altitude.high * factor },
-    ]];
-  }
-
-  function ensureStrip() {
-    if (strip) return strip;
-    if (typeof echarts === 'undefined') return null;
-    var box = document.getElementById('polar-strip');
-    if (!box) return null;
-    strip = echarts.init(box, null, { useDirtyRect: true });
-    strip.on('brushEnd', function (event) {
-      var area = event && event.areas && event.areas[0];
-      if (!area || !area.coordRange) return;
-      var factor = heightFactor();
-      var low = Math.min(area.coordRange[0], area.coordRange[1]) / factor;
-      var high = Math.max(area.coordRange[0], area.coordRange[1]) / factor;
-      state.altitude = { low: low, high: high };
-      draw();
-      armStripBrush();
-    });
-    return strip;
-  }
-
-  function renderStrip(data) {
-    if (!visible() || !ensureStrip()) return;
-    var unit = units().heightUnit;
-    strip.setOption(
-      {
-        animation: false,
-        aria: { enabled: true, label: { description: 'Altitude over time, brushed to pick the band used by the polar.' } },
-        grid: { left: 78, right: 30, top: 22, bottom: 34 },
-        tooltip: { trigger: 'axis', textStyle: { fontSize: 10 } },
-        toolbox: { show: false },
-        brush: {
-          yAxisIndex: 0,
-          brushType: 'lineY',
-          brushMode: 'single',
-          transformable: false,
-          throttleType: 'debounce',
-          toolbox: [],
-          brushStyle: { color: 'rgba(255,0,0,0.10)', borderColor: '#ff0000', borderWidth: 1, borderType: 'dashed' },
-        },
-        dataZoom: [{ type: 'inside', xAxisIndex: 0 }],
-        xAxis: {
-          type: 'value',
-          name: 'Time from exit',
-          nameLocation: 'middle',
-          nameGap: 22,
-          min: data.xs.length ? data.xs[0] : undefined,
-          max: data.xs.length ? data.xs[data.xs.length - 1] : undefined,
-          axisLabel: { formatter: timeLabel, fontSize: 10 },
-        },
-        yAxis: {
-          type: 'value',
-          name: 'Altitude (' + unit + ')',
-          nameLocation: 'middle',
-          nameGap: 54,
-          scale: true,
-          splitNumber: 3,
-          axisLabel: { formatter: axisNumber, fontSize: 10 },
-        },
-        series: [
-          {
-            type: 'line',
-            data: stripData(data),
-            showSymbol: false,
-            lineStyle: { color: '#1f77b4', width: 1.5 },
-            itemStyle: { color: '#1f77b4' },
-            silent: true,
-            animation: false,
-            markArea: {
-              silent: true,
-              itemStyle: {
-                color: 'rgba(255,0,0,0.10)',
-                borderColor: '#ff0000',
-                borderWidth: 1,
-                borderType: 'dashed',
-              },
-              data: bandArea(),
-            },
-          },
-        ],
-      },
-      true,
-    );
-  }
-
-  function timeLabel(value) {
-    return clockText(value);
-  }
-
-  function armStripBrush() {
-    if (!strip) return;
-    strip.dispatchAction({
-      type: 'takeGlobalCursor',
-      key: 'brush',
-      brushOption: { brushType: 'lineY', brushMode: 'single' },
-    });
-  }
-
   //  Readout  //
 
   function fixed(value, digits) {
@@ -974,10 +871,6 @@
     return grouped(metres * heightFactor()) + ' ' + units().heightUnit;
   }
 
-  function bandText(band) {
-    return grouped(band.low * heightFactor()) + '–' + grouped(band.high * heightFactor()) + ' ' + units().heightUnit;
-  }
-
   function speedCell(value) {
     if (!isFinite(value)) return '—';
     return Number((value * speedFactor()).toPrecision(4)) + ' ' + units().speedUnit;
@@ -1001,7 +894,6 @@
     var text = [
       result.samples.length + ' steady samples of ' + result.stageCount,
       'range ' + clockText(result.range.from) + '–' + clockText(result.range.to),
-      state.altitude ? 'altitude band ' + bandText(state.altitude) : null,
       'mean altitude ' + altitudeText(result.coeffs.altitude),
       'L/D ' + fixed(glideRatio(result.fit), 1),
       'CD0 ' + fixed(result.coeffs.cd0, 2),
@@ -1039,7 +931,7 @@
         '—',
         windOn()
           ? '—'
-          : 'Apply wind correction on the Wind tab',
+          : 'Apply wind (Wind tab)',
       ]);
     }
 
@@ -1066,12 +958,29 @@
     if (speed) speed.classList.toggle('active', state.view === 'speed');
 
     var ranges = result.ranges || [];
-    ['all', 'freefall', 'canopy'].forEach(function (id) {
-      var button = document.getElementById('polar-stage-' + id);
-      if (!button) return;
-      var range = ranges.filter(function (candidate) { return candidate.id === id; })[0];
-      button.disabled = !range || !range.enabled;
-      button.classList.toggle('toggled', id === result.rangeId);
+    var stageSpans = {};
+    ranges.forEach(function (range) {
+      stageSpans[range.id] = range.enabled ? [range.from, range.to] : null;
+    });
+    state.stageSpans = stageSpans;
+    if (!state.band && !state.range) state.band = stageSpans[state.stage] || null;
+    var host = document.getElementById('polar-sections');
+    if (host && window.sections) {
+      var spans = {};
+      ranges.forEach(function (range) {
+        spans[range.id] = range.enabled ? [range.from, range.to] : null;
+      });
+      window.sections.mount(host, {
+        prefix: 'polar-stage-',
+        spans: spans,
+        onPick: function (name) {
+          setStage(name);
+        },
+      });
+    }
+    ranges.forEach(function (range) {
+      var button = document.getElementById('polar-stage-' + range.id);
+      if (button) button.classList.toggle('toggled', !state.range && range.id === result.rangeId);
     });
 
     Object.keys(TOGGLE_BUTTONS).forEach(function (key) {
@@ -1083,7 +992,7 @@
     if (intoWind) intoWind.disabled = !(result.wind && result.intoWind);
 
     var clear = document.getElementById('polar-range-clear');
-    if (clear) clear.disabled = !state.altitude;
+    if (clear) clear.disabled = !state.range;
   }
 
   function draw() {
@@ -1097,17 +1006,45 @@
     }
     if (!visible() || !ensureChart()) return;
     chart.setOption(buildOption(result), true);
-    renderStrip(result.data);
+    renderStripBand(result.data);
+  }
+
+  function ensureStripModule(data) {
+    if (stripModule) return stripModule;
+    if (typeof window.createAltitudeStrip !== 'function') return null;
+    var box = document.getElementById('polar-strip');
+    if (!box) return null;
+    stripModule = window.createAltitudeStrip({
+      element: box,
+      xs: data.xs,
+      altitude: data.altitude,
+      ariaLabel: 'Altitude over time, brushed to pick the time range used by the polar.',
+      onRange: function (fromX, toX) {
+        state.band = null;
+        state.range = fromX === null || toX === null ? null : { from: fromX, to: toX };
+        draw();
+      },
+    });
+    return stripModule;
+  }
+
+  function renderStripBand(data) {
+    var strip = ensureStripModule(data);
+    if (!strip) return;
+    var shown = state.range || (state.band ? { from: state.band[0], to: state.band[1] } : null);
+    strip.setRange(shown);
   }
 
   function wireControls() {
     bind('polar-view-drag', 'click', function () { setView('drag'); });
     bind('polar-view-speed', 'click', function () { setView('speed'); });
-    bind('polar-stage-all', 'click', function () { setStage('all'); });
-    bind('polar-stage-freefall', 'click', function () { setStage('freefall'); });
-    bind('polar-stage-canopy', 'click', function () { setStage('canopy'); });
     bind('polar-range-clear', 'click', function () {
-      state.altitude = null;
+      state.band = null;
+      if (stripModule) {
+        stripModule.clearRange();
+        return;
+      }
+      state.range = null;
       draw();
     });
     bind('polar-best-glide', 'click', function () { togglePoint('glide'); });
@@ -1132,7 +1069,8 @@
 
   function setStage(stage) {
     state.stage = stage;
-    state.altitude = null;
+    state.range = null;
+    state.band = state.stageSpans && state.stageSpans[stage] ? state.stageSpans[stage] : null;
     draw();
   }
 
@@ -1153,7 +1091,6 @@
     window.addEventListener('resize', function () {
       if (!visible()) return;
       if (chart) chart.resize();
-      if (strip) strip.resize();
       var result = compute();
       paintFit(result);
       paintReadout(result);
@@ -1164,13 +1101,13 @@
   window.showPolar = function () {
     if (ensureChart()) chart.resize();
     draw();
-    armStripBrush();
+    if (stripModule) stripModule.arm();
   };
 
-  /** Test/debug hook: applies an altitude band in metres. */
-  window.polarRange = function (low, high) {
-    if (!isFinite(low) || !isFinite(high)) return window.polarDebug();
-    state.altitude = { low: Math.min(low, high), high: Math.max(low, high) };
+  /** Test/debug hook: applies a time range in seconds. */
+  window.polarRange = function (fromX, toX) {
+    if (!isFinite(fromX) || !isFinite(toX)) return window.polarDebug();
+    state.range = { from: Math.min(fromX, toX), to: Math.max(fromX, toX) };
     draw();
     return window.polarDebug();
   };
@@ -1195,7 +1132,7 @@
       vb: fit ? bestGlideSpeed(fit) : null,
       vms: fit ? minSinkSpeed(fit) : null,
       reason: result.error || null,
-      band: state.altitude ? { low: state.altitude.low, high: state.altitude.high } : null,
+      range: state.range ? { from: state.range.from, to: state.range.to } : null,
       wind: result.wind
         ? { w: result.wind.w, course: result.wind.course, north: result.wind.north, east: result.wind.east }
         : null,

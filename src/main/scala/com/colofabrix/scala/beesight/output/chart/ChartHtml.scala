@@ -27,8 +27,15 @@ private[beesight] object ChartHtml {
   private lazy val mapInitJs    = resource("/chart/map-init.js")
   private lazy val swoopPlotsJs = resource("/chart/swoop-plots.js")
   private lazy val dataTableJs  = resource("/chart/data-table.js")
+  private lazy val airStripJs   = resource("/chart/altitude-strip.js")
   private lazy val windJs       = resource("/chart/wind.js")
   private lazy val polarJs      = resource("/chart/polar.js")
+  private lazy val tooltipsJs   = resource("/chart/tooltips.js")
+  private lazy val measureJs    = resource("/chart/measure.js")
+  private lazy val sectionsJs   = resource("/chart/sections.js")
+
+  private def windChip(token: String): String =
+    s"""<button type="button" class="wind-chip" data-wind-chip="$token" hidden>Apply wind correction</button>"""
 
   private def swoopContent(swoop: Option[SwoopData]): String =
     if swoop.isDefined then ChartInfoTables.swoopTableJs(swoop)
@@ -60,7 +67,7 @@ private[beesight] object ChartHtml {
       s"""    <div id="swoop-modes">
          |      <button class="pill mode-z active" data-mode="z">Zoom (Z)</button>
          |      <button class="pill mode-m" data-mode="m">Measure (M)</button>
-         |      <button type="button" class="wind-chip" hidden>Apply wind correction</button>
+         |      ${windChip("flight")}
          |    </div>
          |    <div id="swoop-plots">
          |$body
@@ -84,11 +91,7 @@ private[beesight] object ChartHtml {
         """    <p class="placeholder">No GPS track in this file.</p>"""
       else
         """    <div id="map-toolbar">
-           |      <button class="pill set" id="map-fit-all">Whole flight</button>
-           |      <button class="pill set" id="map-fit-jump">Whole jump</button>
-           |      <button class="pill set" id="map-fit-freefall">Freefall area</button>
-           |      <button class="pill set" id="map-fit-canopy">Canopy area</button>
-           |      <button class="pill set" id="map-fit-swoop">Swoop area</button>
+           |      <div id="map-sections" class="sections"></div>
            |      <label><input type="checkbox" id="map-stages" checked> Flight stages</label>
            |      <label><input type="checkbox" id="map-swoop"> Swoop</label>
            |      <span id="map-notice"></span>
@@ -171,12 +174,11 @@ private[beesight] object ChartHtml {
        |    #wind-tool-right h3 { margin-top: 0; }
        |    #wind-modes { display: flex; flex-wrap: wrap; gap: 4px 14px; }
        |    #wind-tool-controls { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; border-top: 1px solid #eee; padding-top: 8px; }
-       |    #wind-stage-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+       |    #wind-stage-buttons, .sections { display: flex; flex-wrap: wrap; gap: 6px; }
        |    #wind-stage-buttons .pill { margin: 0; }
        |    .wind-tool-off #wind-tool-left { opacity: 0.45; }
        |    .wind-tool-off #wind-tool-left, .wind-tool-off #wind-fit { pointer-events: none; }
        |    .wind-hint { margin: 0; font-size: 12px; color: #555; }
-       |    .wind-source { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 10px; background: #e3f2fd; color: #1565c0; font-size: 11px; font-weight: 600; vertical-align: middle; }
        |    .wind-notice { margin: 6px 0 0; font-size: 12px; color: #b00020; }
        |    .wind-notice[hidden] { display: none; }
        |    #wind-modes { flex-direction: row; flex-wrap: wrap; gap: 18px; }
@@ -193,6 +195,9 @@ private[beesight] object ChartHtml {
        |    #wind-actions { display: flex; gap: 8px; margin: 14px 0 4px; }
        |    #wind-toggle { margin: 6px 0 8px; }
        |    #wind-toggle.wind-on { background: #ff0000; border-color: #ff0000; color: #fff; }
+       |    #wind-toggle.wind-off { background: #a00000; border-color: #a00000; color: #fff; }
+       |    #wind-fetch.wind-online { background: #1565c0; border-color: #1565c0; color: #fff; }
+       |    #wind-tool-left[aria-disabled="true"] { pointer-events: none; opacity: 0.45; }
        |    .card { background: white; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); max-width: 760px; overflow: hidden; }
        |    .card h3 { margin: 0; padding: 12px 18px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #555; background: #fafafa; border-bottom: 1px solid #eee; }
        |    .card table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -237,20 +242,25 @@ private[beesight] object ChartHtml {
        |    .set.armed { background: #c0392b; color: #fff; }
        |    #chart { width: 100%; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
        |    #polar-chart { width:100%; height:62vh; min-height:420px; background:#fff; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
-       |    #polar-layout { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:10px; align-items:start; }
+       |    #polar-layout { display:grid; grid-template-columns:minmax(0,1fr) 374px; gap:10px; align-items:start; }
        |    #polar-left, #polar-right { min-width:0; }
        |    #polar-hint { margin:0 0 8px; }
        |    @media (max-width: 1100px) { #polar-layout { grid-template-columns:1fr; } }
-       |    #polar-strip { height:140px; background:#fff; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); margin-bottom:8px; grid-column:1 / -1; }
+       |    #polar-strip { height:140px; background:#fff; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); margin-top:8px; }
        |    #polar-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:8px; }
        |    #polar-toolbar label { font-size:13px; display:flex; align-items:center; gap:4px; }
+       |    #polar-wind-row { margin-left: auto; }
+       |    #polar-sections { margin-bottom: 8px; }
+       |    #polar-sections, #wind-stage-buttons { gap: 3px; }
+       |    #polar-sections .section-button, #wind-stage-buttons .section-button { padding: 3px 5px; font-size: 11px; }
+       |    #polar-sections .section-button, #wind-stage-buttons .section-button { flex: 1 1 auto; min-width: 0; text-align: center; white-space: nowrap; }
        |    .polar-sep { width:10px; }
        |    #polar-actions { display:flex; flex-wrap:wrap; gap:6px; padding:10px 18px 0; }
-       |    #polar-card table { font-size:11px; }
-       |    #polar-card th, #polar-card td { padding:4px 5px; }
+       |    #polar-card table { font-size:12px; }
+       |    #polar-card th, #polar-card td { padding:5px 6px; }
        |    #polar-card td { white-space:nowrap; }
        |    #polar-card td:last-child { white-space:normal; }
-       |    #polar-fit { padding:8px 18px; font-size:12px; color:#555; }
+       |    #polar-fit { padding:8px 18px; font-size:11px; color:#555; border-top:1px solid #eee; }
        |    .pill.toggled { background:#d6e4f0; border-color:#90b4d6; }
        |    #map-toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
        |    #map-toolbar label { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
@@ -269,7 +279,7 @@ private[beesight] object ChartHtml {
        |      <button class="tab" id="tabbtn-maps" data-tab="maps" role="tab" aria-controls="tab-maps" aria-selected="false">Maps</button>
        |      <button class="tab" id="tabbtn-swoop" data-tab="swoop" role="tab" aria-controls="tab-swoop" aria-selected="false"${swoopTabAttr}>Swoop</button>
        |      <button class="tab" id="tabbtn-wind" data-tab="wind" role="tab" aria-controls="tab-wind" aria-selected="false">Wind</button>
-       |      <button class="tab" id="tabbtn-polar" data-tab="polar" role="tab" aria-controls="tab-polar" aria-selected="false"${polarTabAttr}>Aerodynamic</button>
+       |      <button class="tab" id="tabbtn-polar" data-tab="polar" role="tab" aria-controls="tab-polar" aria-selected="false"${polarTabAttr}>Aerodynamics</button>
        |      <button class="tab" id="tabbtn-data" data-tab="data" role="tab" aria-controls="tab-data" aria-selected="false">Data</button>
        |      <button class="tab" id="tabbtn-settings" data-tab="settings" role="tab" aria-controls="tab-settings" aria-selected="false">Settings</button>
        |    </nav>
@@ -282,7 +292,7 @@ private[beesight] object ChartHtml {
        |    <button id="pill-exit" class="pill set">Set Exit time (X)</button>
        |    <button id="pill-ground" class="pill set">Set Ground (N)</button>
        |    <label><input type="checkbox" id="tooltip-toggle" checked> Tooltip</label>
-       |    <button type="button" class="wind-chip" hidden>Apply wind correction</button>
+       |    ${windChip("swoop")}
        |  </div>
        |  <div id="chart"></div>
        |  <div id="flight-stages">
@@ -304,7 +314,7 @@ private[beesight] object ChartHtml {
        |          <div id="wind-alt-strip"></div>
        |        </div>
        |        <div id="wind-tool-right">
-       |          <h3>Wind correction <span class="wind-source" id="wind-online-badge" hidden>Online wind</span></h3>
+       |          <h3>Wind correction</h3>
        |          <div id="wind-modes">
        |            <label class="setting-row"><input type="radio" name="wind-mode" value="none" checked> <span>None</span></label>
        |            <label class="setting-row"><input type="radio" name="wind-mode" value="single"> <span>Uniform wind</span></label>
@@ -316,12 +326,7 @@ private[beesight] object ChartHtml {
        |          </div>
        |          <div id="wind-tool-controls">
        |            <p class="wind-hint">Drag a range or pick a stage; the pink band is the fit range, Apply makes the correction active.</p>
-       |            <div id="wind-stage-buttons">
-       |              <button class="pill set" id="wind-select-plane">Plane</button>
-       |              <button class="pill set" id="wind-select-freefall">Freefall</button>
-       |              <button class="pill set" id="wind-select-canopy">Canopy</button>
-       |              <button class="pill set" id="wind-select-all">Whole flight</button>
-       |            </div>
+       |            <div id="wind-stage-buttons" class="sections"></div>
        |            <p class="wind-hint" id="wind-fit-stats"></p>
        |            <p class="wind-hint">Pink band and dashed lines mark the range used for the fit.</p>
        |          </div>
@@ -347,19 +352,17 @@ private[beesight] object ChartHtml {
        |      <button class="pill mode-z active" id="polar-view-drag">Drag polar</button>
        |      <button class="pill mode-z" id="polar-view-speed">Speed polar</button>
        |      <span class="polar-sep"></span>
-       |      <button class="pill set" id="polar-stage-all">Whole flight</button>
-       |      <button class="pill set" id="polar-stage-freefall">Freefall</button>
-       |      <button class="pill set" id="polar-stage-canopy">Canopy</button>
        |      <label><input type="checkbox" id="polar-steady" checked> Steady samples only</label>
        |      <button class="pill set" id="polar-range-clear" disabled>Clear range</button>
+       |      <div class="toolbar" id="polar-wind-row">${windChip("polar")}</div>
        |    </div>
-       |    <p class="wind-hint" id="polar-hint">Drag a band on the altitude profile to fit that altitude range.</p>
+       |    <p class="wind-hint" id="polar-hint">Drag a time range on the altitude profile; the pink band is the fit range.</p>
        |    <div id="polar-layout">
-       |    <div id="polar-strip"></div>
        |    <div id="polar-left">
        |    <div id="polar-chart"></div>
        |    </div>
        |    <div id="polar-right">
+       |    <div id="polar-sections" class="sections"></div>
        |    <div class="card" id="polar-card">
        |      <h3>Operating points</h3>
        |      <div id="polar-actions">
@@ -368,17 +371,18 @@ private[beesight] object ChartHtml {
        |        <button class="pill set toggled" id="polar-max-speed">Max speed</button>
        |        <button class="pill set" id="polar-into-wind">Into wind</button>
        |      </div>
-       |      <div id="polar-fit"></div>
        |      <div id="polar-readout"></div>
+       |      <div id="polar-fit"></div>
        |    </div>
        |    </div>
        |    </div>
+       |    <div id="polar-strip"></div>
        |  </section>
        |  <section id="tab-data" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-data">
        |    <div class="card" id="data-card">
        |      <h3>Flight Data</h3>
        |      <div id="data-columns"></div>
-       |      <div id="data-pills-row"><div id="data-pills"></div><button type="button" class="wind-chip" hidden>Apply wind correction</button></div>
+       |      <div id="data-pills-row"><div id="data-pills"></div>${windChip("data")}</div>
        |      <div id="data-table-wrap"></div>
        |    </div>
        |  </section>
@@ -441,12 +445,16 @@ private[beesight] object ChartHtml {
        |  </script>
        |  <script>__ECHARTS__</script>
        |  <script>__LEAFLET__</script>
+       |  <script>__SECTIONS__</script>
+       |  <script>__MEASURE__</script>
        |  <script>__CHART_INIT__</script>
        |  <script>__MAP_INIT__</script>
        |  <script>__SWOOP_PLOTS__</script>
        |  <script>__DATA_TABLE__</script>
+       |  <script>__ALT_STRIP__</script>
        |  <script>__WIND__</script>
        |  <script>__POLAR__</script>
+       |  <script>__TOOLTIPS__</script>
        |  <script>
        |    (function () {
        |      var height = document.getElementById('unit-height');
@@ -506,11 +514,15 @@ private[beesight] object ChartHtml {
       .replace("__ECHARTS__", echartsLib)
       .replace("__LEAFLET__", if mapJson.isEmpty then "" else leafletLib)
       .replace("__LEAFLET_CSS__", if mapJson.isEmpty then "" else leafletCss)
+      .replace("__SECTIONS__", sectionsJs)
+      .replace("__MEASURE__", measureJs)
       .replace("__CHART_INIT__", chartInitJs)
       .replace("__MAP_INIT__", if mapJson.isEmpty then "" else mapInitJs)
       .replace("__SWOOP_PLOTS__", if swoopJson.isEmpty then "" else swoopPlotsJs)
       .replace("__DATA_TABLE__", dataTableJs)
+      .replace("__ALT_STRIP__", airStripJs)
       .replace("__WIND__", windJs)
       .replace("__POLAR__", polarJs)
+      .replace("__TOOLTIPS__", tooltipsJs)
 
 }

@@ -40,6 +40,7 @@
 
   var state = {
     mode: 'none',
+    onlineView: false,
     heldRange: null,
     active: false,
     single: { speed: 0, from: 0 },
@@ -370,7 +371,6 @@
     }
     state.active = !!corrected;
     refreshChips();
-    refreshBadge();
     window.dispatchEvent(new Event('beesight-wind'));
   }
 
@@ -387,11 +387,6 @@
     if (!node) return;
     node.textContent = text || '';
     node.hidden = !text;
-  }
-
-  function refreshBadge() {
-    var badge = document.getElementById('wind-online-badge');
-    if (badge) badge.hidden = !(state.mode !== 'none' && state.onlineSource);
   }
 
   function refreshChips() {
@@ -421,6 +416,7 @@
       toggle.hidden = state.mode === 'none';
       toggle.textContent = state.active ? 'Remove wind correction' : 'Apply wind correction';
       toggle.classList.toggle('wind-on', state.active);
+      toggle.classList.toggle('wind-off', !state.active);
     }
     var fetchButton = document.getElementById('wind-fetch');
     if (fetchButton) fetchButton.hidden = state.mode === 'none';
@@ -486,16 +482,14 @@
         if (field === 'speed') state.layers[index].speed = value / factor;
         if (field === 'from') state.layers[index].from = ((value % 360) + 360) % 360;
         state.onlineSource = false;
-        refreshBadge();
-        maybeUpdate();
+            maybeUpdate();
       });
     });
     body.querySelectorAll('[data-remove-layer]').forEach(function (button) {
       button.addEventListener('click', function () {
         state.layers.splice(Number(button.dataset.removeLayer), 1);
         state.onlineSource = false;
-        refreshBadge();
-        renderLayers();
+            renderLayers();
         maybeUpdate();
       });
     });
@@ -515,6 +509,7 @@
   function setMode(mode) {
     var previous = state.mode;
     state.mode = mode;
+    notice('');
     if (mode === 'none' && state.active) {
       applyToPage(false);
     } else if (mode !== 'none' && state.active) {
@@ -522,7 +517,6 @@
     }
     syncEditors();
     refreshChips();
-    refreshBadge();
     refreshToolState();
     if (previous !== mode && tool.ready && tool.band && (mode === 'single' || mode === 'layered')) {
       storeSelection();
@@ -641,9 +635,24 @@
       renderLayers();
     }
     state.onlineSource = true;
-    refreshBadge();
-    applyToPage(true);
     refreshControls();
+  }
+
+  /** Online wind and the local hodograph are exclusive views of the same card. */
+  function setOnlineView(on) {
+    state.onlineView = on;
+    var left = document.getElementById('wind-tool-left');
+    if (left) {
+      left.setAttribute('aria-disabled', on ? 'true' : 'false');
+    }
+    var button = document.getElementById('wind-fetch');
+    if (button) {
+      button.classList.toggle('wind-online', on);
+      button.textContent = on ? 'Use wind holograph' : 'Fetch online wind';
+      button.title = on
+        ? 'Use wind holograph: switch back to the local altitude and hodograph tools.'
+        : 'Fetch the wind for this flight from the stored profile first and the online archive second, then switch to it.';
+    }
   }
 
   function onFetch() {
@@ -652,14 +661,17 @@
       notice('No GPS position in this flight, so there is no wind to fetch.');
       return;
     }
+    if (state.onlineView) {
+      setOnlineView(false);
+      if (state.mode === 'single') notice('');
+      else if (tool.band) notice('Wind holograph restored with the range you had selected.');
+      else notice('Local wind holograph: pick a range or a stage to fit the wind.');
+      return;
+    }
     fetchButton.dataset.busy = 'yes';
     fetchButton.disabled = true;
     fetchButton.textContent = 'Fetching…';
     notice('');
-    tool.band = null;
-    tool.fit = null;
-    tool.layerFits = null;
-    renderTool();
 
     var stored =
       airData.wind && airData.wind.levels && airData.wind.levels.length ? fromStored(airData.wind.levels) : null;
@@ -667,6 +679,7 @@
       .then(function (profile) {
         if (profile) {
           storeFetchedProfile(profile);
+          setOnlineView(true);
         } else if (stored) {
           notice('Live wind unavailable; keeping the stored wind on this page.');
         } else {
@@ -676,7 +689,7 @@
       .finally(function () {
         fetchButton.dataset.busy = 'no';
         fetchButton.disabled = false;
-        fetchButton.textContent = 'Fetch online wind';
+        if (!state.onlineView) fetchButton.textContent = 'Fetch online wind';
         refreshControls();
       });
   }
@@ -685,59 +698,6 @@
 
   function toolFactors() {
     return { height: heightFactor(), speed: speedFactor() };
-  }
-
-  function stripOption() {
-    var factors = toolFactors();
-    return {
-      animation: false,
-      aria: { enabled: true, label: { description: 'Altitude profile of the flight, used to pick the range to fit.' } },
-      grid: { left: 56, right: 16, top: 24, bottom: 34 },
-      tooltip: { trigger: 'axis', textStyle: { fontSize: 10 } },
-      brush: { xAxisIndex: 0, brushType: 'lineX', brushMode: 'single', transformable: false, throttleType: 'debounce', toolbox: [] },
-      dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseWheel: false, moveOnMouseMove: false }],
-      toolbox: { show: false },
-      xAxis: {
-        type: 'value',
-        min: tool.xs[0],
-        max: tool.xs[tool.xs.length - 1],
-        name: 'Time (s)',
-        nameLocation: 'middle',
-        nameGap: 20,
-        nameTextStyle: { fontSize: 10 },
-        axisLabel: { fontSize: 10, hideOverlap: true, formatter: function (v) { return String(Math.round(v)); } },
-      },
-      yAxis: {
-        type: 'value',
-        name: 'Altitude (' + units().heightUnit + ')',
-        nameTextStyle: { fontSize: 10 },
-        axisLabel: { fontSize: 10, formatter: shortNumber },
-      },
-      series: [
-        {
-          type: 'line',
-          symbol: 'none',
-          lineStyle: { width: 1, color: '#1f77b4' },
-          data: tool.xs.map(function (x, i) { return [x, tool.altitude[i] * factors.height]; }),
-          markArea: tool.band
-            ? {
-                silent: true,
-                itemStyle: { color: 'rgba(255, 0, 0, 0.10)' },
-                data: [[{ xAxis: tool.xs[tool.band.from] }, { xAxis: tool.xs[tool.band.to] }]],
-              }
-            : { data: [] },
-          markLine: tool.band
-            ? {
-                silent: true,
-                symbol: 'none',
-                lineStyle: { type: 'dashed', color: '#ff0000', width: 1 },
-                label: { show: false },
-                data: [{ xAxis: tool.xs[tool.band.from] }, { xAxis: tool.xs[tool.band.to] }],
-              }
-            : { data: [] },
-        },
-      ],
-    };
   }
 
   function wheelOption() {
@@ -876,7 +836,7 @@
 
   function renderTool() {
     if (!tool.ready) return;
-    tool.strip.setOption(stripOption(), true);
+    tool.strip.render();
     tool.wheel.setOption(wheelOption(), true);
     fitStatsText();
     refreshToolState();
@@ -1283,7 +1243,6 @@
       renderLayers();
     }
     state.onlineSource = false;
-    refreshBadge();
     fitStatsText();
   }
 
@@ -1300,6 +1259,7 @@
     tool.band = { from: from, to: to, courses: courses };
     tool.fit = null;
     tool.layerFits = null;
+    if (tool.strip) tool.strip.setRange({ from: tool.xs[from], to: tool.xs[to] });
     storeSelection();
     renderTool();
   }
@@ -1308,33 +1268,13 @@
     var card = document.getElementById('wind-card');
     var enabled = state.mode === 'single' || state.mode === 'layered';
     if (card) card.classList.toggle('wind-tool-off', !enabled);
-    if (tool.strip) {
-      tool.strip.dispatchAction({
-        type: 'takeGlobalCursor',
-        key: 'brush',
-        brushOption: enabled ? { brushType: 'lineX', brushMode: 'single' } : { brushType: false },
-      });
-    }
+    if (tool.strip) tool.strip.setEnabled(enabled);
   }
 
   /** Time ranges of the plane ride, freefall and canopy from the jump markers on the altitude series. */
-  function stageRanges() {
-    var raw = (option.series && option.series[0] ? option.series[0].data || [] : []).filter(function (item) {
-      return !Array.isArray(item) && item && item.name;
-    });
-    var marks = {};
-    raw.forEach(function (mark) {
-      marks[mark.name] = mark.value ? mark.value[0] : null;
-    });
-    var last = tool.xs[tool.xs.length - 1];
-    var exit = marks.Exit;
-    var canopy = marks.Canopy;
-    var landing = marks.Landing === undefined || marks.Landing === null ? last : marks.Landing;
-    return {
-      plane: exit === undefined || exit === null ? null : [tool.xs[0], exit],
-      freefall: exit === undefined || exit === null || canopy === undefined || canopy === null ? null : [exit, canopy],
-      canopy: canopy === undefined || canopy === null ? null : [canopy, landing],
-    };
+  function sectionSpans() {
+    if (!window.sections) return {};
+    return window.sections.spansFromChart(option, tool.xs);
   }
 
   function setupTool() {
@@ -1367,24 +1307,13 @@
     }
 
     function wireButtons() {
-      var all = document.getElementById('wind-select-all');
-      if (all) {
-        all.addEventListener('click', function () {
-          if (tool.xs.length > 1) selectRange(tool.xs[0], tool.xs[tool.xs.length - 1]);
-        });
-      }
-      var stages = stageRanges();
-      [
-        ['wind-select-plane', stages.plane],
-        ['wind-select-freefall', stages.freefall],
-        ['wind-select-canopy', stages.canopy],
-      ].forEach(function (pair) {
-        var node = document.getElementById(pair[0]);
-        if (!node) return;
-        node.disabled = pair[1] === null;
-        node.addEventListener('click', function () {
-          if (pair[1] !== null) selectRange(pair[1][0], pair[1][1]);
-        });
+      if (!window.sections) return;
+      window.sections.mount(document.getElementById('wind-stage-buttons'), {
+        prefix: 'wind-select-',
+        spans: sectionSpans(),
+        onPick: function (name, span) {
+          selectRange(span[0], span[1]);
+        },
       });
     }
 
@@ -1392,18 +1321,19 @@
       if (stripEl.clientWidth === 0) return;
       fitHeight();
       if (!tool.strip) {
-        stripEl.setAttribute('role', 'img');
-        stripEl.setAttribute('aria-label', 'Altitude profile for picking the wind fitting range');
         wheelEl.setAttribute('role', 'img');
         wheelEl.setAttribute('aria-label', 'Hodograph of ground velocity with the fitted wind circles');
-        tool.strip = echarts.init(stripEl, null, { useDirtyRect: true });
-        tool.wheel = echarts.init(wheelEl, null, { useDirtyRect: true });
-        tool.strip.on('brushEnd', function (event) {
-          var area = event && event.areas && event.areas[0];
-          if (!area || !area.coordRange) return;
-          selectRange(area.coordRange[0], area.coordRange[1]);
-          tool.strip.dispatchAction({ type: 'brush', areas: [] });
+        tool.strip = window.createAltitudeStrip({
+          element: stripEl,
+          xs: tool.xs,
+          altitude: tool.altitude,
+          ariaLabel: 'Altitude profile for picking the wind fitting range',
+          onRange: function (fromX, toX) {
+            if (fromX === null || toX === null) return;
+            selectRange(fromX, toX);
+          },
         });
+        tool.wheel = echarts.init(wheelEl, null, { useDirtyRect: true });
         wireButtons();
         tool.ready = true;
         renderTool();
@@ -1490,8 +1420,7 @@
       node.addEventListener('change', function () {
         readSingle();
         state.onlineSource = false;
-        refreshBadge();
-        maybeUpdate();
+            maybeUpdate();
       });
     });
 
@@ -1501,16 +1430,15 @@
         var top = state.layers.reduce(function (high, layer) { return Math.max(high, layer.altitude); }, 0);
         state.layers.push({ altitude: top + 304.8, speed: 0, from: 0 });
         state.onlineSource = false;
-        refreshBadge();
-        renderLayers();
+            renderLayers();
         maybeUpdate();
       });
     }
 
     var toggle = document.getElementById('wind-toggle');
     if (toggle) toggle.addEventListener('click', toggleCorrection);
-    document.querySelectorAll('.wind-chip').forEach(function (chip) {
-      chip.addEventListener('click', toggleCorrection);
+    document.addEventListener('click', function (event) {
+      if (event.target && event.target.closest && event.target.closest('.wind-chip')) toggleCorrection();
     });
 
     var fetchButton = document.getElementById('wind-fetch');
@@ -1526,12 +1454,12 @@
       state.layers = toGrid(fromStored(airData.wind.levels), 1000, Math.max.apply(null, valuesOf(ALTITUDE_SERIES)));
       state.single = meanWind(state.layers);
       state.onlineSource = true;
+      setOnlineView(true);
     }
 
     syncEditors();
     refreshChips();
     refreshToolState();
-    refreshBadge();
     fitStatsText();
 
     window.windActive = function () { return state.active; };

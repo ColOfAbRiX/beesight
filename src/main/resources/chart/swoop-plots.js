@@ -465,46 +465,39 @@ function initSwoopPlots(payload) {
   function selectionStats(panel, from, to) {
     var chart = charts[panel.id];
     var series = chart.getOption().series || [];
-    var low = Math.min(from, to);
-    var high = Math.max(from, to);
-    return series.map(function (item) {
-      var picked = (item.data || []).filter(function (point) {
-        return point[0] >= low && point[0] <= high;
-      });
-      var values = picked.map(function (point) {
-        return point[1];
-      });
-      if (values.length === 0) return null;
-      var sum = values.reduce(function (total, value) {
-        return total + value;
-      }, 0);
-      return {
-        name: item.name,
-        color: item.color || (item.lineStyle && item.lineStyle.color),
-        from: values[0],
-        to: values[values.length - 1],
-        min: Math.min.apply(null, values),
-        max: Math.max.apply(null, values),
-        mean: sum / values.length,
-        count: values.length,
-      };
-    }).filter(Boolean);
+    return series
+      .map(function (item) {
+        var computed = window.measure.stats(item.data || [], from, to);
+        if (!computed) return null;
+        return {
+          name: item.name,
+          color: item.color || (item.lineStyle && item.lineStyle.color),
+          stats: computed,
+        };
+      })
+      .filter(Boolean);
   }
 
   function showStats(panel, rows, low, high) {
     var box = statsBox(panel.id);
     if (!box) return;
-    var head = '<tr><th>' + sig4(low) + ' → ' + sig4(high) + '</th><th>start</th><th>end</th><th>min</th><th>max</th><th>mean</th></tr>';
-    var body = rows
-      .map(function (row) {
-        var marker = '<span class="swoop-stat-dot" style="background:' + row.color + '"></span>';
-        return (
-          '<tr><td>' + marker + row.name + '</td><td>' + sig4(row.from) + '</td><td>' + sig4(row.to) + '</td><td>' +
-          sig4(row.min) + '</td><td>' + sig4(row.max) + '</td><td>' + sig4(row.mean) + '</td></tr>'
-        );
-      })
-      .join('');
-    box.innerHTML = '<table>' + head + body + '</table>';
+    box.innerHTML = window.measure.table(
+      rows.map(function (row) {
+        return {
+          name: row.name,
+          marker:
+            'display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:' + row.color,
+          start: sig4(row.stats.start),
+          end: sig4(row.stats.end),
+          delta: sig4(row.stats.delta),
+          min: sig4(row.stats.min),
+          max: sig4(row.stats.max),
+          mean: sig4(row.stats.mean),
+        };
+      }),
+      { label: 'Range', start: sig4(low), end: sig4(high), delta: sig4(high - low) },
+      { firstHeader: 'Series' },
+    );
   }
 
   function onBrushEnd(panel, params) {

@@ -395,26 +395,11 @@ function initChart(option) {
 
   function selectionStats(x0, x1) {
     var rows = [];
-    (option.series || []).forEach(function (series) {
+    (option.series || []).forEach(function (series, index) {
       if (!visible[series.name]) return;
-      var ys = (series.data || [])
-        .filter(function (item) {
-          return Array.isArray(item) && item[0] >= x0 && item[0] <= x1;
-        })
-        .map(function (item) {
-          return item[1];
-        });
-      if (ys.length === 0) return;
-      var sum = ys.reduce(function (total, y) { return total + y; }, 0);
-      rows.push([
-        series.name,
-        ys[0],
-        ys[ys.length - 1],
-        ys[ys.length - 1] - ys[0],
-        Math.min.apply(null, ys),
-        Math.max.apply(null, ys),
-        sum / ys.length,
-      ]);
+      var computed = window.measure.stats(series.data || [], x0, x1);
+      if (!computed) return;
+      rows.push({ index: index, name: series.name, stats: computed });
     });
     return rows;
   }
@@ -430,22 +415,15 @@ function initChart(option) {
 
   function currentRowsHtml() {
     if (cursorDataX === null) return '';
-    var rows = '';
+    var rows = [];
     (option.series || []).forEach(function (series, index) {
       if (!visible[series.name]) return;
       var current = currentValue(index);
       if (current === null || !isFinite(current)) return;
-      rows +=
-        '<tr><td style="text-align:left;padding:1px 8px 1px 0;">' + seriesLabel(index, series.name) + '</td>' +
-        '<td style="text-align:center;padding:1px 8px;">' + compact(convert(index, current)) + '</td></tr>';
+      rows.push({ name: seriesLabel(index, series.name), current: compact(convert(index, current)) });
     });
-    if (!rows) return '';
-    return (
-      '<table style="border-collapse:collapse;font-size:11px;margin-top:4px;">' +
-      '<thead><tr><th style="text-align:left;padding:1px 8px 1px 0;">Series</th>' +
-      '<th style="text-align:center;padding:1px 8px;">Current</th></tr></thead>' +
-      '<tbody>' + rows + '</tbody></table>'
-    );
+    if (rows.length === 0) return '';
+    return window.measure.table(rows, null, { columns: ['current'], firstHeader: 'Series' });
   }
 
   var clockFormat = new Intl.DateTimeFormat(undefined, {
@@ -488,46 +466,33 @@ function initChart(option) {
     if (!mStats) return '<div>Select an interval</div>' + currentRowsHtml();
     var withCursor = cursorDataX !== null;
     var rows = mStats.rows.map(function (row) {
-      var index = (option.series || []).findIndex(function (series) { return series.name === row[0]; });
-      var current = withCursor ? currentValue(index) : null;
-      var cells = row
-        .slice(1)
-        .map(function (value) { return '<td style="text-align:center;padding:1px 8px;">' + compact(convert(index, value)) + '</td>'; })
-        .join('');
-      return (
-        '<tr><td style="text-align:left;padding:1px 8px 1px 0;">' + seriesLabel(index, row[0]) + '</td>' +
-        (withCursor
-          ? '<td style="text-align:center;padding:1px 8px;">' +
-            (current === null || !isFinite(current) ? '' : compact(convert(index, current))) +
-            '</td>'
-          : '') +
-        cells +
-        '</tr>'
-      );
-    }).join('');
-    var head = function (label) {
-      return '<th style="text-align:center;padding:1px 8px;">' + label + '</th>';
+      var current = withCursor ? currentValue(row.index) : null;
+      var format = function (value) { return compact(convert(row.index, value)); };
+      return {
+        name: seriesLabel(row.index, row.name),
+        current: current === null || !isFinite(current) ? '' : format(current),
+        start: format(row.stats.start),
+        end: format(row.stats.end),
+        delta: format(row.stats.delta),
+        min: format(row.stats.min),
+        max: format(row.stats.max),
+        mean: format(row.stats.mean),
+      };
+    });
+    var footer = {
+      label: 'Time (local)',
+      current: withCursor ? clockAt(cursorDataX) : '',
+      start: clockAt(mStats.x0),
+      end: clockAt(mStats.x1),
+      delta: mStats.duration.toFixed(1) + ' s',
+      min: '',
+      max: '',
+      mean: '',
     };
-    var cell = function (value) {
-      return '<td style="text-align:center;padding:1px 8px;">' + value + '</td>';
-    };
-    var empty = cell('');
-    var timeRow =
-      '<tr><td style="text-align:left;padding:1px 8px 1px 0;">Time (local)</td>' +
-      (withCursor ? cell(clockAt(cursorDataX)) : '') +
-      cell(clockAt(mStats.x0)) +
-      cell(clockAt(mStats.x1)) +
-      cell(mStats.duration.toFixed(1) + ' s') +
-      empty + empty + empty +
-      '</tr>';
-    return (
-      '<table style="border-collapse:collapse;font-size:11px;">' +
-      '<thead><tr><th style="text-align:left;padding:1px 8px 1px 0;">Series</th>' +
-      (withCursor ? head('Current') : '') +
-      head('Start') + head('End') + head('Δ') + head('Min') + head('Max') + head('Avg') +
-      '</tr></thead>' +
-      '<tbody>' + rows + timeRow + '</tbody></table>'
-    );
+    var columns = withCursor
+      ? ['current', 'start', 'end', 'delta', 'min', 'max', 'mean']
+      : ['start', 'end', 'delta', 'min', 'max', 'mean'];
+    return window.measure.table(rows, footer, { columns: columns, firstHeader: 'Series' });
   }
 
   function axisTooltipHtml(params) {
