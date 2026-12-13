@@ -33,6 +33,7 @@ private[beesight] object ChartHtml {
   private lazy val tooltipsJs   = resource("/chart/tooltips.js")
   private lazy val measureJs    = resource("/chart/measure.js")
   private lazy val sectionsJs   = resource("/chart/sections.js")
+  private lazy val rangePickerJs = resource("/chart/range-picker.js")
 
   private def windChip(token: String): String =
     s"""<button type="button" class="wind-chip" data-wind-chip="$token" hidden>Apply wind correction</button>"""
@@ -165,19 +166,19 @@ private[beesight] object ChartHtml {
        |    @media (max-width: 900px) {
        |      #wind-layout { grid-template-columns: 1fr; }
        |      #wind-tool-left { height: auto !important; }
-       |      #wind-wheel { height: 320px !important; }
+       |      #wind-wheel { flex:none; height: 320px; }
        |    }
        |    #wind-tool-left { display: flex; flex-direction: column; gap: 8px; min-width: 0; justify-content: flex-end; }
-       |    #wind-alt-strip { height: 150px; }
-       |    #wind-wheel { height: 456px; }
+       |    #wind-alt-strip { height:153px; }
+       |    #wind-wheel { flex:1 1 auto; min-height:300px; }
        |    #wind-tool-right { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
        |    #wind-tool-right h3 { margin-top: 0; }
        |    #wind-modes { display: flex; flex-wrap: wrap; gap: 4px 14px; }
        |    #wind-tool-controls { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; border-top: 1px solid #eee; padding-top: 8px; }
-       |    #wind-stage-buttons, .sections { display: flex; flex-wrap: wrap; gap: 6px; }
+       |    .sections { display: flex; flex-wrap: wrap; gap: 6px; }
        |    #wind-stage-buttons .pill { margin: 0; }
-       |    .wind-tool-off #wind-tool-left { opacity: 0.45; }
-       |    .wind-tool-off #wind-tool-left, .wind-tool-off #wind-fit { pointer-events: none; }
+       |    .wind-tool-off #wind-wheel, .wind-tool-off #wind-alt-strip, .wind-tool-off #wind-fit { opacity: 0.45; }
+       |    .wind-tool-off #wind-wheel, .wind-tool-off #wind-alt-strip, .wind-tool-off #wind-fit { pointer-events: none; }
        |    .wind-hint { margin: 0; font-size: 12px; color: #555; }
        |    .wind-notice { margin: 6px 0 0; font-size: 12px; color: #b00020; }
        |    .wind-notice[hidden] { display: none; }
@@ -197,11 +198,11 @@ private[beesight] object ChartHtml {
        |    #wind-toggle.wind-on { background: #ff0000; border-color: #ff0000; color: #fff; }
        |    #wind-toggle.wind-off { background: #a00000; border-color: #a00000; color: #fff; }
        |    #wind-fetch.wind-online { background: #1565c0; border-color: #1565c0; color: #fff; }
-       |    #wind-tool-left[aria-disabled="true"] { pointer-events: none; opacity: 0.45; }
+       |    .wind-tool-online #wind-wheel, .wind-tool-online #wind-alt-strip { pointer-events: none; opacity: 0.45; }
        |    .card { background: white; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); max-width: 760px; overflow: hidden; }
        |    .card h3 { margin: 0; padding: 12px 18px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #555; background: #fafafa; border-bottom: 1px solid #eee; }
        |    .card table { width: 100%; border-collapse: collapse; font-size: 13px; }
-       |    .card th { padding: 8px 18px; text-align: right; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: #888; background: #fff; border-bottom: 1px solid #eee; }
+       |    .card th { padding: 8px 18px; text-align: right; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: #666; background: #fff; border-bottom: 1px solid #eee; }
        |    .card td { padding: 9px 18px; text-align: right; color: #333; border-bottom: 1px solid #f4f4f4; font-variant-numeric: tabular-nums; }
        |    .card tr:last-child td { border-bottom: none; }
        |    .card th:first-child, .card td:first-child { text-align: left; }
@@ -242,25 +243,47 @@ private[beesight] object ChartHtml {
        |    .set.armed { background: #c0392b; color: #fff; }
        |    #chart { width: 100%; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
        |    #polar-chart { width:100%; height:62vh; min-height:420px; background:#fff; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
-       |    #polar-layout { display:grid; grid-template-columns:minmax(0,1fr) 374px; gap:10px; align-items:start; }
-       |    #polar-left, #polar-right { min-width:0; }
-       |    #polar-hint { margin:0 0 8px; }
-       |    @media (max-width: 1100px) { #polar-layout { grid-template-columns:1fr; } }
-       |    #polar-strip { height:140px; background:#fff; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); margin-top:8px; }
+       |    #polar-chart-panel { display:flex; flex-direction:column; min-width:0; }
        |    #polar-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:8px; }
        |    #polar-toolbar label { font-size:13px; display:flex; align-items:center; gap:4px; }
-       |    #polar-wind-row { margin-left: auto; }
-       |    #polar-sections { margin-bottom: 8px; }
-       |    #polar-sections, #wind-stage-buttons { gap: 3px; }
-       |    #polar-sections .section-button, #wind-stage-buttons .section-button { padding: 3px 5px; font-size: 11px; }
-       |    #polar-sections .section-button, #wind-stage-buttons .section-button { flex: 1 1 auto; min-width: 0; text-align: center; white-space: nowrap; }
+       |    #polar-wind-row { display:flex; justify-content:flex-end; }
+       |    #polar-wind-row:not(:has(.wind-chip:not([hidden]))) { display:none; }
+       |    .range-picker { display:flex; gap:10px; align-items:stretch; }
+       |    .range-graph { flex:1 1 auto; min-width:0; }
+       |    .range-head { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:25px; margin:0 0 4px; }
+       |    .range-caption { margin:0; font-size:12px; color:#555; }
+       |    .range-head .pill { flex:none; }
+       |    .range-side { flex:0 0 auto; display:flex; flex-direction:column; gap:6px; align-items:flex-start; min-width:0; }
+       |    .range-side .sections { display:flex; flex-direction:column; flex-wrap:nowrap; gap:6px; align-items:flex-start; }
+       |    #wind-card #wind-stage-buttons .pill { margin: 0; }
+       |    .range-side .section-button { flex:0 0 auto; margin:0; white-space:nowrap; }
+       |    #polar-layout { display:grid; grid-template-columns:minmax(0,1fr) 374px; gap:10px; align-items:start; }
+       |    #polar-left { display:flex; flex-direction:column; gap:10px; min-width:0; }
+       |    #polar-right { display:flex; flex-direction:column; gap:10px; min-width:0; }
+       |    @media (max-width: 1100px) { #polar-layout { grid-template-columns:1fr; } }
+       |    @media (max-width: 700px) { .range-picker { flex-direction:column; } .range-graph { flex:none; } }
+       |    #polar-strip { height:153px; background:#fff; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
        |    .polar-sep { width:10px; }
-       |    #polar-actions { display:flex; flex-wrap:wrap; gap:6px; padding:10px 18px 0; }
+       |    #polar-actions { display:flex; flex-wrap:nowrap; gap:4px; padding:10px 18px 0; }
+       |    #polar-actions .pill { padding:4px 7px; font-size:12px; white-space:nowrap; }
+       |    #polar-calibration label { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; margin:3px 0; padding:0 18px; }
+       |    #polar-calibration input { width:90px; text-align:right; }
+       |    #polar-calibration input:disabled { color:#666; background:#f5f5f5; }
+       |    #polar-calibration .pill-row { padding: 0 18px; }
+       |    .card-note { margin: 8px 0 0; padding: 0 18px 6px; font-size: 12px; color: #555; }
+       |    #polar-fit { padding: 8px 18px 10px; font-size: 13px; line-height: 1.45; color: #333; }
+       |    .fit-rows { display:grid; grid-template-columns:auto minmax(0,1fr); gap:3px 12px; margin:0; }
+       |    .fit-rows > div { display:contents; }
+       |    .fit-rows dt { color:#666; }
+       |    .fit-rows dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+       |    .fit-note { margin:8px 0 0; padding-top:6px; border-top:1px solid #eee; font-size:12px; color:#666; }
+       |    .fit-failure { margin:0; color:#555; }
        |    #polar-card table { font-size:12px; }
        |    #polar-card th, #polar-card td { padding:5px 6px; }
+       |    #polar-card th:first-child, #polar-card td:first-child { padding-left:18px; }
+       |    #polar-card th:last-child, #polar-card td:last-child { padding-right:18px; width:92px; }
+       |    #polar-card th { vertical-align: bottom; }
        |    #polar-card td { white-space:nowrap; }
-       |    #polar-card td:last-child { white-space:normal; }
-       |    #polar-fit { padding:8px 18px; font-size:11px; color:#555; border-top:1px solid #eee; }
        |    .pill.toggled { background:#d6e4f0; border-color:#90b4d6; }
        |    #map-toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
        |    #map-toolbar label { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
@@ -311,7 +334,17 @@ private[beesight] object ChartHtml {
        |      <div id="wind-layout">
        |        <div id="wind-tool-left">
        |          <div id="wind-wheel"></div>
-       |          <div id="wind-alt-strip"></div>
+       |          <div id="wind-picker" class="range-picker">
+       |            <div class="range-graph">
+       |              <div class="range-head">
+       |                <p class="range-caption">Altitude over time — drag to set the wind fit range.</p>
+       |              </div>
+       |              <div id="wind-alt-strip"></div>
+       |            </div>
+       |            <div class="range-side">
+       |              <div id="wind-stage-buttons" class="sections"></div>
+       |            </div>
+       |          </div>
        |        </div>
        |        <div id="wind-tool-right">
        |          <h3>Wind correction</h3>
@@ -326,9 +359,7 @@ private[beesight] object ChartHtml {
        |          </div>
        |          <div id="wind-tool-controls">
        |            <p class="wind-hint">Drag a range or pick a stage; the pink band is the fit range, Apply makes the correction active.</p>
-       |            <div id="wind-stage-buttons" class="sections"></div>
        |            <p class="wind-hint" id="wind-fit-stats"></p>
-       |            <p class="wind-hint">Pink band and dashed lines mark the range used for the fit.</p>
        |          </div>
        |          <div id="wind-single" class="setting-rows" hidden>
        |            <label class="setting-row"><span>Speed (<span id="wind-unit-speed">mph</span>)</span><input type="number" id="wind-single-speed" min="0" step="1" value="0"></label>
@@ -348,21 +379,47 @@ private[beesight] object ChartHtml {
        |    </div>
        |  </section>
        |  <section id="tab-polar" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-polar">
-       |    <div id="polar-toolbar">
-       |      <button class="pill mode-z active" id="polar-view-drag">Drag polar</button>
-       |      <button class="pill mode-z" id="polar-view-speed">Speed polar</button>
-       |      <span class="polar-sep"></span>
-       |      <label><input type="checkbox" id="polar-steady" checked> Steady samples only</label>
-       |      <button class="pill set" id="polar-range-clear" disabled>Clear range</button>
-       |      <div class="toolbar" id="polar-wind-row">${windChip("polar")}</div>
-       |    </div>
-       |    <p class="wind-hint" id="polar-hint">Drag a time range on the altitude profile; the pink band is the fit range.</p>
        |    <div id="polar-layout">
        |    <div id="polar-left">
-       |    <div id="polar-chart"></div>
+       |    <div id="polar-chart-panel">
+       |      <div id="polar-toolbar">
+       |        <button class="pill mode-z active" id="polar-view-drag">Drag polar</button>
+       |        <button class="pill mode-z" id="polar-view-speed">Speed polar</button>
+       |        <span class="polar-sep"></span>
+       |        <label><input type="checkbox" id="polar-steady" checked> Steady samples only</label>
+       |      </div>
+       |      <div id="polar-chart"></div>
+       |    </div>
+       |    <div id="polar-picker" class="range-picker">
+       |      <div class="range-graph">
+       |        <div class="range-head">
+       |          <p class="range-caption" id="polar-hint">Altitude over time — drag to set the fit range; the pink band is what the polar is fitted to.</p>
+       |          <button class="pill set" id="polar-range-clear" disabled>Clear range</button>
+       |        </div>
+       |        <div id="polar-strip"></div>
+       |      </div>
+       |      <div class="range-side">
+       |        <div id="polar-sections" class="sections"></div>
+       |      </div>
+       |    </div>
        |    </div>
        |    <div id="polar-right">
-       |    <div id="polar-sections" class="sections"></div>
+       |    <div class="toolbar" id="polar-wind-row">${windChip("polar")}</div>
+       |    <div class="card" id="polar-calibration">
+       |      <h3>Coefficient model</h3>
+       |      <p class="card-note">Assumed jumper mass and planform area turn speed into lift and drag coefficients. This is not the fitted polar.</p>
+       |      <div class="pill-row" style="margin:6px 0;">
+       |        <button class="pill mode-z active" id="polar-source-auto">Auto fit</button>
+       |        <button class="pill mode-z" id="polar-source-manual">Manual</button>
+       |      </div>
+       |      <label>Min drag coefficient <input type="number" id="polar-cd0" step="0.001"></label>
+       |      <label>Max L/D <input type="number" id="polar-maxld" step="0.1"></label>
+       |      <label>Max lift coefficient <input type="number" id="polar-clmax" step="0.01"></label>
+       |      <div class="pill-row" style="margin-top:6px;">
+       |        <button class="pill set" id="polar-seed">Copy auto values</button>
+       |        <button class="pill set" id="polar-reset">Reset</button>
+       |      </div>
+       |    </div>
        |    <div class="card" id="polar-card">
        |      <h3>Operating points</h3>
        |      <div id="polar-actions">
@@ -372,11 +429,13 @@ private[beesight] object ChartHtml {
        |        <button class="pill set" id="polar-into-wind">Into wind</button>
        |      </div>
        |      <div id="polar-readout"></div>
+       |    </div>
+       |    <div class="card" id="polar-fit-card">
+       |      <h3>Fit</h3>
        |      <div id="polar-fit"></div>
        |    </div>
        |    </div>
        |    </div>
-       |    <div id="polar-strip"></div>
        |  </section>
        |  <section id="tab-data" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-data">
        |    <div class="card" id="data-card">
@@ -446,6 +505,7 @@ private[beesight] object ChartHtml {
        |  <script>__ECHARTS__</script>
        |  <script>__LEAFLET__</script>
        |  <script>__SECTIONS__</script>
+  <script>__RANGE_PICKER__</script>
        |  <script>__MEASURE__</script>
        |  <script>__CHART_INIT__</script>
        |  <script>__MAP_INIT__</script>
@@ -515,6 +575,7 @@ private[beesight] object ChartHtml {
       .replace("__LEAFLET__", if mapJson.isEmpty then "" else leafletLib)
       .replace("__LEAFLET_CSS__", if mapJson.isEmpty then "" else leafletCss)
       .replace("__SECTIONS__", sectionsJs)
+      .replace("__RANGE_PICKER__", rangePickerJs)
       .replace("__MEASURE__", measureJs)
       .replace("__CHART_INIT__", chartInitJs)
       .replace("__MAP_INIT__", if mapJson.isEmpty then "" else mapInitJs)

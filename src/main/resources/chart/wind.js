@@ -54,6 +54,7 @@
 
   var tool = {
     strip: null,
+    picker: null,
     wheel: null,
     xs: null,
     altitude: null,
@@ -641,10 +642,11 @@
   /** Online wind and the local hodograph are exclusive views of the same card. */
   function setOnlineView(on) {
     state.onlineView = on;
-    var left = document.getElementById('wind-tool-left');
-    if (left) {
-      left.setAttribute('aria-disabled', on ? 'true' : 'false');
-    }
+    var card = document.getElementById('wind-card');
+    if (card) card.classList.toggle('wind-tool-online', on);
+    var wheel = document.getElementById('wind-wheel');
+    if (wheel) wheel.setAttribute('aria-disabled', on ? 'true' : 'false');
+    refreshToolState();
     var button = document.getElementById('wind-fetch');
     if (button) {
       button.classList.toggle('wind-online', on);
@@ -1264,11 +1266,17 @@
     renderTool();
   }
 
+  /** The local hodograph and its range picker are usable only with a wind mode chosen and no online wind in view. */
+  function toolEnabled() {
+    return state.mode !== 'none' && !state.onlineView;
+  }
+
   function refreshToolState() {
     var card = document.getElementById('wind-card');
-    var enabled = state.mode === 'single' || state.mode === 'layered';
+    var enabled = toolEnabled();
     if (card) card.classList.toggle('wind-tool-off', !enabled);
-    if (tool.strip) tool.strip.setEnabled(enabled);
+    if (tool.picker) tool.picker.setEnabled(enabled);
+    else if (tool.strip) tool.strip.setEnabled(enabled);
   }
 
   /** Time ranges of the plane ride, freefall and canopy from the jump markers on the altitude series. */
@@ -1297,44 +1305,38 @@
       if (!left || !card) return;
       if (window.innerWidth <= 900) {
         left.style.height = '';
-        wheelEl.style.height = Math.round(Math.max(240, Math.min(320, window.innerWidth - 60))) + 'px';
         return;
       }
       var top = card.getBoundingClientRect().top;
       var available = Math.max(560, window.innerHeight - top - 16);
       left.style.height = available + 'px';
-      wheelEl.style.height = Math.max(300, available - 158) + 'px';
-    }
-
-    function wireButtons() {
-      if (!window.sections) return;
-      window.sections.mount(document.getElementById('wind-stage-buttons'), {
-        prefix: 'wind-select-',
-        spans: sectionSpans(),
-        onPick: function (name, span) {
-          selectRange(span[0], span[1]);
-        },
-      });
     }
 
     function ensure() {
       if (stripEl.clientWidth === 0) return;
       fitHeight();
-      if (!tool.strip) {
+      if (!tool.picker) {
         wheelEl.setAttribute('role', 'img');
         wheelEl.setAttribute('aria-label', 'Hodograph of ground velocity with the fitted wind circles');
-        tool.strip = window.createAltitudeStrip({
-          element: stripEl,
+        tool.picker = window.rangePicker.create({
+          stripElement: stripEl,
+          stagesElement: document.getElementById('wind-stage-buttons'),
+          prefix: 'wind-select-',
+          spans: sectionSpans(),
+          enabled: toolEnabled(),
           xs: tool.xs,
           altitude: tool.altitude,
-          ariaLabel: 'Altitude profile for picking the wind fitting range',
+          stripLabel: 'Altitude profile for picking the wind fitting range',
           onRange: function (fromX, toX) {
             if (fromX === null || toX === null) return;
             selectRange(fromX, toX);
           },
+          onStage: function (name, span) {
+            selectRange(span[0], span[1]);
+          },
         });
+        tool.strip = tool.picker.strip();
         tool.wheel = echarts.init(wheelEl, null, { useDirtyRect: true });
-        wireButtons();
         tool.ready = true;
         renderTool();
       } else {

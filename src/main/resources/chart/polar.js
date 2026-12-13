@@ -2,7 +2,8 @@
  * Drag polar for the report page.
  *
  * The page already carries every sample's speeds; this tab fits the classic glide polar
- * V_s = A*V^3 + B/V on the steady ones and draws it twice: as the aerodynamic drag polar (C_L against C_D)
+ * V_s = A*V^3 + B/V on the steady ones and draws it twice: as the aerodynamic drag polar (lift coefficient
+ * against drag coefficient)
  * and as the speed polar (sink rate against horizontal speed).
  */
 (function () {
@@ -34,11 +35,14 @@
     stage: null,
     steady: true,
     range: null,
+    source: 'auto',
+    calibration: null,
+    manual: null,
   };
 
   var toggles = { glide: true, sink: true, speed: true, wind: false };
   var chart = null;
-  var stripModule = null;
+  var picker = null;
 
   //  Units and air  //
 
@@ -236,8 +240,8 @@
       if (v < vMin) vMin = v;
       if (v > vMax) vMax = v;
     });
-    if (count < 30) return { error: 'fewer than 30 steady samples' };
-    if (!(vMax - vMin >= 3)) return { error: 'speed range too narrow' };
+    if (count < 12) return { error: 'fewer than 12 steady samples' };
+    if (!(vMax - vMin >= 2)) return { error: 'speed range too narrow' };
     var det = s11 * s22 - s12 * s12;
     if (!(det > 0)) return { error: 'fit is not a glide polar (A or B not positive)' };
     var a = (s22 * s1y - s12 * s2y) / det;
@@ -285,6 +289,53 @@
         return (2 * mass * GRAVITY) / (rho * area * v * v);
       },
     };
+  }
+
+  function percentile(values, fraction) {
+    var sorted = values.slice().sort(function (a, b) { return a - b; });
+    if (sorted.length === 0) return NaN;
+    return sorted[Math.min(sorted.length - 1, Math.max(0, Math.round((sorted.length - 1) * fraction)))];
+  }
+
+  /** The three numbers FlySight uses for a drag polar, read straight off the samples. */
+  function autoCalibration(samples) {
+    if (!samples || samples.length < 12) return null;
+    var cds = [];
+    var ratio = [];
+    var cls = [];
+    samples.forEach(function (sample) {
+      if (!(sample.vh > 0) || !(sample.vs > 0)) return;
+      var cl = (2 * (typeof airData !== 'undefined' && airData && isFinite(airData.jumperMass) ? airData.jumperMass : 90) * GRAVITY) /
+        (airDensity(sample.altitude) * (typeof airData !== 'undefined' && airData && isFinite(airData.planformArea) ? airData.planformArea : 2) * sample.v * sample.v);
+      var cd = cl * (sample.vs / sample.vh);
+      if (!isFinite(cl) || !isFinite(cd) || !(cd > 0)) return;
+      cds.push(cd);
+      cls.push(cl);
+      ratio.push(cl / cd);
+    });
+    if (cds.length < 12) return null;
+    var cd0 = percentile(cds, 0.05);
+    var maxLD = percentile(ratio, 0.95);
+    var clMax = percentile(cls, 0.98);
+    if (!(cd0 > 0) || !(maxLD > 1) || !(clMax > 0)) return null;
+    return { cd0: cd0, maxLD: maxLD, clMax: clMax };
+  }
+
+  function activeCalibration() {
+    if (state.source === 'manual' && state.manual) return state.manual;
+    return state.calibration;
+  }
+
+  function curveFromCalibration(calibration) {
+    if (!calibration) return [];
+    var m = 1 / calibration.maxLD;
+    var a = (m * m) / (4 * calibration.cd0);
+    var points = [];
+    for (var i = 0; i <= 60; i++) {
+      var cl = (calibration.clMax * i) / 60;
+      points.push([calibration.cd0 + a * cl * cl, cl]);
+    }
+    return points;
   }
 
   function windOn() {
@@ -468,7 +519,7 @@
     var collected = collect(range, data);
     var fitted = fitPolar(collected.samples);
     var fit = fitted.error ? null : fitted;
-    var coeffs = aeroCalibration(collected.samples);
+    var coeffs = aeroCalibration(collected.samples.length > 0 ? collected.samples : collected.allSamples);
     if (fit) withFitCoefficients(coeffs, fit);
     var calibrated = coeffs && isFinite(coeffs.cd0) && isFinite(coeffs.k);
     var reason = fitted.error || (calibrated ? null : 'no mass/area for the coefficient view');
@@ -477,6 +528,7 @@
     var operating = calibrated && reason === null
       ? operatingPoints(fit, coeffs, collected.samples, intoWind)
       : [];
+    var calibration = autoCalibration(collected.samples);
 
     return {
       data: data,
@@ -491,6 +543,7 @@
       wind: wind,
       intoWind: intoWind,
       operating: operating,
+      calibration: calibration,
       error: reason,
       bestGlide: operating.filter(function (point) { return point.id === 'glide'; })[0] || null,
       maxSpeed: operating.filter(function (point) { return point.id === 'speed'; })[0] || null,
@@ -590,7 +643,7 @@
     return isFinite(base) ? Math.max(base, extended) : extended;
   }
 
-  function chartOption(xName, yName, inverse, description, series, bounds) {
+  function chartOption(xName, yName, inverse, description, series, bounds, tooltipFormatter) {
     var xAxis = {
       type: 'value',
       name: xName,
@@ -630,10 +683,51 @@
         textStyle: { fontSize: 11 },
       },
       grid: { left: 78, right: 30, top: 34, bottom: 46 },
-      tooltip: { trigger: 'item', textStyle: { fontSize: 11 } },
+      tooltip: { trigger: 'item', textStyle: { fontSize: 11 }, formatter: tooltipFormatter },
       xAxis: xAxis,
       yAxis: yAxis,
       series: series,
+    };
+  }
+
+  /** One sample, printed with the two axis names instead of a bare float. */
+  function valueTooltip(xLabel, yLabel) {
+    return function (info) {
+      var value = Array.isArray(info.value) ? info.value : [info.value];
+      var x = isFinite(value[0]) ? Number(value[0].toPrecision(3)) : '—';
+      var y = isFinite(value[1]) ? Number(value[1].toPrecision(3)) : '—';
+      return info.seriesName + '<br/>' + xLabel + ' ' + x + '<br/>' + yLabel + ' ' + y;
+    };
+  }
+
+  var FAILURES = {
+    'fewer than 12 steady samples': ['Not enough steady glide in this range', 'Widen the band, or pick another flight section.'],
+    'speed range too narrow': ['The glide speeds are too close together', 'Pick a section where the canopy flies at different speeds.'],
+    'fit is not a glide polar (A or B not positive)': ['These samples do not form a glide polar', 'Try the canopy section, or a narrower band.'],
+    'No flight metrics in this file.': ['No flight metrics in this file', 'There is nothing to fit.'],
+  };
+
+  function failureText(reason) {
+    var pair = FAILURES[reason];
+    return pair ? pair[0] + '. ' + pair[1] : 'The polar cannot be fitted to this range.';
+  }
+
+  function failureOption(reason) {
+    var pair = FAILURES[reason] || ['The polar cannot be fitted to this range', ''];
+    return {
+      animation: false,
+      aria: { enabled: true, label: { description: pair[0] + '. ' + pair[1] } },
+      xAxis: { show: false, type: 'value' },
+      yAxis: { show: false, type: 'value' },
+      series: [],
+      title: {
+        left: 'center',
+        top: '44%',
+        text: pair[0],
+        subtext: pair[1],
+        textStyle: { fontSize: 14, fontWeight: 'normal', color: '#555' },
+        subtextStyle: { fontSize: 12, color: '#888' },
+      },
     };
   }
 
@@ -704,13 +798,15 @@
         else grey.push([cd, cl]);
       });
     }
+    var activeCal = state.source === 'manual' && state.manual ? state.manual : state.calibration;
+    if (activeCal) curve = curveFromCalibration(activeCal);
     var fitted = result.fit && coeffs && isFinite(coeffs.cd0) && isFinite(coeffs.k);
-    if (fitted) {
+    if (fitted) operating = markerData(result, 'drag').map(function (point) { return point.value; });
+    if (!activeCal && fitted) {
       curve = vGrid(result.samples, result.fit).map(function (v) {
         var cl = coeffs.cl(v);
         return [coeffs.cd0 + coeffs.k * cl * cl, cl];
       }).filter(function (point) { return plausiblePoint(point[1], point[0]); });
-      operating = markerData(result, 'drag').map(function (point) { return point.value; });
     }
 
     var core = kept.concat(curve, operating);
@@ -729,20 +825,23 @@
       scatterSeries('Stage samples', shown, '#d9d9d9', 4),
       scatterSeries('Steady samples', kept, '#1f77b4', 5),
     ];
+    if (curve.length > 0) {
+      series.push(lineSeries('Model curve', curve, '#e8a33d', 2));
+    }
     if (fitted) {
-      series.push(lineSeries('Polar fit', curve, '#e8a33d', 2));
       if (result.bestGlide) {
         series.push(lineSeries('Best glide tangent', [[0, 0], [result.bestGlide.cd, result.bestGlide.cl]], '#555', 1, 'dashed'));
       }
       series.push(markerSeries(markerData(result, 'drag')));
     }
     return chartOption(
-      'Drag coefficient (C_D)',
-      'Lift coefficient (C_L)',
+      'Drag coefficient',
+      'Lift coefficient',
       false,
-      'Drag polar of lift coefficient C_L against drag coefficient C_D: the stage samples, the fitted curve, its tangent from the origin and the enabled operating points.',
+      'Drag polar of lift coefficient against drag coefficient: the stage samples, the coefficient-model curve, its tangent from the origin and the enabled operating points.',
       series,
       bounds,
+      valueTooltip('Drag coefficient', 'Lift coefficient'),
     );
   }
 
@@ -810,10 +909,12 @@
       'Speed polar of sink rate against horizontal speed: the stage samples, the fitted glide curve, the best-glide tangent, the wind tangent and the enabled operating points.',
       series,
       bounds,
+      valueTooltip('Speed (' + unit + ')', 'Sink (' + unit + ')'),
     );
   }
 
   function buildOption(result) {
+    if (!result.fit) return failureOption(result.error || 'fewer than 12 steady samples');
     return state.view === 'speed' ? speedOption(result) : dragOption(result);
   }
 
@@ -828,6 +929,34 @@
     var box = document.getElementById('polar-chart');
     if (!box) return null;
     chart = echarts.init(box, null, { useDirtyRect: true });
+    var dragging = false;
+    chart.getZr().on('mousedown', function () {
+      dragging = false;
+    });
+    chart.getZr().on('mousemove', function (event) {
+      if (!event.event || !event.event.buttons) return;
+      var point = chart.convertFromPixel({ gridIndex: 0 }, [event.offsetX, event.offsetY]);
+      if (!point) return;
+      var cd = point[0];
+      var cl = point[1];
+      if (!(cd > 0) || !(cl > 0)) return;
+      dragging = true;
+      var c = cd / 2;
+      var a = c / (cl * cl);
+      var maxLD = 1 / (2 * Math.sqrt(a * c));
+      if (!(maxLD > 1)) return;
+      state.manual = {
+        cd0: c,
+        maxLD: maxLD,
+        clMax: state.manual ? state.manual.clMax : state.calibration ? state.calibration.clMax : cl,
+      };
+      state.source = 'manual';
+      paintCalibration();
+      draw();
+    });
+    chart.getZr().on('mouseup', function () {
+      dragging = false;
+    });
     return chart;
   }
 
@@ -883,65 +1012,70 @@
   function paintFit(result) {
     var node = document.getElementById('polar-fit');
     if (!node) return;
-    if (result.error) {
-      node.textContent = result.error;
+    if (!result.fit) {
+      var seen = result.allSamples.length;
+      node.innerHTML = '<p class="fit-failure"></p>';
+      node.firstChild.textContent = (seen > 0 ? grouped(seen) + ' samples here · ' : '') + failureText(result.error || '');
       return;
     }
-    if (!result.fit || !result.coeffs) {
-      node.textContent = 'Not enough steady samples in this range.';
-      return;
-    }
-    var text = [
-      result.samples.length + ' steady samples of ' + result.stageCount,
-      'range ' + clockText(result.range.from) + '–' + clockText(result.range.to),
-      'mean altitude ' + altitudeText(result.coeffs.altitude),
-      'L/D ' + fixed(glideRatio(result.fit), 1),
-      'CD0 ' + fixed(result.coeffs.cd0, 2),
-      'k ' + fixed(result.coeffs.k, 2),
-    ].filter(function (part) { return part !== null; }).join(' · ');
-    if (!windOn()) text += ' · ground data — apply wind on the Wind tab';
-    node.textContent = text;
+    var coeffs = result.coeffs || {};
+    var rows = [
+      ['Samples', grouped(result.samples.length) + ' of ' + grouped(result.stageCount) + ' steady'],
+      ['Range', clockText(result.range.from) + '–' + clockText(result.range.to) + ' from exit'],
+      ['Mean altitude', altitudeText(coeffs.altitude)],
+      ['L/D', fixed(glideRatio(result.fit), 1)],
+    ];
+    if (isFinite(coeffs.cd0)) rows.push(['Min drag', fixed(coeffs.cd0, 2)]);
+    if (isFinite(coeffs.k)) rows.push(['Induced drag', fixed(coeffs.k, 2)]);
+    var html = '<dl class="fit-rows">';
+    rows.forEach(function (row) {
+      html += '<div><dt>' + row[0] + '</dt><dd>' + row[1] + '</dd></div>';
+    });
+    html += '</dl>';
+    if (!windOn()) html += '<p class="fit-note">Ground data — apply wind on the Wind tab.</p>';
+    node.innerHTML = html;
   }
 
   function paintReadout(result) {
     var node = document.getElementById('polar-readout');
     if (!node) return;
-    if (result.error || !result.fit || result.operating.length === 0) {
+    if (!result.fit) {
       node.innerHTML = '';
       return;
     }
+    if (result.operating.length === 0) {
+      node.innerHTML = '<p class="card-note">Operating points need the jumper mass and planform area of this flight.</p>';
+      return;
+    }
 
+    var unit = units().heightUnit;
     var rows = result.operating.map(function (point) {
-      var gain = point.id === 'speed' ? '—' : gainText(point.gain, 'm');
-      if (point.id === 'sink') gain = gainText(point.gain, 's');
-      if (point.id === 'wind') gain = gainText(point.gain, 'm upwind');
       return [
         point.name,
         speedCell(point.vh),
         speedCell(point.vs),
         glideCell(point.id === 'wind' ? point.groundVh / point.vs : point.vh / point.vs),
-        gain,
+        gainCell(point, unit),
       ];
     });
-    if (!rows.some(function (row) { return row[0] === 'Into wind'; })) {
-      rows.push([
-        'Into wind',
-        '—',
-        '—',
-        '—',
-        windOn()
-          ? '—'
-          : 'Apply wind (Wind tab)',
-      ]);
-    }
 
-    var head = '<table><thead><tr><th>Point</th><th>Speed</th><th>Sink</th><th>Glide</th><th>Gain</th></tr></thead><tbody>';
+    var head =
+      '<table><thead><tr><th>Point</th><th>Speed</th><th>Sink</th><th>Glide</th>' +
+      '<th>Per 1,000 ' + unit + '</th></tr></thead><tbody>';
     var body = rows
       .map(function (cells) {
         return '<tr>' + cells.map(function (cell) { return '<td>' + cell + '</td>'; }).join('') + '</tr>';
       })
       .join('');
     node.innerHTML = head + body + '</tbody></table>';
+  }
+
+  /** Each point's gain per 1 000 of the selected height unit: distance for the glides, time for min sink. */
+  function gainCell(point, unit) {
+    if (point.id === 'sink') return gainText((1000 * (unit === 'ft' ? 0.3048 : 1)) / point.vs, 's');
+    if (point.id === 'wind') return gainText(point.gain, unit);
+    if (point.id === 'speed') return '—';
+    return gainText(point.gain, unit);
   }
 
   //  Controls  //
@@ -951,102 +1085,154 @@
     if (node) node.addEventListener(type, handler);
   }
 
+  function calibrationValues() {
+    return state.source === 'manual' && state.manual ? state.manual : state.calibration;
+  }
+
+  function paintCalibration() {
+    var auto = document.getElementById('polar-source-auto');
+    var manual = document.getElementById('polar-source-manual');
+    if (auto) auto.classList.toggle('active', state.source === 'auto');
+    if (manual) manual.classList.toggle('active', state.source === 'manual');
+    var values = calibrationValues();
+    var fields = [
+      ['polar-cd0', values && values.cd0, 4],
+      ['polar-maxld', values && values.maxLD, 4],
+      ['polar-clmax', values && values.clMax, 4],
+    ];
+    fields.forEach(function (entry) {
+      var input = document.getElementById(entry[0]);
+      if (!input) return;
+      input.disabled = state.source === 'auto';
+      input.value = entry[1] && isFinite(entry[1]) ? Number(entry[1].toPrecision(entry[2])) : '';
+    });
+    var seed = document.getElementById('polar-seed');
+    if (seed) seed.disabled = !state.calibration;
+    var reset = document.getElementById('polar-reset');
+    if (reset) reset.disabled = state.source === 'auto' && !state.manual;
+  }
+
+  function readCalibrationInputs() {
+    var number = function (id) {
+      var input = document.getElementById(id);
+      return input ? Number(input.value) : NaN;
+    };
+    var cd0 = number('polar-cd0');
+    var maxLD = number('polar-maxld');
+    var clMax = number('polar-clmax');
+    if (!(cd0 > 0) || !(maxLD > 1) || !(clMax > 0)) return;
+    state.manual = { cd0: cd0, maxLD: maxLD, clMax: clMax };
+    state.source = 'manual';
+    draw();
+  }
+
   function paintButtons(result) {
     var drag = document.getElementById('polar-view-drag');
     var speed = document.getElementById('polar-view-speed');
     if (drag) drag.classList.toggle('active', state.view === 'drag');
     if (speed) speed.classList.toggle('active', state.view === 'speed');
 
-    var ranges = result.ranges || [];
-    var stageSpans = {};
-    ranges.forEach(function (range) {
-      stageSpans[range.id] = range.enabled ? [range.from, range.to] : null;
-    });
-    state.stageSpans = stageSpans;
-    if (!state.band && !state.range) state.band = stageSpans[state.stage] || null;
-    var host = document.getElementById('polar-sections');
-    if (host && window.sections) {
-      var spans = {};
-      ranges.forEach(function (range) {
-        spans[range.id] = range.enabled ? [range.from, range.to] : null;
-      });
-      window.sections.mount(host, {
-        prefix: 'polar-stage-',
-        spans: spans,
-        onPick: function (name) {
-          setStage(name);
-        },
-      });
-    }
-    ranges.forEach(function (range) {
-      var button = document.getElementById('polar-stage-' + range.id);
-      if (button) button.classList.toggle('toggled', !state.range && range.id === result.rangeId);
-    });
+    state.stageSpans = stageSpansOf(result.ranges);
+    if (!state.band && !state.range) state.band = state.stageSpans[state.stage] || null;
 
     Object.keys(TOGGLE_BUTTONS).forEach(function (key) {
       var button = document.getElementById(TOGGLE_BUTTONS[key]);
-      if (button) button.classList.toggle('toggled', !!toggles[key]);
+      if (!button) return;
+      button.classList.toggle('toggled', !!toggles[key]);
+      button.setAttribute('aria-pressed', toggles[key] ? 'true' : 'false');
     });
 
     var intoWind = document.getElementById('polar-into-wind');
     if (intoWind) intoWind.disabled = !(result.wind && result.intoWind);
-
-    var clear = document.getElementById('polar-range-clear');
-    if (clear) clear.disabled = !state.range;
+    paintCalibration();
   }
 
   function draw() {
     var result = compute();
+    state.calibration = result.calibration || state.calibration;
     paintButtons(result);
     paintFit(result);
     paintReadout(result);
-    if (result.error) {
-      if (chart) chart.clear();
-      return;
+    if (!visible()) return;
+    var module = ensurePicker(result);
+    if (module) {
+      module.setActive(state.range ? null : result.rangeId);
+      module.setRange(state.range || (state.band ? { from: state.band[0], to: state.band[1] } : null));
     }
-    if (!visible() || !ensureChart()) return;
+    if (!ensureChart()) return;
     chart.setOption(buildOption(result), true);
-    renderStripBand(result.data);
   }
 
-  function ensureStripModule(data) {
-    if (stripModule) return stripModule;
-    if (typeof window.createAltitudeStrip !== 'function') return null;
-    var box = document.getElementById('polar-strip');
-    if (!box) return null;
-    stripModule = window.createAltitudeStrip({
-      element: box,
-      xs: data.xs,
-      altitude: data.altitude,
-      ariaLabel: 'Altitude over time, brushed to pick the time range used by the polar.',
-      onRange: function (fromX, toX) {
+  function stageSpansOf(ranges) {
+    var spans = {};
+    (ranges || []).forEach(function (range) {
+      spans[range.id] = range.enabled ? [range.from, range.to] : null;
+    });
+    return spans;
+  }
+
+  function ensurePicker(result) {
+    if (picker) return picker;
+    var stripElement = document.getElementById('polar-strip');
+    var stagesElement = document.getElementById('polar-sections');
+    if (!stripElement || !stagesElement || !window.rangePicker) return null;
+    picker = window.rangePicker.create({
+      stripElement: stripElement,
+      stagesElement: stagesElement,
+      clearElement: document.getElementById('polar-range-clear'),
+      prefix: 'polar-stage-',
+      spans: stageSpansOf(result.ranges),
+      xs: result.data.xs,
+      altitude: result.data.altitude,
+      stripLabel: 'Altitude over time, brushed to pick the time range the polar is fitted to',
+      canClear: function () {
+        return !!state.range || state.stage !== 'all';
+      },
+      onRange: function (from, to) {
         state.band = null;
-        state.range = fromX === null || toX === null ? null : { from: fromX, to: toX };
+        state.range = from === null || to === null ? null : { from: from, to: to };
+        draw();
+      },
+      onStage: function (name) {
+        setStage(name);
+      },
+      onClear: function () {
+        state.band = null;
+        state.range = null;
+        state.stage = 'all';
         draw();
       },
     });
-    return stripModule;
-  }
-
-  function renderStripBand(data) {
-    var strip = ensureStripModule(data);
-    if (!strip) return;
-    var shown = state.range || (state.band ? { from: state.band[0], to: state.band[1] } : null);
-    strip.setRange(shown);
+    return picker;
   }
 
   function wireControls() {
     bind('polar-view-drag', 'click', function () { setView('drag'); });
     bind('polar-view-speed', 'click', function () { setView('speed'); });
-    bind('polar-range-clear', 'click', function () {
-      state.band = null;
-      if (stripModule) {
-        stripModule.clearRange();
-        return;
-      }
-      state.range = null;
+    bind('polar-source-auto', 'click', function () {
+      state.source = 'auto';
       draw();
     });
+    bind('polar-source-manual', 'click', function () {
+      if (!state.manual && state.calibration) state.manual = { cd0: state.calibration.cd0, maxLD: state.calibration.maxLD, clMax: state.calibration.clMax };
+      state.source = 'manual';
+      draw();
+    });
+    bind('polar-seed', 'click', function () {
+      if (!state.calibration) return;
+      state.manual = { cd0: state.calibration.cd0, maxLD: state.calibration.maxLD, clMax: state.calibration.clMax };
+      state.source = 'manual';
+      draw();
+    });
+    bind('polar-reset', 'click', function () {
+      state.manual = null;
+      state.source = 'auto';
+      draw();
+    });
+    ['polar-cd0', 'polar-maxld', 'polar-clmax'].forEach(function (id) {
+      bind(id, 'change', readCalibrationInputs);
+    });
+
     bind('polar-best-glide', 'click', function () { togglePoint('glide'); });
     bind('polar-min-sink', 'click', function () { togglePoint('sink'); });
     bind('polar-max-speed', 'click', function () { togglePoint('speed'); });
@@ -1091,6 +1277,7 @@
     window.addEventListener('resize', function () {
       if (!visible()) return;
       if (chart) chart.resize();
+      if (picker) picker.resize();
       var result = compute();
       paintFit(result);
       paintReadout(result);
@@ -1101,7 +1288,7 @@
   window.showPolar = function () {
     if (ensureChart()) chart.resize();
     draw();
-    if (stripModule) stripModule.arm();
+    if (picker) picker.arm();
   };
 
   /** Test/debug hook: applies a time range in seconds. */

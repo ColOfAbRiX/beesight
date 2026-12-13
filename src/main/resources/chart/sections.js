@@ -97,10 +97,12 @@ window.sections = (function () {
   function mount(host, config) {
     if (!host) return;
     var spans = config.spans || {};
+    var names = Array.isArray(config.names) ? config.names : null;
     host.innerHTML = '';
     host.className = host.className.indexOf('sections') >= 0 ? host.className : host.className + ' sections';
     NAMES.forEach(function (entry) {
       var name = entry[0];
+      if (names && names.indexOf(name) < 0) return;
       var span = spans[name] || null;
       var button = document.createElement('button');
       button.type = 'button';
@@ -108,6 +110,7 @@ window.sections = (function () {
       button.id = (config.prefix || 'section-') + name;
       button.textContent = entry[1];
       button.title = span === null ? entry[1] + ' is not available in this flight.' : entry[2];
+      button.setAttribute('aria-pressed', 'false');
       button.disabled = span === null;
       if (config.active === name) button.classList.add('active');
       if (span !== null) {
