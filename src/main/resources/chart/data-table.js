@@ -51,14 +51,21 @@ function initDataTab(option, times) {
     return column.name;
   }
 
+  /** Two decimals is as much as a table cell can show without turning into noise. */
+  function display(value) {
+    var number = Number(value);
+    if (!isFinite(number)) return String(value);
+    return String(Number(number.toFixed(2)));
+  }
+
   function valueOf(column, row) {
     var point = values[column.index][row];
     if (!point) return '';
     var value = point[1];
     var current = units();
-    if (column.kind === 'height') return String(Number((value * heightFactor(current.heightUnit)).toPrecision(6)));
-    if (column.kind === 'speed') return String(Number((value * speedFactor(current.speedUnit)).toPrecision(6)));
-    return String(value);
+    if (column.kind === 'height') return display(value * heightFactor(current.heightUnit));
+    if (column.kind === 'speed') return display(value * speedFactor(current.speedUnit));
+    return display(value);
   }
 
   var events = {};
@@ -104,15 +111,19 @@ function initDataTab(option, times) {
   var wrap = document.getElementById('data-table-wrap');
   if (!bar || !wrap) return;
 
-  var stamp = new Intl.DateTimeFormat(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    fractionalSecondDigits: 3,
-  });
+  /** One fixed timestamp format, so a column of times reads as a column. */
+  function stampText(iso) {
+    var date = new Date(iso);
+    if (isNaN(date.getTime())) return '';
+    var pad = function (value, size) {
+      return String(value).padStart(size || 2, '0');
+    };
+    return (
+      date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
+      ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds()) +
+      '.' + pad(date.getMilliseconds(), 3)
+    );
+  }
 
   function render() {
     var shown = columns.filter(function (column) {
@@ -129,7 +140,7 @@ function initDataTab(option, times) {
     var body = [];
     for (var row = 0; row < rows; row += 1) {
       var event = events[row];
-      var cells = '<td>' + (times[row] ? stamp.format(new Date(times[row])) : '') + '</td>';
+      var cells = '<td>' + (times[row] ? stampText(times[row]) : '') + '</td>';
       var tag = '';
       var rowStyle = '';
       if (event) {

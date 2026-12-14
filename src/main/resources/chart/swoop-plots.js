@@ -827,6 +827,8 @@ function initSwoopPlots(payload) {
       other.classList.remove('expanded');
       var plot = other.querySelector('.swoop-plot');
       if (plot) plot.style.height = '';
+      var button = other.querySelector('.swoop-expand');
+      if (button) button.setAttribute('aria-expanded', 'false');
     });
     document.body.classList.remove('has-expanded-panel');
     expandedId = null;
@@ -836,6 +838,8 @@ function initSwoopPlots(payload) {
       panel.classList.add('expanded');
       document.body.classList.add('has-expanded-panel');
       expandedId = panelId;
+      var toggle = panel.querySelector('.swoop-expand');
+      if (toggle) toggle.setAttribute('aria-expanded', 'true');
       var plot = panel.querySelector('.swoop-plot');
       if (plot) plot.style.height = window.innerHeight - 26 + 'px';
       hideCursors(expandedId);
@@ -992,10 +996,11 @@ window.syncTableUnits = function () {
     label.textContent = values.heightUnit;
   });
 
-  document.querySelectorAll('td[data-m]').forEach(function (cell) {
+  document.querySelectorAll('[data-m]').forEach(function (cell) {
     var metres = parseFloat(cell.dataset.m);
     if (isNaN(metres)) return;
+    var digits = cell.dataset.mRound === '1' ? 0 : 2;
     var value = metres * factor;
-    cell.textContent = value.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    cell.textContent = value.toLocaleString('en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   });
 };

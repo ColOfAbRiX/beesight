@@ -383,11 +383,13 @@
 
   //  Page notices and badges  //
 
-  function notice(text) {
+  /** Inline message: red for a failure, plain grey for a hint that needs no action. */
+  function notice(text, tone) {
     var node = document.getElementById('wind-notice');
     if (!node) return;
     node.textContent = text || '';
     node.hidden = !text;
+    node.classList.toggle('wind-notice-info', tone === 'info');
   }
 
   function refreshChips() {
@@ -666,8 +668,8 @@
     if (state.onlineView) {
       setOnlineView(false);
       if (state.mode === 'single') notice('');
-      else if (tool.band) notice('Wind holograph restored with the range you had selected.');
-      else notice('Local wind holograph: pick a range or a stage to fit the wind.');
+      else if (tool.band) notice('Wind holograph restored with the range you had selected.', 'info');
+      else notice('Local wind holograph: pick a range or a stage to fit the wind.', 'info');
       return;
     }
     fetchButton.dataset.busy = 'yes';
@@ -1307,8 +1309,10 @@
         left.style.height = '';
         return;
       }
+      var header = card.querySelector('h3');
+      var chrome = header ? header.offsetHeight : 0;
       var top = card.getBoundingClientRect().top;
-      var available = Math.max(560, window.innerHeight - top - 16);
+      var available = Math.max(560, window.innerHeight - top - chrome - 16);
       left.style.height = available + 'px';
     }
 
@@ -1350,6 +1354,14 @@
     else window.addEventListener('resize', ensure);
 
     window.addEventListener('resize', fitHeight);
+
+    /** Called when the tab becomes visible: the column height and the wheel depend on the layout. */
+    window.showWind = function () {
+      if (!tool.picker) return;
+      fitHeight();
+      if (tool.wheel) tool.wheel.resize();
+      if (tool.strip) tool.strip.resize();
+    };
     window.addEventListener('beesight-units', function () {
       if (tool.ready) {
         fitHeight();

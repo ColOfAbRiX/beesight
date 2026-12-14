@@ -3,6 +3,9 @@ package com.colofabrix.scala.beesight.output.chart
 import com.colofabrix.scala.beesight.detection.model.*
 import com.colofabrix.scala.beesight.model.AirData
 import io.circe.syntax.*
+import java.time.format.DateTimeFormatter
+import java.time.{Duration, ZoneId}
+import java.util.Locale
 
 /**
  * Renders the chart HTML: one figure with all the available traces, a legend to toggle them, and the detected points
@@ -35,6 +38,32 @@ private[beesight] object ChartHtml {
   private lazy val sectionsJs   = resource("/chart/sections.js")
   private lazy val rangePickerJs = resource("/chart/range-picker.js")
 
+  private val summaryClock = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", Locale.UK).withZone(ZoneId.systemDefault())
+
+  /** The one line under the title: when the jump started, how long it lasted, the exit altitude and the canopy ride. */
+  private def summaryLine(state: ChartState[?]): String =
+    val stages = state.stages
+    val start = stages.takeoff.map(_.time).orElse(state.times.headOption)
+    val end = stages.landing.map(_.time).orElse(state.times.lastOption)
+    val parts = List(
+      start.map(summaryClock.format),
+      for from <- start; to <- end yield durationText(Duration.between(from, to)),
+      stages.freefall.map(point => "exit " + altitudeSpan(point.altitude)),
+      for canopy <- stages.canopy; landing <- stages.landing yield "canopy " + durationText(Duration.between(canopy.time, landing.time)),
+    ).flatten
+    parts.mkString(" · ")
+
+  private def altitudeSpan(metres: Double): String =
+    val shown = "%,.0f".formatLocal(Locale.UK, metres)
+    s"""<span data-m="${metres}" data-m-round="1">$shown</span> <span class="unit-height-label">m</span>"""
+
+  private def durationText(duration: Duration): String =
+    val total = math.max(0L, duration.getSeconds)
+    val hours = total / 3600
+    val minutes = (total % 3600) / 60
+    val seconds = total % 60
+    if hours > 0 then s"$hours h ${"%02d".format(minutes)} min" else if minutes > 0 then s"$minutes min ${"%02d".format(seconds)} s" else s"$seconds s"
+
   private def windChip(token: String): String =
     s"""<button type="button" class="wind-chip" data-wind-chip="$token" hidden>Apply wind correction</button>"""
 
@@ -59,7 +88,7 @@ private[beesight] object ChartHtml {
         panels
           .map { case (id, _) =>
             s"""    <div class="swoop-panel" id="$id-panel">
-             |      <button class="swoop-expand" data-panel="$id" title="Expand">⤢</button>
+             |      <button class="swoop-expand" data-panel="$id" title="Expand" aria-label="Expand ${id.stripPrefix("swoop-").replace('-', ' ')}" aria-expanded="false">⤢</button>
              |      <div class="swoop-plot" id="$id"></div>
              |    </div>""".stripMargin
           }
@@ -139,14 +168,17 @@ private[beesight] object ChartHtml {
        |    .tab.active { color: var(--accent-ink); border-bottom-color: var(--accent-ink); font-weight: 600; }
        |    .tab-panel { display: none; }
        |    .tab-panel.active { display: block; }
-       |    .placeholder { margin: 0; padding: 24px; background: white; border-radius: 8px; color: #888; font-size: 14px; }
-       |    #swoop-plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 10px; margin-bottom: 10px; }
+       |    .placeholder { margin: 0 0 10px; padding: 0; background: transparent; border-radius: 0; color: #555; font-size: 13px; }
+       |    .tab-hint { margin: 0 0 8px; font-size: 12px; color: #555; }
+       |    #jump-summary { margin: -2px 0 8px; font-size: 12px; color: #555; text-align: center; }
+       |    #swoop-plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 10px; margin-bottom: 10px; }
        |    .swoop-panel { position: relative; background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
        |    .swoop-plot { aspect-ratio: 4 / 3; min-height: 300px; }
+       |    @media (max-width: 560px) { .swoop-plot { aspect-ratio: auto; height: 260px; min-height: 0; } }
        |    .swoop-panel.expanded { position: fixed; inset: 0; z-index: 50; background: #f5f5f5; padding: 8px 10px 10px; border-radius: 0; box-shadow: none; }
        |    .swoop-panel.expanded .swoop-plot { aspect-ratio: auto; height: calc(100vh - 26px); }
        |    body.has-expanded-panel { overflow: hidden; }
-       |    .swoop-expand { position: absolute; left: 6px; top: 4px; z-index: 2; border: none; background: transparent; color: #888; font-size: 17px; cursor: pointer; padding: 4px 9px; border-radius: 4px; }
+       |    .swoop-expand { position: absolute; left: 6px; top: 4px; z-index: 2; border: none; background: transparent; color: #666; font-size: 15px; line-height: 1; cursor: pointer; padding: 5px 8px; border-radius: 8px; }
        |    .swoop-expand:hover { background: #f0f0f0; color: #333; }
        |    .swoop-stats { position: absolute; left: 74px; bottom: 58px; z-index: 3; font-size: 11px; color: #333; pointer-events: none; }
        |    .swoop-stats table { border-collapse: collapse; background: rgba(255,255,255,0.94); border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.18); }
@@ -155,7 +187,7 @@ private[beesight] object ChartHtml {
        |    .swoop-stats td { padding: 2px 7px; text-align: right; font-variant-numeric: tabular-nums; }
        |    .swoop-stats td:first-child { text-align: left; }
        |    .swoop-stat-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
-       |    #swoop-modes { display: flex; gap: 6px; margin: 6px 0 16px 8px; }
+       |    #swoop-modes { display: flex; gap: 6px; margin: 0 0 10px; }
        |    [hidden] { display: none !important; }
        |    .wind-chip { display: inline-block; margin-left: auto; padding: 4px 14px; border: none; border-radius: 14px; background: #ff0000; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: 0.2px; align-self: center; cursor: pointer; }
        |    .wind-chip.off { background: #a00000; }
@@ -181,6 +213,7 @@ private[beesight] object ChartHtml {
        |    .wind-tool-off #wind-wheel, .wind-tool-off #wind-alt-strip, .wind-tool-off #wind-fit { pointer-events: none; }
        |    .wind-hint { margin: 0; font-size: 12px; color: #555; }
        |    .wind-notice { margin: 6px 0 0; font-size: 12px; color: #b00020; }
+       |    .wind-notice-info { color: #555; }
        |    .wind-notice[hidden] { display: none; }
        |    #wind-modes { flex-direction: row; flex-wrap: wrap; gap: 18px; }
        |    #data-pills-row { display: flex; align-items: center; gap: 10px; }
@@ -210,8 +243,9 @@ private[beesight] object ChartHtml {
        |    .card tbody tr:hover td { background: #f5f9fd; }
        |    .card td.muted { color: #aaa; font-style: italic; }
        |    .tab-panel .card { max-width: none; }
-       |    #tab-settings .card { max-width: 420px; margin-bottom: 12px; }
-       |    #data-card { margin-top: 12px; display: flex; flex-direction: column; }
+       |    #settings-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 520px)); gap: 10px; align-items: start; }
+       |    #tab-settings .card { max-width: none; }
+       |    #data-card { display: flex; flex-direction: column; }
        |    #data-card h3 { flex: none; }
        |    #flight-stages { margin-top: 8px; }
        |    #data-columns { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 18px; border-bottom: 1px solid #eee; font-size: 12px; color: #444; }
@@ -219,7 +253,7 @@ private[beesight] object ChartHtml {
        |    #data-columns label.data-column-fixed { color: #999; cursor: default; }
        |    #data-table-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
        |    #data-pills { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 18px; border-bottom: 1px solid #eee; flex: none; }
-       |    .data-pill { border: none; border-radius: 11px; padding: 3px 10px; font-size: 11px; font-weight: 700; color: #fff; cursor: pointer; letter-spacing: 0.02em; }
+       |    .data-pill { border: none; border-radius: 12px; padding: 4px 10px; font-family: inherit; font-size: 13px; font-weight: 400; color: #fff; cursor: pointer; letter-spacing: 0.01em; }
        |    .data-pill:hover { filter: brightness(1.1); }
        |    .data-table { font-size: 12px; }
        |    .data-table th, .data-table td { padding: 4px 12px; }
@@ -308,7 +342,9 @@ private[beesight] object ChartHtml {
        |    </nav>
        |    <h1 title="${fileName}"><span class="brand">Beesight</span><span class="title-dot">·</span>${fileName}</h1>
        |  </div>
+       |  <p id="jump-summary">${summaryLine(state)}</p>
        |  <section id="tab-flight" class="tab-panel active" role="tabpanel" aria-labelledby="tabbtn-flight">
+       |  <p class="tab-hint">Zoom, measure, and set the exit and ground times on the chart; the detected stages are listed below it.</p>
        |  <div id="toolbar">
        |    <button id="pill-zoom" class="pill mode-z">Zoom (Z)</button>
        |    <button id="pill-measure" class="pill mode-m">Measure (M)</button>
@@ -323,14 +359,18 @@ private[beesight] object ChartHtml {
        |  </div>
        |  </section>
        |  <section id="tab-maps" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-maps">
+       |  <p class="tab-hint">Fit the map to a flight stage, or turn the flight stages and the swoop track on and off.</p>
        |${mapBody}
        |  </section>
        |  <section id="tab-swoop" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-swoop">
+       |  <p class="tab-hint">Pick a mode, then open any plot with the corner arrow to read it full size.</p>
        |${swoopPlots(swoopJson.isDefined)}
        |${swoopContent(swoop)}
        |  </section>
        |  <section id="tab-wind" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-wind">
+       |    <p class="tab-hint">Choose how the wind is given, then Apply; the holograph and the altitude range pick the fit.</p>
        |    <div class="card" id="wind-card">
+       |      <h3>Wind correction</h3>
        |      <div id="wind-layout">
        |        <div id="wind-tool-left">
        |          <div id="wind-wheel"></div>
@@ -347,7 +387,6 @@ private[beesight] object ChartHtml {
        |          </div>
        |        </div>
        |        <div id="wind-tool-right">
-       |          <h3>Wind correction</h3>
        |          <div id="wind-modes">
        |            <label class="setting-row"><input type="radio" name="wind-mode" value="none" checked> <span>None</span></label>
        |            <label class="setting-row"><input type="radio" name="wind-mode" value="single"> <span>Uniform wind</span></label>
@@ -358,7 +397,6 @@ private[beesight] object ChartHtml {
        |            <button class="pill set" id="wind-fetch" hidden>Fetch online wind</button>
        |          </div>
        |          <div id="wind-tool-controls">
-       |            <p class="wind-hint">Drag a range or pick a stage; the pink band is the fit range, Apply makes the correction active.</p>
        |            <p class="wind-hint" id="wind-fit-stats"></p>
        |          </div>
        |          <div id="wind-single" class="setting-rows" hidden>
@@ -379,6 +417,7 @@ private[beesight] object ChartHtml {
        |    </div>
        |  </section>
        |  <section id="tab-polar" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-polar">
+       |    <p class="tab-hint">Choose the range to fit, then read the fit and the operating points.</p>
        |    <div id="polar-layout">
        |    <div id="polar-left">
        |    <div id="polar-chart-panel">
@@ -438,6 +477,7 @@ private[beesight] object ChartHtml {
        |    </div>
        |  </section>
        |  <section id="tab-data" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-data">
+       |    <p class="tab-hint">Tick the columns to show, then read the rows; the event pills jump to a detected point.</p>
        |    <div class="card" id="data-card">
        |      <h3>Flight Data</h3>
        |      <div id="data-columns"></div>
@@ -446,6 +486,8 @@ private[beesight] object ChartHtml {
        |    </div>
        |  </section>
        |  <section id="tab-settings" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-settings">
+       |    <p class="tab-hint">These switches apply to every tab.</p>
+       |    <div id="settings-cards">
        |    <div class="card">
        |      <h3>Points</h3>
        |      <div class="setting-rows">
@@ -459,6 +501,7 @@ private[beesight] object ChartHtml {
        |        <label class="setting-row"><span>Height</span><select id="unit-height"><option value="m">m</option><option value="ft">ft</option></select></label>
        |        <label class="setting-row"><span>Speed</span><select id="unit-speed"><option value="m/s">m/s</option><option value="km/h">km/h</option><option value="mph">mph</option></select></label>
        |      </div>
+       |    </div>
        |    </div>
        |  </section>
        |  <script>
@@ -476,6 +519,7 @@ private[beesight] object ChartHtml {
        |        if (tab.dataset.tab === 'swoop' && window.showSwoopPlots) { window.showSwoopPlots(); }
        |        if (tab.dataset.tab === 'polar' && window.showPolar) { window.showPolar(); }
        |        if (tab.dataset.tab === 'data' && window.showDataTable) { window.showDataTable(); }
+        |        if (tab.dataset.tab === 'wind' && window.showWind) { window.showWind(); }
        |        if (typeof window.syncTableUnits === 'function') { window.syncTableUnits(); }
        |        window.dispatchEvent(new Event('resize'));
        |      }
