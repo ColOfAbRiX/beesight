@@ -23,13 +23,6 @@
   var TURN_SERIES = 'Turn rate (deg/s)';
   var ACC_H_SERIES = 'Acceleration H (m/s²)';
 
-  var TOGGLE_BUTTONS = {
-    glide: 'polar-best-glide',
-    sink: 'polar-min-sink',
-    speed: 'polar-max-speed',
-    wind: 'polar-into-wind',
-  };
-
   var state = {
     view: 'drag',
     stage: null,
@@ -40,7 +33,6 @@
     manual: null,
   };
 
-  var toggles = { glide: true, sink: true, speed: true, wind: false };
   var chart = null;
   var picker = null;
 
@@ -771,7 +763,6 @@
     var data = [];
     var factor = speedFactor();
     result.operating.forEach(function (point) {
-      if (!toggles[point.id]) return;
       var value = view === 'speed'
         ? [point.vh * factor, point.vs * factor]
         : [point.cd, point.cl];
@@ -1135,15 +1126,6 @@
     state.stageSpans = stageSpansOf(result.ranges);
     if (!state.band && !state.range) state.band = state.stageSpans[state.stage] || null;
 
-    Object.keys(TOGGLE_BUTTONS).forEach(function (key) {
-      var button = document.getElementById(TOGGLE_BUTTONS[key]);
-      if (!button) return;
-      button.classList.toggle('toggled', !!toggles[key]);
-      button.setAttribute('aria-pressed', toggles[key] ? 'true' : 'false');
-    });
-
-    var intoWind = document.getElementById('polar-into-wind');
-    if (intoWind) intoWind.disabled = !(result.wind && result.intoWind);
     paintCalibration();
   }
 
@@ -1179,7 +1161,6 @@
     picker = window.rangePicker.create({
       stripElement: stripElement,
       stagesElement: stagesElement,
-      clearElement: document.getElementById('polar-range-clear'),
       prefix: 'polar-stage-',
       spans: stageSpansOf(result.ranges),
       xs: result.data.xs,
@@ -1192,15 +1173,18 @@
         state.band = null;
         state.range = from === null || to === null ? null : { from: from, to: to };
         draw();
+        if (window.timelineLock && from !== null && to !== null) window.timelineLock.fromPolar(from, to);
       },
-      onStage: function (name) {
+      onStage: function (name, span) {
         setStage(name);
+        if (window.timelineLock && span) window.timelineLock.fromPolar(span[0], span[1]);
       },
       onClear: function () {
         state.band = null;
         state.range = null;
         state.stage = 'all';
         draw();
+        if (window.timelineLock) window.timelineLock.fromPolar(null, null);
       },
     });
     return picker;
@@ -1233,11 +1217,6 @@
       bind(id, 'change', readCalibrationInputs);
     });
 
-    bind('polar-best-glide', 'click', function () { togglePoint('glide'); });
-    bind('polar-min-sink', 'click', function () { togglePoint('sink'); });
-    bind('polar-max-speed', 'click', function () { togglePoint('speed'); });
-    bind('polar-into-wind', 'click', function () { togglePoint('wind'); });
-
     var steady = document.getElementById('polar-steady');
     if (steady) {
       state.steady = !!steady.checked;
@@ -1257,14 +1236,6 @@
     state.stage = stage;
     state.range = null;
     state.band = state.stageSpans && state.stageSpans[stage] ? state.stageSpans[stage] : null;
-    draw();
-  }
-
-  function togglePoint(id) {
-    var button = document.getElementById(TOGGLE_BUTTONS[id]);
-    if (button && button.disabled) return;
-    toggles[id] = !toggles[id];
-    if (button) button.classList.toggle('toggled', toggles[id]);
     draw();
   }
 
@@ -1289,6 +1260,14 @@
     if (ensureChart()) chart.resize();
     draw();
     if (picker) picker.arm();
+  };
+
+  /** Applies a time range shared by the Timeline lock. */
+  window.polarSetLockedRange = function (fromX, toX) {
+    if (!isFinite(fromX) || !isFinite(toX)) return;
+    state.range = { from: Math.min(fromX, toX), to: Math.max(fromX, toX) };
+    state.band = null;
+    draw();
   };
 
   /** Test/debug hook: applies a time range in seconds. */

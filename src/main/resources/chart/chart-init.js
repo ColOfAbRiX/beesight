@@ -34,13 +34,11 @@ function initChart(option) {
   var measurePill = document.getElementById('pill-measure');
   var exitPill = document.getElementById('pill-exit');
   var groundPill = document.getElementById('pill-ground');
-  var tooltipToggle = document.getElementById('tooltip-toggle');
   var pointsToggle = document.getElementById('points-toggle');
   var swoopToggle = document.getElementById('swoop-points-toggle');
   var heightSelect = document.getElementById('unit-height');
   var speedSelect = document.getElementById('unit-speed');
   var visible = {};
-  var tooltipOn = true;
   var mode = 'z';
   var mStats = null;
   var pendingSet = null;
@@ -242,15 +240,23 @@ function initChart(option) {
     return Math.max(0, lo - 1);
   }
 
+  function mapRangeFor(fromValue, toValue) {
+    var xs = elapsedOf();
+    if (xs.length < 2) return null;
+    var from = firstAtLeast(xs, fromValue);
+    var to = lastAtMost(xs, toValue);
+    if (from > to) return null;
+    var full = from <= 0 && to >= xs.length - 1;
+    return full ? [-1, -1] : [from, to];
+  }
+
   function syncMapWindow() {
     if (typeof window.applyMapWindow !== 'function') return;
-    var xs = elapsedOf();
-    if (xs.length < 2) return;
+    if (window.timelineLock && typeof window.timelineLock.isLocked === 'function' && !window.timelineLock.isLocked()) return;
     var span = windowOf();
-    var from = firstAtLeast(xs, span[0]);
-    var to = lastAtMost(xs, span[1]);
-    var full = from <= 0 && to >= xs.length - 1;
-    window.applyMapWindow(full ? -1 : from, to);
+    var mapped = mapRangeFor(span[0], span[1]);
+    if (!mapped) return;
+    window.applyMapWindow(mapped[0], mapped[1]);
   }
 
   function indexBefore(pairs, value) {
@@ -525,9 +531,7 @@ function initChart(option) {
       stats.formatter = statsHtml;
       chart.setOption({ tooltip: stats }, { replaceMerge: ['tooltip'] });
     } else {
-      var restored = baseTooltip();
-      restored.show = tooltipOn;
-      chart.setOption({ tooltip: restored }, { replaceMerge: ['tooltip'] });
+      chart.setOption({ tooltip: baseTooltip() }, { replaceMerge: ['tooltip'] });
     }
   }
 
@@ -555,13 +559,6 @@ function initChart(option) {
     mode = next;
     if (window.setSwoopMode) window.setSwoopMode(next);    armBrush();
     chart.setOption({ dataZoom: [{ disabled: next === 'm' }] });
-    if (next === 'm') {
-      tooltipToggle.checked = true;
-      tooltipToggle.disabled = true;
-    } else {
-      tooltipToggle.disabled = false;
-      tooltipToggle.checked = tooltipOn;
-    }
     applyTooltip();
     clearSelection();
     refreshPills();
@@ -624,7 +621,12 @@ function initChart(option) {
     zoomFrame = requestAnimationFrame(function () {
       zoomFrame = null;
       applyAxes();
-      syncMapWindow();
+      if (window.timelineLock && typeof window.timelineLock.timelineChanged === 'function') {
+        var span = windowOf();
+        window.timelineLock.timelineChanged(span[0], span[1]);
+      } else {
+        syncMapWindow();
+      }
     });
   });
 
@@ -827,11 +829,6 @@ function initChart(option) {
     }
   });
 
-  tooltipToggle.addEventListener('change', function () {
-    tooltipOn = tooltipToggle.checked;
-    applyTooltip();
-  });
-
   pointsToggle.addEventListener('change', applyPoints);
   swoopToggle.addEventListener('change', applyPoints);
 
@@ -885,6 +882,21 @@ function initChart(option) {
   setMode('z');
 
   window.syncMapWindow = syncMapWindow;
+  window.chartWindow = windowOf;
+  window.chartDomain = function () {
+    var axis = option.xAxis && option.xAxis[0];
+    if (axis && isFinite(axis.min) && isFinite(axis.max) && axis.max > axis.min) return [axis.min, axis.max];
+    var xs = elapsedOf();
+    return xs.length > 1 ? [xs[0], xs[xs.length - 1]] : null;
+  };
+  window.setChartWindow = function (fromValue, toValue) {
+    var domain = window.chartDomain();
+    if (!domain) return;
+    var from = Math.max(domain[0], Math.min(domain[1], fromValue));
+    var to = Math.max(domain[0], Math.min(domain[1], toValue));
+    chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, startValue: from, endValue: to });
+  };
+  window.mapRangeFor = mapRangeFor;
   window.chartSeries = function () { return option.series; };
 }
 

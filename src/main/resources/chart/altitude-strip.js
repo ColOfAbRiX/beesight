@@ -155,6 +155,10 @@
         arm();
         onRange(state.range.from, state.range.to);
       });
+      chart.getZr().on('dblclick', function () {
+        if (!state.enabled || !state.range) return;
+        clearRange();
+      });
       return chart;
     }
 

@@ -511,6 +511,7 @@
 
   function setMode(mode) {
     var previous = state.mode;
+    var wasEnabled = toolEnabled();
     state.mode = mode;
     notice('');
     if (mode === 'none' && state.active) {
@@ -525,6 +526,7 @@
       storeSelection();
       renderTool();
     }
+    if (!wasEnabled && toolEnabled() && window.timelineLock) window.timelineLock.applyToWind();
   }
 
   //  Online wind  //
@@ -643,6 +645,7 @@
 
   /** Online wind and the local hodograph are exclusive views of the same card. */
   function setOnlineView(on) {
+    var wasEnabled = toolEnabled();
     state.onlineView = on;
     var card = document.getElementById('wind-card');
     if (card) card.classList.toggle('wind-tool-online', on);
@@ -657,6 +660,7 @@
         ? 'Use wind holograph: switch back to the local altitude and hodograph tools.'
         : 'Fetch the wind for this flight from the stored profile first and the online archive second, then switch to it.';
     }
+    if (!wasEnabled && toolEnabled() && window.timelineLock) window.timelineLock.applyToWind();
   }
 
   function onFetch() {
@@ -776,13 +780,14 @@
       }
     });
 
-    var side = Math.max(160, Math.min((box ? box.clientWidth : 640) - 150, (box ? box.clientHeight : 420) - 90));
     var boxWidth = box ? box.clientWidth : 640;
+    var boxHeight = box ? box.clientHeight : 420;
+    var side = Math.max(140, Math.min(boxWidth - 110, boxHeight - 90, 460));
 
     return {
       animation: false,
       aria: { enabled: true, label: { description: 'Hodograph of ground velocity: the drift circle is the wind, its radius the airspeed.' } },
-      grid: { left: Math.max(56, (boxWidth - side) / 2), top: 36, width: side, height: side },
+      grid: { left: Math.max(56, (boxWidth - side) / 2), top: Math.max(36, (boxHeight - side) / 2), width: side, height: side },
       tooltip: { textStyle: { fontSize: 10 } },
       xAxis: {
         type: 'value', min: -limit2, max: limit2,
@@ -1268,6 +1273,10 @@
     renderTool();
   }
 
+  function notifyLock(fromX, toX) {
+    if (window.timelineLock) window.timelineLock.fromWind(fromX, toX);
+  }
+
   /** The local hodograph and its range picker are usable only with a wind mode chosen and no online wind in view. */
   function toolEnabled() {
     return state.mode !== 'none' && !state.onlineView;
@@ -1303,17 +1312,8 @@
 
     function fitHeight() {
       var left = document.getElementById('wind-tool-left');
-      var card = document.getElementById('wind-card');
-      if (!left || !card) return;
-      if (window.innerWidth <= 900) {
-        left.style.height = '';
-        return;
-      }
-      var header = card.querySelector('h3');
-      var chrome = header ? header.offsetHeight : 0;
-      var top = card.getBoundingClientRect().top;
-      var available = Math.max(560, window.innerHeight - top - chrome - 16);
-      left.style.height = available + 'px';
+      if (!left) return;
+      left.style.height = '';
     }
 
     function ensure() {
@@ -1334,9 +1334,21 @@
           onRange: function (fromX, toX) {
             if (fromX === null || toX === null) return;
             selectRange(fromX, toX);
+            notifyLock(fromX, toX);
           },
           onStage: function (name, span) {
             selectRange(span[0], span[1]);
+            notifyLock(span[0], span[1]);
+          },
+          onClear: function () {
+            tool.band = null;
+            tool.fit = null;
+            tool.layerFits = null;
+            state.heldRange = null;
+            if (tool.strip) tool.strip.setRange(null);
+            fitStatsText();
+            renderTool();
+            notifyLock(null, null);
           },
         });
         tool.strip = tool.picker.strip();
@@ -1379,6 +1391,11 @@
     };
     window.windToolBand = function () {
       return tool.band ? { from: tool.band.from, to: tool.band.to } : null;
+    };
+    window.windSetLockedRange = function (fromX, toX) {
+      if (!tool.ready || !toolEnabled()) return;
+      if (tool.picker) tool.picker.setActive(null);
+      selectRange(fromX, toX);
     };
     /** Test hook: fits the altitude model on a synthetic cloud of {e, n, alt} points. */
     window.windModelTest = function (points, shear) {

@@ -474,39 +474,45 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "<button class=\"tab\" id=\"tabbtn-swoop\" data-tab=\"swoop\" role=\"tab\" aria-controls=\"tab-swoop\" aria-selected=\"false\" disabled>Swoop</button>",
         "<button class=\"tab\" id=\"tabbtn-wind\" data-tab=\"wind\" role=\"tab\" aria-controls=\"tab-wind\" aria-selected=\"false\">Wind</button>",
         "<button class=\"tab\" id=\"tabbtn-data\" data-tab=\"data\" role=\"tab\" aria-controls=\"tab-data\" aria-selected=\"false\">Data</button>",
+        "<button class=\"tab\" id=\"tabbtn-stats\" data-tab=\"stats\" role=\"tab\" aria-controls=\"tab-stats\" aria-selected=\"false\">Stats</button>",
         "<button class=\"tab\" id=\"tabbtn-settings\" data-tab=\"settings\" role=\"tab\" aria-controls=\"tab-settings\" aria-selected=\"false\">Settings</button>",
         "<section id=\"tab-flight\" class=\"tab-panel active\" role=\"tabpanel\" aria-labelledby=\"tabbtn-flight\">",
         "<section id=\"tab-maps\" class=\"tab-panel\" role=\"tabpanel\" aria-labelledby=\"tabbtn-maps\">",
         "<section id=\"tab-swoop\" class=\"tab-panel\" role=\"tabpanel\" aria-labelledby=\"tabbtn-swoop\">",
         "<section id=\"tab-wind\" class=\"tab-panel\" role=\"tabpanel\" aria-labelledby=\"tabbtn-wind\">",
         "<section id=\"tab-data\" class=\"tab-panel\" role=\"tabpanel\" aria-labelledby=\"tabbtn-data\">",
+        "<section id=\"tab-stats\" class=\"tab-panel\" role=\"tabpanel\" aria-labelledby=\"tabbtn-stats\">",
         "<section id=\"tab-settings\" class=\"tab-panel\" role=\"tabpanel\" aria-labelledby=\"tabbtn-settings\">",
         "<nav id=\"tabs\" role=\"tablist\" aria-label=\"Report sections\">",
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
       )
       .foreach(container => page should include(container))
       page should include("location.hash")
-      page should not include "id=\"stats\""
+      page should include("id=\"stats-vital\"")
+      page should include("id=\"stats-stages\"")
+      page should include("id=\"stats-swoop\"")
+      page should include("Vital stats")
 
       val panel = page.slice(page.indexOf("<section id=\"tab-flight\""), page.indexOf("\n  </section>"))
       List("id=\"toolbar\"", "id=\"chart\"").foreach(container => panel should include(container))
       panel should not include "class=\"info\""
-      List("points-toggle", "swoop-points-toggle", "unit-height", "unit-speed").foreach(
+      List("points-toggle", "swoop-points-toggle", "unit-height", "unit-speed", "lock-timelines").foreach(
         moved =>
           panel should not include s"id=\"$moved\"",
       )
       val settings = panelOf(page, "settings")
-      List("points-toggle", "swoop-points-toggle", "unit-height", "unit-speed").foreach(
+      List("points-toggle", "swoop-points-toggle", "unit-height", "unit-speed", "lock-timelines").foreach(
         control =>
           settings should include(s"id=\"$control\""),
       )
+      settings should include("Lock timelines")
       settings should include("Show jump points")
       settings should include("Show swoop points")
       page should include("Detected Flight Stages")
       List("maps", "wind").foreach(name => panelOf(page, name) should not include "id=\"chart\"")
       panelOf(page, "wind") should include("id=\"wind-card\"")
       panelOf(page, "maps") should include("id=\"map\"")
-      page.indexOf("<div id=\"header\">") should be < page.indexOf("<h1 title=")
+      page.indexOf("<div id=\"header\">") should be < page.indexOf("<h1>")
     }
 
     "renders the drag polar tab and inlines its script" in {
@@ -533,23 +539,29 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       List(
         "<title>Beesight · flysight_sample.csv</title>",
         "class=\"brand\"",
-        "flysight_sample.csv</h1>",
+        "<span class=\"brand-logo\" aria-hidden=\"true\"><svg",
+        "<span class=\"brand\">Beesight</span>",
+        "<span id=\"file-name\" title=\"flysight_sample.csv\">flysight_sample.csv</span>",
       )
       .foreach(fragment => page should include(fragment))
     }
 
-    "keeps the flight stages in the Timeline tab and the raw table in the Data tab" in {
+    "keeps the flight stages in the Stats tab and the raw table in the Data tab" in {
       val page   = pageOf(state, Some(metrics), Some(swoop))
       val flight = panelOf(page, "flight")
+      val stats  = panelOf(page, "stats")
       val data   = panelOf(page, "data")
 
+      flight should not include "Detected Flight Stages"
+      flight should not include "id=\"flight-stages\""
+      flight should not include "Swoop Analysis"
       List(
         "Detected Flight Stages",
         "<th>Altitude (<span class=\"unit-height-label\">m</span>)</th>",
         "<tr><td>Takeoff</td>",
-        "class=\"card\"",
-      ).foreach(fragment => flight should include(fragment))
-      flight should not include "Swoop Analysis"
+        "Deployment height (AGL)",
+        "Vital stats",
+      ).foreach(fragment => stats should include(fragment))
 
       data should not include "Detected Flight Stages"
       data should include("id=\"data-card\"")

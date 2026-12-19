@@ -37,8 +37,11 @@ private[beesight] object ChartHtml {
   private lazy val measureJs    = resource("/chart/measure.js")
   private lazy val sectionsJs   = resource("/chart/sections.js")
   private lazy val rangePickerJs = resource("/chart/range-picker.js")
+  private lazy val logo          = resource("/chart/logo.svg")
+  private lazy val timelineLockJs = resource("/chart/timeline-lock.js")
 
   private val summaryClock = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", Locale.UK).withZone(ZoneId.systemDefault())
+  private val statsClock = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm:ss", Locale.UK).withZone(ZoneId.systemDefault())
 
   /** The one line under the title: when the jump started, how long it lasted, the exit altitude and the canopy ride. */
   private def summaryLine(state: ChartState[?]): String =
@@ -49,6 +52,7 @@ private[beesight] object ChartHtml {
       start.map(summaryClock.format),
       for from <- start; to <- end yield durationText(Duration.between(from, to)),
       stages.freefall.map(point => "exit " + altitudeSpan(point.altitude)),
+      for exit <- stages.freefall; canopy <- stages.canopy yield "freefall " + durationText(Duration.between(exit.time, canopy.time)),
       for canopy <- stages.canopy; landing <- stages.landing yield "canopy " + durationText(Duration.between(canopy.time, landing.time)),
     ).flatten
     parts.mkString(" · ")
@@ -63,6 +67,43 @@ private[beesight] object ChartHtml {
     val minutes = (total % 3600) / 60
     val seconds = total % 60
     if hours > 0 then s"$hours h ${"%02d".format(minutes)} min" else if minutes > 0 then s"$minutes min ${"%02d".format(seconds)} s" else s"$seconds s"
+
+  private def statsDuration(duration: Duration): String =
+    val total = math.max(0L, duration.getSeconds)
+    val hours = total / 3600
+    val minutes = (total % 3600) / 60
+    val seconds = total % 60
+    if hours > 0 then s"${hours}h ${"%02d".format(minutes)}min ${"%02d".format(seconds)}sec"
+    else s"${minutes}min ${"%02d".format(seconds)}sec"
+
+  private def vitalStats(state: ChartState[?]): String =
+    val stages = state.stages
+    val recording =
+      for from <- state.times.headOption; to <- state.times.lastOption yield statsDuration(Duration.between(from, to))
+    val rows =
+      List(
+        "Exit date and time" -> stages.freefall.map(point => statsClock.format(point.time)),
+        "Recording duration" -> recording,
+        "Exit altitude"      -> stages.freefall.map(point => altitudeSpan(point.altitude)),
+        "Deployment height (AGL)" -> (for canopy <- stages.canopy; landing <- stages.landing yield altitudeSpan(canopy.altitude - landing.altitude)),
+        "Time in freefall"   -> (for exit <- stages.freefall; canopy <- stages.canopy yield statsDuration(Duration.between(exit.time, canopy.time))),
+        "Time under canopy"  -> (for canopy <- stages.canopy; landing <- stages.landing yield statsDuration(Duration.between(canopy.time, landing.time))),
+      )
+    val body =
+      rows
+        .map {
+          case (label, Some(value)) => s"""        <tr><td>$label</td><td>$value</td></tr>"""
+          case (label, None)        => s"""        <tr><td>$label</td><td class="muted">Not detected</td></tr>"""
+        }
+        .mkString("\n")
+    s"""    <div class="card" id="stats-vital">
+       |      <h3>Vital stats</h3>
+       |      <table>
+       |        <tbody>
+       |$body
+       |        </tbody>
+       |      </table>
+       |    </div>""".stripMargin
 
   private def windChip(token: String): String =
     s"""<button type="button" class="wind-chip" data-wind-chip="$token" hidden>Apply wind correction</button>"""
@@ -152,24 +193,25 @@ private[beesight] object ChartHtml {
        |    :root { --accent: #e8a33d; --accent-ink: #966000; }
        |    #header { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 16px; align-items: end; margin: 0 0 6px; }
        |    #tabs { display: flex; gap: 2px; justify-self: start; min-width: 0; overflow: hidden; }
-       |    h1 { grid-column: 2; color: #333; font-size: 26px; line-height: 32px; margin: 0; text-align: center; max-width: max(160px, calc(100vw - 900px)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+       |    h1 { grid-column: 2; color: #333; font-size: 34px; font-weight: 700; line-height: 36px; margin: 0; text-align: center; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 0.22em; }
+       |    .brand-logo { display: inline-flex; width: 1em; height: 1em; flex: none; }
+       |    .brand-logo svg { width: 100%; height: 100%; display: block; }
        |    .brand { letter-spacing: -0.01em; }
        |    .title-dot { color: #9aa0a6; margin: 0 10px; }
        |    :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
-       |    @media (max-width: 1056px) {
+       |    @media (max-width: 1199px) {
        |      #header { grid-template-columns: 1fr; }
        |      #tabs { grid-row: 2; flex-wrap: wrap; overflow: visible; }
        |      h1 { grid-column: 1; grid-row: 1; font-size: 20px; max-width: none; }
        |    }
-       |    .tab { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 4px 8px; font-size: 14px; font-family: inherit; color: #666; cursor: pointer; white-space: nowrap; }
-       |    @media (max-width: 1480px) { .tab { padding: 4px 6px; font-size: 13px; } h1 { font-size: 20px; } }
+       |    .tab { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 4px 6px; font-size: 13px; font-family: inherit; color: #666; cursor: pointer; white-space: nowrap; }
+       |    @media (max-width: 1480px) { h1 { font-size: 20px; } }
        |    .tab:hover { color: #333; }
        |    .tab:disabled, .tab:disabled:hover { color: #c4c4c4; cursor: default; }
        |    .tab.active { color: var(--accent-ink); border-bottom-color: var(--accent-ink); font-weight: 600; }
        |    .tab-panel { display: none; }
        |    .tab-panel.active { display: block; }
        |    .placeholder { margin: 0 0 10px; padding: 0; background: transparent; border-radius: 0; color: #555; font-size: 13px; }
-       |    .tab-hint { margin: 0 0 8px; font-size: 12px; color: #555; }
        |    #jump-summary { margin: -2px 0 8px; font-size: 12px; color: #555; text-align: center; }
        |    #swoop-plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 10px; margin-bottom: 10px; }
        |    .swoop-panel { position: relative; background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
@@ -180,35 +222,41 @@ private[beesight] object ChartHtml {
        |    body.has-expanded-panel { overflow: hidden; }
        |    .swoop-expand { position: absolute; left: 6px; top: 4px; z-index: 2; border: none; background: transparent; color: #666; font-size: 15px; line-height: 1; cursor: pointer; padding: 5px 8px; border-radius: 8px; }
        |    .swoop-expand:hover { background: #f0f0f0; color: #333; }
-       |    .swoop-stats { position: absolute; left: 74px; bottom: 58px; z-index: 3; font-size: 11px; color: #333; pointer-events: none; }
-       |    .swoop-stats table { border-collapse: collapse; background: rgba(255,255,255,0.94); border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.18); }
-       |    .swoop-stats th { font-weight: 600; color: #666; text-align: right; padding: 3px 7px; border-bottom: 1px solid #e6e6e6; }
-       |    .swoop-stats th:first-child { text-align: left; }
-       |    .swoop-stats td { padding: 2px 7px; text-align: right; font-variant-numeric: tabular-nums; }
-       |    .swoop-stats td:first-child { text-align: left; }
        |    .swoop-stat-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
        |    #swoop-modes { display: flex; gap: 6px; margin: 0 0 10px; }
        |    [hidden] { display: none !important; }
        |    .wind-chip { display: inline-block; margin-left: auto; padding: 4px 14px; border: none; border-radius: 14px; background: #ff0000; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: 0.2px; align-self: center; cursor: pointer; }
        |    .wind-chip.off { background: #a00000; }
-       |    #wind-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; align-items: start; }
+       |    #wind-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(430px, 1fr); column-gap: 28px; align-items: start; padding: 14px 18px 18px; }
        |    #wind-layers { overflow-x: auto; }
        |    #wind-card .wind-table tr.held input { color: #888; }
        |    #wind-card .wind-table tr.held td:first-child::after { content: ' held'; font-size: 9px; color: #999; text-transform: uppercase; letter-spacing: 0.04em; }
        |    @media (max-width: 900px) {
-       |      #wind-layout { grid-template-columns: 1fr; }
+       |      #wind-layout { grid-template-columns: 1fr; gap: 14px; padding: 14px 14px 16px; }
+       |      #wind-card > h3 { padding-left: 14px; padding-right: 14px; }
        |      #wind-tool-left { height: auto !important; }
-       |      #wind-wheel { flex:none; height: 320px; }
+       |      #wind-wheel { flex: none; height: 340px; }
        |    }
-       |    #wind-tool-left { display: flex; flex-direction: column; gap: 8px; min-width: 0; justify-content: flex-end; }
+       |    #wind-tool-left { display: flex; flex-direction: column; gap: 12px; min-width: 0; justify-content: flex-end; }
+       |    #wind-tool-left, #wind-tool-right { min-width: 0; }
        |    #wind-alt-strip { height:153px; }
-       |    #wind-wheel { flex:1 1 auto; min-height:300px; }
+       |    #wind-wheel { flex: none; height: 520px; }
+       |    @media (max-width: 900px) { #wind-wheel { height: 340px; } }
        |    #wind-tool-right { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+       |    #wind-tool-right .wind-table { width: 100%; }
+       |    @media (max-width: 1100px) and (min-width: 901px) {
+       |      #wind-layout { grid-template-columns: minmax(0, 1.6fr) minmax(430px, 1fr); }
+       |      #wind-card .wind-table input { width: 46px; }
+       |      #wind-card .wind-table .pill { padding-left: 6px; padding-right: 6px; }
+       |      #wind-card .wind-table th, #wind-card .wind-table td { padding: 2px 4px; }
+       |    }
        |    #wind-tool-right h3 { margin-top: 0; }
-       |    #wind-modes { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+       |    #wind-modes { display: flex; flex-wrap: wrap; gap: 8px 16px; }
        |    #wind-tool-controls { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; border-top: 1px solid #eee; padding-top: 8px; }
        |    .sections { display: flex; flex-wrap: wrap; gap: 6px; }
        |    #wind-stage-buttons .pill { margin: 0; }
+       |    .range-picker .range-side { padding-top: 29px; }
+       |    @media (max-width: 700px) { .range-picker .range-side { padding-top: 0; } .range-picker .range-side .sections { flex-direction: row; flex-wrap: wrap; } }
        |    .wind-tool-off #wind-wheel, .wind-tool-off #wind-alt-strip, .wind-tool-off #wind-fit { opacity: 0.45; }
        |    .wind-tool-off #wind-wheel, .wind-tool-off #wind-alt-strip, .wind-tool-off #wind-fit { pointer-events: none; }
        |    .wind-hint { margin: 0; font-size: 12px; color: #555; }
@@ -226,7 +274,14 @@ private[beesight] object ChartHtml {
        |    #wind-card .wind-table { border-collapse: collapse; margin: 6px 0; }
        |    #wind-card .wind-table th, #wind-card .wind-table td { padding: 2px 8px; text-align: left; font-size: 12px; }
        |    #wind-card .wind-table input { width: 76px; }
-       |    #wind-actions { display: flex; gap: 8px; margin: 14px 0 4px; }
+       |    @media (max-width: 560px) {
+       |      #wind-card .wind-table { width: 100%; margin: 4px 0; }
+       |      #wind-card .wind-table th, #wind-card .wind-table td { padding: 2px 6px; }
+       |      #wind-card .wind-table input { width: 52px; }
+       |      #wind-card .wind-table .pill { padding-left: 6px; padding-right: 6px; }
+       |      #wind-actions .pill { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+       |    }
+       |    #wind-actions { display: flex; gap: 8px; margin: 10px 0 4px; }
        |    #wind-toggle { margin: 6px 0 8px; }
        |    #wind-toggle.wind-on { background: #ff0000; border-color: #ff0000; color: #fff; }
        |    #wind-toggle.wind-off { background: #a00000; border-color: #a00000; color: #fff; }
@@ -234,6 +289,7 @@ private[beesight] object ChartHtml {
        |    .wind-tool-online #wind-wheel, .wind-tool-online #wind-alt-strip { pointer-events: none; opacity: 0.45; }
        |    .card { background: white; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); max-width: 760px; overflow: hidden; }
        |    .card h3 { margin: 0; padding: 12px 18px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #555; background: #fafafa; border-bottom: 1px solid #eee; }
+       |    .card > h3 + * { margin-top: 10px; }
        |    .card table { width: 100%; border-collapse: collapse; font-size: 13px; }
        |    .card th { padding: 8px 18px; text-align: right; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: #666; background: #fff; border-bottom: 1px solid #eee; }
        |    .card td { padding: 9px 18px; text-align: right; color: #333; border-bottom: 1px solid #f4f4f4; font-variant-numeric: tabular-nums; }
@@ -245,9 +301,13 @@ private[beesight] object ChartHtml {
        |    .tab-panel .card { max-width: none; }
        |    #settings-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 520px)); gap: 10px; align-items: start; }
        |    #tab-settings .card { max-width: none; }
+       |    #stats-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; align-items:start; }
+       |    #stats-grid .card { margin:0; }
+       |    #stats-grid table { font-size:12px; }
+       |    #stats-grid th, #stats-grid td { padding:6px 6px; }
+       |    @media (max-width: 900px) { #stats-grid { grid-template-columns:1fr; } }
        |    #data-card { display: flex; flex-direction: column; }
        |    #data-card h3 { flex: none; }
-       |    #flight-stages { margin-top: 8px; }
        |    #data-columns { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 18px; border-bottom: 1px solid #eee; font-size: 12px; color: #444; }
        |    #data-columns label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
        |    #data-columns label.data-column-fixed { color: #999; cursor: default; }
@@ -276,7 +336,7 @@ private[beesight] object ChartHtml {
        |    .set { background: #eceff1; color: #1a1a1a; border: 1px solid #b0bec5; }
        |    .set.armed { background: #c0392b; color: #fff; }
        |    #chart { width: 100%; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-       |    #polar-chart { width:100%; height:62vh; min-height:420px; background:#fff; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+       |    #polar-chart { width:100%; height:clamp(360px,54vh,560px); min-height:360px; background:#fff; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
        |    #polar-chart-panel { display:flex; flex-direction:column; min-width:0; }
        |    #polar-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:8px; }
        |    #polar-toolbar label { font-size:13px; display:flex; align-items:center; gap:4px; }
@@ -287,23 +347,22 @@ private[beesight] object ChartHtml {
        |    .range-head { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:25px; margin:0 0 4px; }
        |    .range-caption { margin:0; font-size:12px; color:#555; }
        |    .range-head .pill { flex:none; }
-       |    .range-side { flex:0 0 auto; display:flex; flex-direction:column; gap:6px; align-items:flex-start; min-width:0; }
-       |    .range-side .sections { display:flex; flex-direction:column; flex-wrap:nowrap; gap:6px; align-items:flex-start; }
+       |    .range-side { flex:0 0 auto; display:flex; flex-direction:column; gap:6px; align-items:stretch; min-width:0; }
+       |    .range-side .sections { display:flex; flex-direction:column; flex-wrap:nowrap; gap:6px; align-items:stretch; }
        |    #wind-card #wind-stage-buttons .pill { margin: 0; }
-       |    .range-side .section-button { flex:0 0 auto; margin:0; white-space:nowrap; }
-       |    #polar-layout { display:grid; grid-template-columns:minmax(0,1fr) 374px; gap:10px; align-items:start; }
-       |    #polar-left { display:flex; flex-direction:column; gap:10px; min-width:0; }
-       |    #polar-right { display:flex; flex-direction:column; gap:10px; min-width:0; }
-       |    @media (max-width: 1100px) { #polar-layout { grid-template-columns:1fr; } }
-       |    @media (max-width: 700px) { .range-picker { flex-direction:column; } .range-graph { flex:none; } }
+       |    .range-side .section-button, .range-side > .pill { flex:0 0 auto; margin:0; white-space:nowrap; align-self:flex-start; min-width:102px; text-align:center; }
+       |    #polar-layout { display:grid; grid-template-columns:minmax(0,2fr) minmax(460px,1fr); column-gap:28px; align-items:start; padding:0 18px 18px; }
+       |    #polar-left { display:flex; flex-direction:column; gap:12px; min-width:0; }
+       |    #polar-right { display:flex; flex-direction:column; gap:12px; min-width:0; }
+       |    @media (max-width: 1100px) { #polar-layout { grid-template-columns:1fr; row-gap:14px; padding:0 14px 14px; } #polar-chart { height:min(54vh,480px); } }
+       |    @media (max-width: 700px) { .range-picker { flex-direction:column; } .range-graph { flex:none; } #polar-chart { height:360px; } }
        |    #polar-strip { height:153px; background:#fff; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
        |    .polar-sep { width:10px; }
-       |    #polar-actions { display:flex; flex-wrap:nowrap; gap:4px; padding:10px 18px 0; }
-       |    #polar-actions .pill { padding:4px 7px; font-size:12px; white-space:nowrap; }
        |    #polar-calibration label { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; margin:3px 0; padding:0 18px; }
        |    #polar-calibration input { width:90px; text-align:right; }
        |    #polar-calibration input:disabled { color:#666; background:#f5f5f5; }
        |    #polar-calibration .pill-row { padding: 0 18px; }
+       |    #polar-calibration .pill-row:last-child { padding-bottom: 12px; }
        |    .card-note { margin: 8px 0 0; padding: 0 18px 6px; font-size: 12px; color: #555; }
        |    #polar-fit { padding: 8px 18px 10px; font-size: 13px; line-height: 1.45; color: #333; }
        |    .fit-rows { display:grid; grid-template-columns:auto minmax(0,1fr); gap:3px 12px; margin:0; }
@@ -315,10 +374,22 @@ private[beesight] object ChartHtml {
        |    #polar-card table { font-size:12px; }
        |    #polar-card th, #polar-card td { padding:5px 6px; }
        |    #polar-card th:first-child, #polar-card td:first-child { padding-left:18px; }
-       |    #polar-card th:last-child, #polar-card td:last-child { padding-right:18px; width:92px; }
-       |    #polar-card th { vertical-align: bottom; }
+       |    #polar-card th:last-child, #polar-card td:last-child { padding-right:18px; min-width:104px; }
+       |    #polar-card th { vertical-align: bottom; white-space: nowrap; }
+       |    @media (max-width: 560px) {
+       |      #polar-readout { overflow-x: auto; }
+       |      #polar-card table { font-size: 11px; }
+       |      #polar-card th, #polar-card td { padding: 4px 4px; }
+       |      #polar-card th:first-child, #polar-card td:first-child { padding-left: 14px; }
+       |      #polar-card th:last-child, #polar-card td:last-child { padding-right: 14px; min-width: 0; }
+       |      #polar-card th { white-space: normal; }
+       |    }
        |    #polar-card td { white-space:nowrap; }
        |    .pill.toggled { background:#d6e4f0; border-color:#90b4d6; }
+       |    .toolbar-sep { display: inline-block; width: 1px; height: 18px; background: #d5d5d5; margin: 0 2px; }
+       |    @media (max-width: 560px) { #toolbar .toolbar-sep { display: none; } }
+       |    #file-name { font-size: 18px; line-height: 32px; color: #333; justify-self: end; align-self: center; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+       |    @media (max-width: 1480px) { #file-name { font-size: 16px; } }
        |    #map-toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
        |    #map-toolbar label { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
        |    #map-notice { font-size: 13px; color: #c0392b; }
@@ -332,6 +403,7 @@ private[beesight] object ChartHtml {
        |<body>
        |  <div id="header">
        |    <nav id="tabs" role="tablist" aria-label="Report sections">
+       |      <button class="tab" id="tabbtn-stats" data-tab="stats" role="tab" aria-controls="tab-stats" aria-selected="false">Stats</button>
        |      <button class="tab active" id="tabbtn-flight" data-tab="flight" role="tab" aria-controls="tab-flight" aria-selected="true">Timeline</button>
        |      <button class="tab" id="tabbtn-maps" data-tab="maps" role="tab" aria-controls="tab-maps" aria-selected="false">Maps</button>
        |      <button class="tab" id="tabbtn-swoop" data-tab="swoop" role="tab" aria-controls="tab-swoop" aria-selected="false"${swoopTabAttr}>Swoop</button>
@@ -340,35 +412,29 @@ private[beesight] object ChartHtml {
        |      <button class="tab" id="tabbtn-data" data-tab="data" role="tab" aria-controls="tab-data" aria-selected="false">Data</button>
        |      <button class="tab" id="tabbtn-settings" data-tab="settings" role="tab" aria-controls="tab-settings" aria-selected="false">Settings</button>
        |    </nav>
-       |    <h1 title="${fileName}"><span class="brand">Beesight</span><span class="title-dot">·</span>${fileName}</h1>
+       |    <h1><span class="brand-logo" aria-hidden="true">${logo}</span><span class="brand">Beesight</span></h1>
+       |    <span id="file-name" title="${fileName}">${fileName}</span>
        |  </div>
        |  <p id="jump-summary">${summaryLine(state)}</p>
        |  <section id="tab-flight" class="tab-panel active" role="tabpanel" aria-labelledby="tabbtn-flight">
-       |  <p class="tab-hint">Zoom, measure, and set the exit and ground times on the chart; the detected stages are listed below it.</p>
        |  <div id="toolbar">
        |    <button id="pill-zoom" class="pill mode-z">Zoom (Z)</button>
        |    <button id="pill-measure" class="pill mode-m">Measure (M)</button>
+       |    <span class="toolbar-sep" aria-hidden="true"></span>
        |    <button id="pill-exit" class="pill set">Set Exit time (X)</button>
        |    <button id="pill-ground" class="pill set">Set Ground (N)</button>
-       |    <label><input type="checkbox" id="tooltip-toggle" checked> Tooltip</label>
        |    ${windChip("swoop")}
        |  </div>
        |  <div id="chart"></div>
-       |  <div id="flight-stages">
-       |${ChartInfoTables.stagesTableJs(state.stages)}
-       |  </div>
        |  </section>
        |  <section id="tab-maps" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-maps">
-       |  <p class="tab-hint">Fit the map to a flight stage, or turn the flight stages and the swoop track on and off.</p>
        |${mapBody}
        |  </section>
        |  <section id="tab-swoop" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-swoop">
-       |  <p class="tab-hint">Pick a mode, then open any plot with the corner arrow to read it full size.</p>
        |${swoopPlots(swoopJson.isDefined)}
        |${swoopContent(swoop)}
        |  </section>
        |  <section id="tab-wind" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-wind">
-       |    <p class="tab-hint">Choose how the wind is given, then Apply; the holograph and the altitude range pick the fit.</p>
        |    <div class="card" id="wind-card">
        |      <h3>Wind correction</h3>
        |      <div id="wind-layout">
@@ -417,7 +483,6 @@ private[beesight] object ChartHtml {
        |    </div>
        |  </section>
        |  <section id="tab-polar" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-polar">
-       |    <p class="tab-hint">Choose the range to fit, then read the fit and the operating points.</p>
        |    <div id="polar-layout">
        |    <div id="polar-left">
        |    <div id="polar-chart-panel">
@@ -433,7 +498,6 @@ private[beesight] object ChartHtml {
        |      <div class="range-graph">
        |        <div class="range-head">
        |          <p class="range-caption" id="polar-hint">Altitude over time — drag to set the fit range; the pink band is what the polar is fitted to.</p>
-       |          <button class="pill set" id="polar-range-clear" disabled>Clear range</button>
        |        </div>
        |        <div id="polar-strip"></div>
        |      </div>
@@ -461,12 +525,6 @@ private[beesight] object ChartHtml {
        |    </div>
        |    <div class="card" id="polar-card">
        |      <h3>Operating points</h3>
-       |      <div id="polar-actions">
-       |        <button class="pill set toggled" id="polar-best-glide">Best glide</button>
-       |        <button class="pill set toggled" id="polar-min-sink">Min sink</button>
-       |        <button class="pill set toggled" id="polar-max-speed">Max speed</button>
-       |        <button class="pill set" id="polar-into-wind">Into wind</button>
-       |      </div>
        |      <div id="polar-readout"></div>
        |    </div>
        |    <div class="card" id="polar-fit-card">
@@ -477,7 +535,6 @@ private[beesight] object ChartHtml {
        |    </div>
        |  </section>
        |  <section id="tab-data" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-data">
-       |    <p class="tab-hint">Tick the columns to show, then read the rows; the event pills jump to a detected point.</p>
        |    <div class="card" id="data-card">
        |      <h3>Flight Data</h3>
        |      <div id="data-columns"></div>
@@ -485,14 +542,30 @@ private[beesight] object ChartHtml {
        |      <div id="data-table-wrap"></div>
        |    </div>
        |  </section>
+       |  <section id="tab-stats" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-stats">
+       |    <div id="stats-grid">
+       |${vitalStats(state)}
+       |      <div id="stats-stages">
+       |${ChartInfoTables.stagesTableJs(state.stages)}
+       |      </div>
+       |      <div id="stats-swoop">
+       |${swoopContent(swoop)}
+       |      </div>
+       |    </div>
+       |  </section>
        |  <section id="tab-settings" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-settings">
-       |    <p class="tab-hint">These switches apply to every tab.</p>
        |    <div id="settings-cards">
        |    <div class="card">
        |      <h3>Points</h3>
        |      <div class="setting-rows">
        |        <label class="setting-row"><input type="checkbox" id="points-toggle" checked> <span>Show jump points</span></label>
        |        <label class="setting-row"><input type="checkbox" id="swoop-points-toggle" checked> <span>Show swoop points</span></label>
+       |      </div>
+       |    </div>
+       |    <div class="card">
+       |      <h3>Timelines</h3>
+       |      <div class="setting-rows">
+       |        <label class="setting-row"><input type="checkbox" id="lock-timelines" checked> <span>Lock timelines</span></label>
        |      </div>
        |    </div>
        |    <div class="card">
@@ -558,6 +631,7 @@ private[beesight] object ChartHtml {
        |  <script>__ALT_STRIP__</script>
        |  <script>__WIND__</script>
        |  <script>__POLAR__</script>
+       |  <script>__TIMELINE_LOCK__</script>
        |  <script>__TOOLTIPS__</script>
        |  <script>
        |    (function () {
@@ -589,6 +663,7 @@ private[beesight] object ChartHtml {
        |        initChart(option);
        |        if (typeof window.initWind === 'function') window.initWind(option, chartTimes);
        |        if (typeof window.initPolar === 'function') window.initPolar();
+       |        if (window.timelineLock && window.timelineLock.init) window.timelineLock.init();
        |        var dataShown = false;
        |        window.showDataTable = function () {
        |          if (typeof initDataTab === 'function') {
@@ -628,6 +703,7 @@ private[beesight] object ChartHtml {
       .replace("__ALT_STRIP__", airStripJs)
       .replace("__WIND__", windJs)
       .replace("__POLAR__", polarJs)
+      .replace("__TIMELINE_LOCK__", timelineLockJs)
       .replace("__TOOLTIPS__", tooltipsJs)
 
 }

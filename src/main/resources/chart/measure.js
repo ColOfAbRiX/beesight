@@ -70,5 +70,34 @@ window.measure = (function () {
     return '<table style="border-collapse:collapse;font-size:11px;"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>';
   }
 
-  return { stats: stats, table: tableHtml };
+  /**
+   * Stats for a narrow plot: one block per series, two short lines each, so the tooltip fits inside
+   * a canvas that is a third of the page wide.
+   */
+  function compactHtml(rows, footer) {
+    var block = function (row) {
+      var marker = row.marker ? '<span style="' + row.marker + '"></span>' : '';
+      var line = function (label, value) {
+        return value === undefined || value === '' ? '' : '<span style="color:#555;">' + label + '</span> ' + value;
+      };
+      return (
+        '<div style="margin-top:3px;">' +
+        marker + row.name +
+        '</div>' +
+        '<div>' + [line('min', row.min), line('max', row.max)].filter(Boolean).join(' &nbsp; ') + '</div>' +
+        '<div>' + [line('avg', row.mean), line('Δ', row.delta), line('n', row.count)].filter(Boolean).join(' &nbsp; ') + '</div>'
+      );
+    };
+    var head = footer
+      ? '<div style="color:#666;">' + footer.label + ' ' + footer.start + ' … ' + footer.end + '</div>'
+      : '';
+    return (
+      '<div style="font-size:10px;line-height:1.35;">' +
+      head +
+      (rows || []).map(block).join('') +
+      '</div>'
+    );
+  }
+
+  return { stats: stats, table: tableHtml, compact: compactHtml };
 })();

@@ -6,16 +6,16 @@
  */
 (function () {
   var byId = {
-    'tabbtn-flight': 'Timeline: the flight in time, with altitude and speed traces and the jump and swoop points.',
-    'tabbtn-maps': 'Maps: satellite imagery with the GPS track coloured by flight stage.',
-    'tabbtn-swoop': 'Swoop: the eight swoop plots and the swoop analysis table.',
-    'tabbtn-wind': 'Wind: set a wind correction, or fit the wind from the jumper circling.',
-    'tabbtn-polar': 'Aerodynamics: the glide polar of the canopy, sink rate against speed.',
-    'tabbtn-data': 'Data: the raw numbers behind the chart, one row per sample.',
-    'tabbtn-settings': 'Settings: show or hide jump and swoop points, and choose the units used everywhere.',
+    'tabbtn-flight': 'Timeline: the flight in time, with altitude and speed traces and the jump and swoop points. Drag to zoom or measure, and set the exit and ground times on the chart.',
+    'tabbtn-maps': 'Maps: satellite imagery with the GPS track coloured by flight stage. Fit the view to a stage, or pick what the track shows.',
+    'tabbtn-swoop': 'Swoop: the eight swoop plots and the swoop analysis table. Pick a mode, then open any plot to read it full size.',
+    'tabbtn-wind': 'Wind: set a wind correction, or fit the wind from the jumper circling. Choose how the wind is given, then Apply.',
+    'tabbtn-polar': 'Aerodynamics: the glide polar of the canopy, sink rate against speed. Choose the range to fit, then read the fit.',
+    'tabbtn-data': 'Data: the raw numbers behind the chart, one row per sample. Tick the columns to show; the event pills jump to a point.',
+    'tabbtn-stats': 'Stats: the jump at a glance — exit time, recording duration, exit altitude, freefall and canopy times, plus the detected stages and swoop analysis tables.',
+    'tabbtn-settings': 'Settings: show or hide jump and swoop points, and choose the units used everywhere. These apply to every tab.',
     'pill-zoom': 'Zoom mode: drag a range on the chart to zoom in, double-click to go back to the full flight.',
     'pill-measure': 'Measure mode: drag a range to read start, end, change, min, max and mean, plus the value under the cursor.',
-    'tooltip-toggle': 'Turn the hover tooltip on or off.',
     'pill-exit': 'Set exit: click the chart to move the zero of the time axis to that moment.',
     'pill-ground': 'Set ground: click the chart to set the ground level that heights are measured from.',
     'map-fit-all': 'Zoom the map to the flight, from takeoff to landing.',
@@ -29,6 +29,7 @@
     'points-toggle': 'Show or hide the jump points: takeoff, exit, canopy and landing.',
     'swoop-points-toggle': 'Show or hide the swoop points on the chart, map and swoop plots.',
     'unit-height': 'Height unit used by every axis, table and tooltip.',
+    'lock-timelines': 'Keep the Timeline zoom, the Map track highlight and the Wind and Aerodynamics altitude ranges in step.',
     'unit-speed': 'Speed unit used by every axis, table and tooltip.',
     'wind-toggle': 'Apply or remove the wind correction everywhere. Nothing changes until this is pressed.',
     'wind-select-plane': 'Fit the wind from the aircraft ride, takeoff to exit.',
@@ -55,11 +56,6 @@
     'polar-reset': 'Go back to the automatically fitted curve.',
     'polar-stage-all': 'Fit the polar to the whole flight.',
     'polar-steady': 'Only use samples where the canopy was flying steadily, not turning hard or accelerating.',
-    'polar-range-clear': 'Clear the speed range picked on the polar.',
-    'polar-best-glide': 'Show or hide the best-glide operating point: the speed that covers the most ground per metre lost.',
-    'polar-min-sink': 'Show or hide the minimum-sink point: the speed that loses altitude slowest.',
-    'polar-max-speed': 'Show or hide the maximum-speed point of the fitted polar.',
-    'polar-into-wind': 'Show or hide the same operating points adjusted for the wind correction.',
   };
 
   var byValue = {
@@ -80,7 +76,6 @@
     ['#data-columns input', 'Show or hide this column of the table.'],
     ['#data-pills button', 'Jump to this event row in the table.'],
     ['[data-remove-layer]', 'Remove this wind layer.'],
-    ['#polar-range-clear', 'Clear the speed range picked on the polar.'],
   ];
 
   var columns = {
@@ -144,8 +139,8 @@
 
   function describe(element) {
     return (
-      ruleFor(element) ||
       textFor(element) ||
+      ruleFor(element) ||
       (element.tagName === 'TH' ? columnFor(element) : '') ||
       fallbackFor(element)
     );

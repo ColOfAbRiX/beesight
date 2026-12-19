@@ -35,6 +35,10 @@ window.rangePicker = (function () {
         onRange: function (from, to) {
           active = null;
           paintStages();
+          if (from === null || to === null) {
+            onClear();
+            return;
+          }
           onRange(from, to);
         },
       });
