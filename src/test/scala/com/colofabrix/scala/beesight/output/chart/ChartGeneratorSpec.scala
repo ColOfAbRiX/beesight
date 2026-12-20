@@ -494,7 +494,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       page should include("Vital stats")
 
       val panel = page.slice(page.indexOf("<section id=\"tab-flight\""), page.indexOf("\n  </section>"))
-      List("id=\"toolbar\"", "id=\"chart\"").foreach(container => panel should include(container))
+      List("id=\"toolbar\"", "id=\"timeline-sections\"", "id=\"chart\"").foreach(container => panel should include(container))
       panel should not include "class=\"info\""
       List("points-toggle", "swoop-points-toggle", "unit-height", "unit-speed", "lock-timelines").foreach(
         moved =>

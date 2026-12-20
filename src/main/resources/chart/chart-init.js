@@ -621,6 +621,7 @@ function initChart(option) {
     zoomFrame = requestAnimationFrame(function () {
       zoomFrame = null;
       applyAxes();
+      paintTimelineSections(window.timelineSectionsMatch ? window.timelineSectionsMatch() : null);
       if (window.timelineLock && typeof window.timelineLock.timelineChanged === 'function') {
         var span = windowOf();
         window.timelineLock.timelineChanged(span[0], span[1]);
@@ -880,6 +881,45 @@ function initChart(option) {
   applyAxes();
   updateGuideLines();
   setMode('z');
+
+  var timelineSectionSpans = {};
+
+  function paintTimelineSections(active) {
+    Object.keys(timelineSectionSpans).forEach(function (name) {
+      var button = document.getElementById('timeline-section-' + name);
+      if (!button) return;
+      var on = name === active;
+      button.classList.toggle('toggled', on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      button.disabled = timelineSectionSpans[name] === null;
+    });
+  }
+
+  function timelineSectionsMatch() {
+    var span = windowOf();
+    var names = Object.keys(timelineSectionSpans);
+    for (var i = 0; i < names.length; i++) {
+      var bounds = timelineSectionSpans[names[i]];
+      if (bounds && Math.abs(bounds[0] - span[0]) <= 0.25 && Math.abs(bounds[1] - span[1]) <= 0.25) return names[i];
+    }
+    return null;
+  }
+
+  function mountTimelineSections() {
+    var host = document.getElementById('timeline-sections');
+    if (!host || !window.sections) return;
+    timelineSectionSpans = window.sections.spansFromChart(option, elapsedOf());
+    window.sections.mount(host, {
+      prefix: 'timeline-section-',
+      spans: timelineSectionSpans,
+      onPick: function (name, span) {
+        paintTimelineSections(name);
+        chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, startValue: span[0], endValue: span[1] });
+      },
+    });
+  }
+  window.timelineSectionsMatch = timelineSectionsMatch;
+  mountTimelineSections();
 
   window.syncMapWindow = syncMapWindow;
   window.chartWindow = windowOf;

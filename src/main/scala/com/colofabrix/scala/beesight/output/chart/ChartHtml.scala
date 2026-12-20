@@ -325,6 +325,8 @@ private[beesight] object ChartHtml {
        |    .setting-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #333; cursor: pointer; }
        |    .setting-row span:first-child { min-width: 120px; }
        |    #toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; row-gap: 6px; margin-bottom: 8px; }
+       |    #timeline-sections { margin-left: auto; align-items: center; gap: 6px; }
+       |    #timeline-sections .section-button { margin: 0; white-space: nowrap; }
        |    #toolbar label { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
        |    #toolbar select { font-size: 13px; font-family: inherit; }
        |    .pill { display: inline-block; padding: 4px 12px; border: none; border-radius: 12px; color: #1a1a1a; font-size: 13px; cursor: pointer; font-family: inherit; }
@@ -424,6 +426,7 @@ private[beesight] object ChartHtml {
        |    <button id="pill-exit" class="pill set">Set Exit time (X)</button>
        |    <button id="pill-ground" class="pill set">Set Ground (N)</button>
        |    ${windChip("swoop")}
+       |    <div id="timeline-sections" class="sections"></div>
        |  </div>
        |  <div id="chart"></div>
        |  </section>
