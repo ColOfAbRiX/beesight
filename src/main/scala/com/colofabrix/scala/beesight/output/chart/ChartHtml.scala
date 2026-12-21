@@ -2,6 +2,7 @@ package com.colofabrix.scala.beesight.output.chart
 
 import com.colofabrix.scala.beesight.detection.model.*
 import com.colofabrix.scala.beesight.model.AirData
+import io.circe.Json
 import io.circe.syntax.*
 import java.time.format.DateTimeFormatter
 import java.time.{Duration, ZoneId}
@@ -33,6 +34,7 @@ private[beesight] object ChartHtml {
   private lazy val airStripJs   = resource("/chart/altitude-strip.js")
   private lazy val windJs       = resource("/chart/wind.js")
   private lazy val polarJs      = resource("/chart/polar.js")
+  private lazy val scoringJs    = resource("/chart/scoring.js")
   private lazy val tooltipsJs   = resource("/chart/tooltips.js")
   private lazy val measureJs    = resource("/chart/measure.js")
   private lazy val sectionsJs   = resource("/chart/sections.js")
@@ -146,6 +148,18 @@ private[beesight] object ChartHtml {
     else
       ""
 
+  /** The per-sample coordinates, aligned with the chart times, used by the scoring distance. */
+  private def positionsJson[A](state: ChartState[A]): Option[Json] =
+    Option.when(state.times.nonEmpty) {
+      Json.obj(
+        "lat" -> Json.fromValues(state.lats.map(roundCoordinate)),
+        "lon" -> Json.fromValues(state.lons.map(roundCoordinate)),
+      )
+    }
+
+  private def roundCoordinate(value: Double): Json =
+    Json.fromBigDecimal(BigDecimal(value).setScale(6, BigDecimal.RoundingMode.HALF_UP))
+
   def build[A](
     state: ChartState[A],
     metrics: Option[Vector[FlightMetric]],
@@ -182,6 +196,10 @@ private[beesight] object ChartHtml {
         val at = state.times.headOption.map(_.toString).getOrElse("")
         s"""    var windSite = {"latitude": $lat, "longitude": $lon, "time": "${at}"};"""
       }
+    val positionsScript =
+      positionsJson(state).fold("    var positionsGz = null;")(
+        json => s"""    var positionsGz = "${ChartPayload.gzipBase64(json.noSpaces)}";""",
+      )
     s"""<!DOCTYPE html>
        |<html>
        |<head>
@@ -359,6 +377,11 @@ private[beesight] object ChartHtml {
        |    #polar-right { display:flex; flex-direction:column; gap:12px; min-width:0; }
        |    @media (max-width: 1100px) { #polar-layout { grid-template-columns:1fr; row-gap:14px; padding:0 14px 14px; } #polar-chart { height:min(54vh,480px); } }
        |    @media (max-width: 700px) { .range-picker { flex-direction:column; } .range-graph { flex:none; } #polar-chart { height:360px; } }
+       |    #scoring-layout { display:grid; grid-template-columns:minmax(0,2fr) minmax(460px,1fr); column-gap:28px; align-items:start; padding:0 18px 18px; }
+       |    #scoring-layout input[type="number"] { box-sizing:border-box; width:82px; text-align:right; font-variant-numeric:tabular-nums; }
+       |    #scoring-actions { padding:0 18px; margin:0 0 4px; }
+       |    #scoring-layout .setting-row span:first-child { min-width:170px; }
+       |    @media (max-width: 1100px) { #scoring-layout { grid-template-columns:1fr; row-gap:14px; padding:0 14px 14px; } }
        |    #polar-strip { height:153px; background:#fff; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
        |    .polar-sep { width:10px; }
        |    #polar-calibration label { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; margin:3px 0; padding:0 18px; }
@@ -538,6 +561,49 @@ private[beesight] object ChartHtml {
        |    </div>
        |    </div>
        |    </div>
+       |    <div id="scoring-layout">
+       |      <div class="card" id="scoring-card">
+       |        <h3>Competition window</h3>
+       |        <div class="setting-rows">
+       |          <label class="setting-row" for="scoring-top">
+       |            <span>Top altitude (<span id="scoring-top-unit">m</span> AGL)</span>
+       |            <input id="scoring-top" type="number">
+       |          </label>
+       |          <label class="setting-row" for="scoring-bottom">
+       |            <span>Bottom altitude (<span id="scoring-bottom-unit">m</span> AGL)</span>
+       |            <input id="scoring-bottom" type="number">
+       |          </label>
+       |        </div>
+       |        <div class="sections" id="scoring-actions">
+       |          <button type="button" class="pill set" id="scoring-preset-fai">FAI</button>
+       |          <button type="button" class="pill set" id="scoring-shift-down">&minus;10 m</button>
+       |          <button type="button" class="pill set" id="scoring-shift-up">+10 m</button>
+       |        </div>
+       |        <p class="card-note">Window shaded on the Timeline.</p>
+       |        <table class="scoring-readout">
+       |          <tbody>
+       |            <tr><td>Time</td><td id="scoring-time">n/a</td></tr>
+       |            <tr><td>Distance</td><td id="scoring-distance">n/a</td></tr>
+       |            <tr><td>Speed</td><td id="scoring-speed">n/a</td></tr>
+       |          </tbody>
+       |        </table>
+       |      </div>
+       |      <div class="card" id="flare-card">
+       |        <h3>Maximum flare</h3>
+       |        <div class="setting-rows">
+       |          <label class="setting-row" for="flare-cutoff">
+       |            <span>Cutoff altitude (<span id="flare-cutoff-unit">m</span> AGL)</span>
+       |            <input id="flare-cutoff" type="number">
+       |          </label>
+       |        </div>
+       |        <p class="card-note">Gain shown as a white bar on the Timeline.</p>
+       |        <table class="scoring-readout">
+       |          <tbody>
+       |            <tr><td>Elevation gain</td><td id="flare-gain">n/a</td></tr>
+       |          </tbody>
+       |        </table>
+       |      </div>
+       |    </div>
        |  </section>
        |  <section id="tab-data" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-data">
        |    <div class="card" id="data-card">
@@ -636,6 +702,7 @@ private[beesight] object ChartHtml {
        |  <script>__ALT_STRIP__</script>
        |  <script>__WIND__</script>
        |  <script>__POLAR__</script>
+       |  <script>__SCORING__</script>
        |  <script>__TIMELINE_LOCK__</script>
        |  <script>__TOOLTIPS__</script>
        |  <script>
@@ -656,6 +723,7 @@ private[beesight] object ChartHtml {
        |${swoopScript}
        |${airScript}
        |${siteScript}
+       |${positionsScript}
        |    var optionGz = "${ChartPayload.gzipBase64(ChartPayload.roundNumbers(ChartOption.option(state, metrics, swoop)).noSpaces)}";
        |    (async function () {
        |      try {
@@ -668,6 +736,7 @@ private[beesight] object ChartHtml {
        |        initChart(option);
        |        if (typeof window.initWind === 'function') window.initWind(option, chartTimes);
        |        if (typeof window.initPolar === 'function') window.initPolar();
+       |        if (typeof window.initScoring === 'function') window.initScoring();
        |        if (window.timelineLock && window.timelineLock.init) window.timelineLock.init();
        |        var dataShown = false;
        |        window.showDataTable = function () {
@@ -708,6 +777,7 @@ private[beesight] object ChartHtml {
       .replace("__ALT_STRIP__", airStripJs)
       .replace("__WIND__", windJs)
       .replace("__POLAR__", polarJs)
+      .replace("__SCORING__", scoringJs)
       .replace("__TIMELINE_LOCK__", timelineLockJs)
       .replace("__TOOLTIPS__", tooltipsJs)
 

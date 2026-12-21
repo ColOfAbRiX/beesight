@@ -214,7 +214,26 @@ function initChart(option) {
     ];
   }
 
-  function updateGuideLines() {
+  var scoringOverlay = null;
+
+  function paintAltitudeMarks() {
+    var lineData = [{ xAxis: exitZero }, { yAxis: groundOffset }];
+    var areaData = [];
+    var minX = option.xAxis[0].min;
+    var maxX = option.xAxis[0].max;
+    (scoringOverlay || []).forEach(function (item) {
+      (item.lines || []).forEach(function (y) {
+        if (isFinite(y)) lineData.push({ yAxis: y });
+      });
+      if (isFinite(item.startX)) {
+        lineData.push({ xAxis: item.startX });
+        areaData.push([{ xAxis: minX }, { xAxis: item.startX }]);
+      }
+      if (isFinite(item.endX)) {
+        lineData.push({ xAxis: item.endX });
+        areaData.push([{ xAxis: item.endX }, { xAxis: maxX }]);
+      }
+    });
     chart.setOption({
       series: [
         {
@@ -223,12 +242,27 @@ function initChart(option) {
             symbol: 'none',
             label: { show: false },
             lineStyle: { type: 'dashed', color: '#999', width: 1 },
-            data: [{ xAxis: exitZero }, { yAxis: groundOffset }],
+            data: lineData,
+          },
+          markArea: {
+            silent: true,
+            label: { show: false },
+            itemStyle: { color: 'rgba(0,0,0,0.05)' },
+            data: areaData,
           },
         },
       ],
     });
   }
+
+  function updateGuideLines() {
+    paintAltitudeMarks();
+  }
+
+  window.applyScoringOverlay = function (items) {
+    scoringOverlay = Array.isArray(items) && items.length > 0 ? items : null;
+    paintAltitudeMarks();
+  };
 
   function windowOf() {
     var dz = chart.getModel().getComponent('dataZoom', 0).option;
@@ -616,15 +650,21 @@ function initChart(option) {
     refreshPills();
   }
 
+  function notifyRefs() {
+    window.dispatchEvent(new CustomEvent('beesight-refs'));
+  }
+
   function resetExit() {
     exitZero = defaultExit;
     updateGuideLines();
+    notifyRefs();
   }
 
   function resetGround() {
     groundOffset = defaultGround;
     applyAxes();
     updateGuideLines();
+    notifyRefs();
   }
 
   function resetAll() {
@@ -632,6 +672,7 @@ function initChart(option) {
     groundOffset = defaultGround;
     updateGuideLines();
     applyAxes();
+    notifyRefs();
   }
 
   function applySetFromClick(pixel) {
@@ -647,6 +688,7 @@ function initChart(option) {
     } else {
       return false;
     }
+    notifyRefs();
     disarmSet();
     armBrush();
     return true;

@@ -525,6 +525,21 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       ).foreach(fragment => page should include(fragment))
     }
 
+    "renders the scoring panels and inlines the scoring script" in {
+      val page = pageOf(state, Some(metrics), None)
+
+      List(
+        "id=\"scoring-card\"",
+        "id=\"scoring-top\"",
+        "id=\"scoring-bottom\"",
+        "id=\"scoring-preset-fai\"",
+        "id=\"flare-card\"",
+        "id=\"flare-cutoff\"",
+        "function initScoring",
+        "var positionsGz = ",
+      ).foreach(fragment => page should include(fragment))
+    }
+
     "disables the drag polar tab when the file carries no metrics" in {
       val page = pageOf(state, None, None)
 
