@@ -59,6 +59,48 @@ function initChart(option) {
   var chart = echarts.init(chartEl, null, { useDirtyRect: true });
   chart.setOption(option);
 
+  var highlightX = null;
+  var highlightLine = new echarts.graphic.Line({
+    shape: { x1: 0, y1: 0, x2: 0, y2: 0 },
+    style: { stroke: '#333', lineWidth: 1, lineDash: [4, 3] },
+    silent: true,
+    z: 95,
+  });
+  highlightLine.hide();
+  chart.getZr().add(highlightLine);
+
+  function gridRect() {
+    var model = chart.getModel().getComponent('grid', 0);
+    var system = model && model.coordinateSystem;
+    return system && typeof system.getRect === 'function' ? system.getRect() : null;
+  }
+
+  function paintHighlight() {
+    if (highlightX === null || !isFinite(highlightX)) {
+      highlightLine.hide();
+      chart.getZr().refresh();
+      return;
+    }
+    var rect = gridRect();
+    var px = chart.convertToPixel({ xAxisIndex: 0 }, highlightX);
+    if (!rect || px === null || px === undefined || !isFinite(px) || px < rect.x - 0.5 || px > rect.x + rect.width + 0.5) {
+      highlightLine.hide();
+      chart.getZr().refresh();
+      return;
+    }
+    highlightLine.attr({ shape: { x1: px, y1: rect.y, x2: px, y2: rect.y + rect.height } });
+    highlightLine.show();
+    chart.getZr().refresh();
+  }
+
+  window.setChartHighlight = function (x) {
+    highlightX = isFinite(x) ? x : null;
+    paintHighlight();
+  };
+  window.chartHighlight = function () {
+    return highlightX;
+  };
+
   var selected = (option.legend && option.legend.selected) || {};
   (option.series || []).forEach(function (series) {
     visible[series.name] = selected[series.name] !== false;
@@ -621,6 +663,7 @@ function initChart(option) {
     zoomFrame = requestAnimationFrame(function () {
       zoomFrame = null;
       applyAxes();
+      paintHighlight();
       paintTimelineSections(window.timelineSectionsMatch ? window.timelineSectionsMatch() : null);
       if (window.timelineLock && typeof window.timelineLock.timelineChanged === 'function') {
         var span = windowOf();
@@ -727,6 +770,7 @@ function initChart(option) {
   var cursorDataX = null;
   var cursorFrame = null;
   var cursorDots = [];
+  var lastMoveX = null;
 
   function ensureCursorDots(count) {
     while (cursorDots.length < count) {
@@ -769,6 +813,10 @@ function initChart(option) {
       return;
     }
     dataX = Math.max(option.xAxis[0].min, Math.min(option.xAxis[0].max, dataX));
+    if (dataX !== lastMoveX) {
+      lastMoveX = dataX;
+      window.dispatchEvent(new CustomEvent('beesight-timeline-move', { detail: { x: dataX } }));
+    }
     var live = chart.getModel().getComponent('legend', 0).option;
     var current = (live && live.selected) || visible;
     var items = [];
@@ -875,6 +923,7 @@ function initChart(option) {
     if (chartEl.offsetParent === null) return;
     fitHeight();
     chart.resize();
+    paintHighlight();
   });
 
   applyPoints();

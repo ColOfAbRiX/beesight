@@ -340,6 +340,7 @@ private[beesight] object ChartHtml {
        |    #chart { width: 100%; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
        |    #polar-chart { width:100%; height:clamp(360px,54vh,560px); min-height:360px; background:#fff; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
        |    #polar-chart-panel { display:flex; flex-direction:column; min-width:0; }
+       |    .polar-chart-hint { margin:4px 0 0; font-size:12px; color:#555; }
        |    #polar-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:8px; }
        |    #polar-toolbar label { font-size:13px; display:flex; align-items:center; gap:4px; }
        |    #polar-wind-row { display:flex; justify-content:flex-end; }
@@ -496,6 +497,7 @@ private[beesight] object ChartHtml {
        |        <label><input type="checkbox" id="polar-steady" checked> Steady samples only</label>
        |      </div>
        |      <div id="polar-chart"></div>
+       |      <p id="polar-chart-hint" class="polar-chart-hint">Drag polar: click for max lift; drag to fit min drag and max L/D.</p>
        |    </div>
        |    <div id="polar-picker" class="range-picker">
        |      <div class="range-graph">

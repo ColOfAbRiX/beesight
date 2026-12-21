@@ -22,6 +22,12 @@
   var COURSE_RATE_SERIES = 'Course rate (deg/s)';
   var TURN_SERIES = 'Turn rate (deg/s)';
   var ACC_H_SERIES = 'Acceleration H (m/s²)';
+  var LIFT_SERIES = 'Lift coefficient';
+  var DRAG_SERIES = 'Drag coefficient';
+
+  var CD0_BOUNDS = { min: 0.001, max: 2 };
+  var MAXLD_BOUNDS = { min: 1.05, max: 40 };
+  var CLMAX_BOUNDS = { min: 0.01, max: 20 };
 
   var state = {
     view: 'drag',
@@ -31,10 +37,13 @@
     source: 'auto',
     calibration: null,
     manual: null,
+    timelineX: null,
+    samplePoints: [],
   };
 
   var chart = null;
   var picker = null;
+  var ring = null;
 
   //  Units and air  //
 
@@ -120,6 +129,8 @@
       courseRate: valuesByRow(COURSE_RATE_SERIES, xs),
       turn: valuesByRow(TURN_SERIES, xs),
       accH: valuesByRow(ACC_H_SERIES, xs),
+      lift: valuesByRow(LIFT_SERIES, xs),
+      drag: valuesByRow(DRAG_SERIES, xs),
       markers: markersOf(seriesNamed(ALTITUDE_SERIES)),
     };
   }
@@ -160,6 +171,8 @@
       vs: vs,
       v: Math.sqrt(vh * vh + vs * vs),
       course: data.course ? data.course[index] : NaN,
+      cl: data.lift ? data.lift[index] : NaN,
+      cd: data.drag ? data.drag[index] : NaN,
     };
   }
 
@@ -289,18 +302,17 @@
     return sorted[Math.min(sorted.length - 1, Math.max(0, Math.round((sorted.length - 1) * fraction)))];
   }
 
-  /** The three numbers FlySight uses for a drag polar, read straight off the samples. */
+  /** The three numbers FlySight uses for a drag polar, read straight off the measured coefficients. */
   function autoCalibration(samples) {
     if (!samples || samples.length < 12) return null;
     var cds = [];
     var ratio = [];
     var cls = [];
     samples.forEach(function (sample) {
-      if (!(sample.vh > 0) || !(sample.vs > 0)) return;
-      var cl = (2 * (typeof airData !== 'undefined' && airData && isFinite(airData.jumperMass) ? airData.jumperMass : 90) * GRAVITY) /
-        (airDensity(sample.altitude) * (typeof airData !== 'undefined' && airData && isFinite(airData.planformArea) ? airData.planformArea : 2) * sample.v * sample.v);
-      var cd = cl * (sample.vs / sample.vh);
-      if (!isFinite(cl) || !isFinite(cd) || !(cd > 0)) return;
+      var cl = sample.cl;
+      var cd = sample.cd;
+      if (!isFinite(cl) || !isFinite(cd) || !(cl > 0) || !(cd > 0)) return;
+      if (!plausiblePoint(cl, cd)) return;
       cds.push(cd);
       cls.push(cl);
       ratio.push(cl / cd);
@@ -553,11 +565,16 @@
     return isFinite(cl) && isFinite(cd) && cl >= 0 && cl <= 60 && cd >= 0 && cd <= 10;
   }
 
+  function scatterValue(point) {
+    if (Array.isArray(point)) return isPoint(point) ? point : null;
+    return point && Array.isArray(point.value) && isPoint(point.value) ? point.value : null;
+  }
+
   function scatterSeries(name, points, color, size) {
     return {
       name: name,
       type: 'scatter',
-      data: points.filter(isPoint),
+      data: points.filter(function (point) { return scatterValue(point) !== null; }),
       symbolSize: size,
       itemStyle: { color: color, opacity: 0.8 },
       emphasis: { disabled: true },
@@ -692,6 +709,30 @@
     };
   }
 
+  function groundOffset() {
+    var u = units();
+    return u && isFinite(u.ground) ? u.ground : 0;
+  }
+
+  /** A scattered sample: where it happened, at what altitude and its two axis values. */
+  function sampleTooltip(xLabel, yLabel) {
+    var plain = valueTooltip(xLabel, yLabel);
+    return function (info) {
+      var data = info && info.data && !Array.isArray(info.data) ? info.data : null;
+      if (!data || !isFinite(data.x)) return plain(info);
+      var value = Array.isArray(info.value) ? info.value : [info.value];
+      var x = isFinite(value[0]) ? Number(value[0].toPrecision(3)) : '—';
+      var y = isFinite(value[1]) ? Number(value[1].toPrecision(3)) : '—';
+      var lines = [
+        'Time from exit: ' + clockText(data.x),
+        'Altitude: ' + altitudeText(data.altitude - groundOffset()),
+        xLabel + ': ' + x,
+        yLabel + ': ' + y,
+      ];
+      return lines.join('<br/>');
+    };
+  }
+
   var FAILURES = {
     'fewer than 12 steady samples': ['Not enough steady glide in this range', 'Widen the band, or pick another flight section.'],
     'speed range too narrow': ['The glide speeds are too close together', 'Pick a section where the canopy flies at different speeds.'],
@@ -777,18 +818,21 @@
     var coeffs = result.coeffs;
     var grey = [];
     var kept = [];
+    var plotted = [];
     var curve = [];
     var operating = [];
-    if (coeffs) {
-      var keys = keptKeys(result);
-      result.allSamples.forEach(function (sample) {
-        var cl = coeffs.cl(sample.v);
-        var cd = cl * (sample.vs / sample.vh);
-        if (!plausiblePoint(cl, cd)) return;
-        if (keys[String(sample.x)]) kept.push([cd, cl]);
-        else grey.push([cd, cl]);
-      });
-    }
+    var keys = keptKeys(result);
+    result.allSamples.forEach(function (sample) {
+      var cl = sample.cl;
+      var cd = sample.cd;
+      if (!isFinite(cl) || !isFinite(cd) || !(cl > 0) || !(cd > 0)) return;
+      if (!plausiblePoint(cl, cd)) return;
+      var point = { value: [cd, cl], x: sample.x, altitude: sample.altitude };
+      plotted.push(point);
+      if (keys[String(sample.x)]) kept.push(point);
+      else grey.push(point);
+    });
+    state.samplePoints = plotted;
     var activeCal = state.source === 'manual' && state.manual ? state.manual : state.calibration;
     if (activeCal) curve = curveFromCalibration(activeCal);
     var fitted = result.fit && coeffs && isFinite(coeffs.cd0) && isFinite(coeffs.k);
@@ -800,15 +844,15 @@
       }).filter(function (point) { return plausiblePoint(point[1], point[0]); });
     }
 
-    var core = kept.concat(curve, operating);
+    var core = kept.map(function (point) { return point.value; }).concat(curve, operating);
     var bounds = {
       xMax: extendMax(axisMaxOf(core.map(function (point) { return point[0]; })), operating, 0),
       yMax: extendMax(axisMaxOf(core.map(function (point) { return point[1]; })), operating, 1),
       zero: true,
     };
     var shown = grey.filter(function (point) {
-      var inX = !isFinite(bounds.xMax) || point[0] <= bounds.xMax;
-      var inY = !isFinite(bounds.yMax) || point[1] <= bounds.yMax;
+      var inX = !isFinite(bounds.xMax) || point.value[0] <= bounds.xMax;
+      var inY = !isFinite(bounds.yMax) || point.value[1] <= bounds.yMax;
       return inX && inY;
     });
 
@@ -832,7 +876,7 @@
       'Drag polar of lift coefficient against drag coefficient: the stage samples, the coefficient-model curve, its tangent from the origin and the enabled operating points.',
       series,
       bounds,
-      valueTooltip('Drag coefficient', 'Lift coefficient'),
+      sampleTooltip('Drag coefficient', 'Lift coefficient'),
     );
   }
 
@@ -847,9 +891,11 @@
     result.allSamples.forEach(function (sample) {
       var point = [sample.vh * factor, sample.vs * factor];
       if (!isPoint(point)) return;
-      if (keys[String(sample.x)]) kept.push(point);
-      else grey.push(point);
+      var item = { value: point, x: sample.x, altitude: sample.altitude };
+      if (keys[String(sample.x)]) kept.push(item);
+      else grey.push(item);
     });
+    state.samplePoints = grey.concat(kept);
     series.push(scatterSeries('Stage samples', grey, '#d9d9d9', 4));
     series.push(scatterSeries('Steady samples', kept, '#1f77b4', 5));
 
@@ -886,7 +932,8 @@
       series.push(markerSeries(markers));
     }
 
-    var plotted = grey.concat(kept, curve, enabled);
+    var plotted = grey.map(function (point) { return point.value; })
+      .concat(kept.map(function (point) { return point.value; }), curve, enabled);
     var bounds = {
       xMax: extendMax(1.05 * maxCoordinate(plotted, 0), enabled, 0),
       yMax: extendMax(1.05 * maxCoordinate(plotted, 1), enabled, 1),
@@ -900,7 +947,7 @@
       'Speed polar of sink rate against horizontal speed: the stage samples, the fitted glide curve, the best-glide tangent, the wind tangent and the enabled operating points.',
       series,
       bounds,
-      valueTooltip('Speed (' + unit + ')', 'Sink (' + unit + ')'),
+      sampleTooltip('Speed (' + unit + ')', 'Sink (' + unit + ')'),
     );
   }
 
@@ -914,39 +961,136 @@
     return !!panel && panel.classList.contains('active');
   }
 
+  function clamp(value, bounds) {
+    return Math.min(bounds.max, Math.max(bounds.min, value));
+  }
+
+  function insidePlot(pixel) {
+    var model = chart && chart.getModel ? chart.getModel().getComponent('grid', 0) : null;
+    var system = model && model.coordinateSystem;
+    var rect = system && typeof system.getRect === 'function' ? system.getRect() : null;
+    if (!rect) return true;
+    return pixel[0] >= rect.x && pixel[0] <= rect.x + rect.width && pixel[1] >= rect.y && pixel[1] <= rect.y + rect.height;
+  }
+
+  function baseCalibration() {
+    if (state.manual) return state.manual;
+    if (state.calibration) return state.calibration;
+    var result = compute();
+    if (result.fit && result.coeffs && isFinite(result.coeffs.cd0)) {
+      return { cd0: result.coeffs.cd0, maxLD: glideRatio(result.fit), clMax: NaN };
+    }
+    return null;
+  }
+
+  function setMaxLift(cl) {
+    if (!(cl > 0)) return;
+    var base = baseCalibration();
+    if (!base) return;
+    state.manual = {
+      cd0: base.cd0,
+      maxLD: base.maxLD,
+      clMax: clamp(cl, CLMAX_BOUNDS),
+    };
+    state.source = 'manual';
+    paintCalibration();
+    draw();
+  }
+
+  function applyDragFit(pixel) {
+    var point = chart.convertFromPixel({ gridIndex: 0 }, pixel);
+    if (!point) return;
+    var cd = point[0];
+    var cl = point[1];
+    if (!(cd > 0) || !(cl > 0)) return;
+    var c = clamp(cd / 2, CD0_BOUNDS);
+    var a = c / (cl * cl);
+    var maxLD = clamp(1 / (2 * Math.sqrt(a * c)), MAXLD_BOUNDS);
+    state.manual = {
+      cd0: c,
+      maxLD: maxLD,
+      clMax: state.manual ? state.manual.clMax : state.calibration ? state.calibration.clMax : clamp(cl, CLMAX_BOUNDS),
+    };
+    state.source = 'manual';
+    paintCalibration();
+    draw();
+  }
+
+  function paintTimelinePoint() {
+    if (!chart || !ring) return;
+    var x = state.timelineX;
+    if (x === null || !isFinite(x) || !state.samplePoints || state.samplePoints.length === 0) {
+      ring.hide();
+      chart.getZr().refresh();
+      return;
+    }
+    var best = null;
+    var bestGap = Infinity;
+    state.samplePoints.forEach(function (point) {
+      var gap = Math.abs(point.x - x);
+      if (gap < bestGap) {
+        bestGap = gap;
+        best = point;
+      }
+    });
+    var value = best ? scatterValue(best) : null;
+    var pixel = value ? chart.convertToPixel({ gridIndex: 0 }, value) : null;
+    if (!pixel || !isFinite(pixel[0]) || !isFinite(pixel[1])) {
+      ring.hide();
+      chart.getZr().refresh();
+      return;
+    }
+    ring.attr({ shape: { cx: pixel[0], cy: pixel[1], r: 7 } });
+    ring.show();
+    chart.getZr().refresh();
+  }
+
   function ensureChart() {
     if (chart) return chart;
     if (typeof echarts === 'undefined') return null;
     var box = document.getElementById('polar-chart');
     if (!box) return null;
     chart = echarts.init(box, null, { useDirtyRect: true });
+    ring = new echarts.graphic.Circle({
+      shape: { cx: 0, cy: 0, r: 7 },
+      style: { fill: 'rgba(255,255,255,0)', stroke: '#333', lineWidth: 2 },
+      silent: true,
+      z: 110,
+    });
+    ring.hide();
+    chart.getZr().add(ring);
     var dragging = false;
-    chart.getZr().on('mousedown', function () {
+    var press = null;
+    chart.getZr().on('mousedown', function (event) {
       dragging = false;
+      press = { x: event.offsetX, y: event.offsetY };
     });
     chart.getZr().on('mousemove', function (event) {
-      if (!event.event || !event.event.buttons) return;
-      var point = chart.convertFromPixel({ gridIndex: 0 }, [event.offsetX, event.offsetY]);
-      if (!point) return;
-      var cd = point[0];
-      var cl = point[1];
-      if (!(cd > 0) || !(cl > 0)) return;
+      if (!event.event || !event.event.buttons || !press) return;
+      if (!dragging) {
+        var dx = event.offsetX - press.x;
+        var dy = event.offsetY - press.y;
+        if (dx * dx + dy * dy < 16) return;
+      }
       dragging = true;
-      var c = cd / 2;
-      var a = c / (cl * cl);
-      var maxLD = 1 / (2 * Math.sqrt(a * c));
-      if (!(maxLD > 1)) return;
-      state.manual = {
-        cd0: c,
-        maxLD: maxLD,
-        clMax: state.manual ? state.manual.clMax : state.calibration ? state.calibration.clMax : cl,
-      };
-      state.source = 'manual';
-      paintCalibration();
-      draw();
+      applyDragFit([event.offsetX, event.offsetY]);
     });
     chart.getZr().on('mouseup', function () {
+      if (!dragging && press && insidePlot([press.x, press.y])) {
+        var point = chart.convertFromPixel({ gridIndex: 0 }, [press.x, press.y]);
+        if (point) setMaxLift(point[1]);
+      }
       dragging = false;
+      press = null;
+    });
+    chart.getZr().on('globalout', function () {
+      press = null;
+    });
+    chart.on('mouseover', function (params) {
+      var data = params && params.data;
+      if (data && !Array.isArray(data) && isFinite(data.x) && typeof window.setChartHighlight === 'function') {
+        window.setChartHighlight(data.x);
+      }
     });
     return chart;
   }
@@ -1122,6 +1266,8 @@
     var speed = document.getElementById('polar-view-speed');
     if (drag) drag.classList.toggle('active', state.view === 'drag');
     if (speed) speed.classList.toggle('active', state.view === 'speed');
+    var hint = document.getElementById('polar-chart-hint');
+    if (hint) hint.hidden = state.view !== 'drag';
 
     state.stageSpans = stageSpansOf(result.ranges);
     if (!state.band && !state.range) state.band = state.stageSpans[state.stage] || null;
@@ -1142,7 +1288,9 @@
       module.setRange(state.range || (state.band ? { from: state.band[0], to: state.band[1] } : null));
     }
     if (!ensureChart()) return;
+    state.samplePoints = [];
     chart.setOption(buildOption(result), true);
+    paintTimelinePoint();
   }
 
   function stageSpansOf(ranges) {
@@ -1245,10 +1393,15 @@
     wireControls();
     window.addEventListener('beesight-units', draw);
     window.addEventListener('beesight-wind', draw);
+    window.addEventListener('beesight-timeline-move', function (event) {
+      state.timelineX = event.detail && isFinite(event.detail.x) ? event.detail.x : null;
+      paintTimelinePoint();
+    });
     window.addEventListener('resize', function () {
       if (!visible()) return;
       if (chart) chart.resize();
       if (picker) picker.resize();
+      paintTimelinePoint();
       var result = compute();
       paintFit(result);
       paintReadout(result);
@@ -1305,6 +1458,12 @@
       intoWind: result.intoWind
         ? { v: result.intoWind.v, vh: result.intoWind.vh, vs: result.intoWind.vs, gain: result.intoWind.gain }
         : null,
+      source: state.source,
+      calibration: state.calibration
+        ? { cd0: state.calibration.cd0, maxLD: state.calibration.maxLD, clMax: state.calibration.clMax }
+        : null,
+      manual: state.manual ? { cd0: state.manual.cd0, maxLD: state.manual.maxLD, clMax: state.manual.clMax } : null,
+      timelineX: state.timelineX,
     };
   };
 })();
