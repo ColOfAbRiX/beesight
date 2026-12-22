@@ -806,6 +806,31 @@
     return keys;
   }
 
+  /** Drops samples whose measured coefficients are not plausible for a wing or a body. */
+  function plausibleSample(sample) {
+    var cl = sample.cl;
+    var cd = sample.cd;
+    return isFinite(cl) && isFinite(cd) && cl > 0 && cd > 0 && plausiblePoint(cl, cd);
+  }
+
+  /** The selected samples, filtered once and split into stage and steady points for a graph. */
+  function selectedPoints(result, axes) {
+    var keys = keptKeys(result);
+    var all = [];
+    var grey = [];
+    var kept = [];
+    result.allSamples.forEach(function (sample) {
+      if (!plausibleSample(sample)) return;
+      var value = axes(sample);
+      if (!isPoint(value)) return;
+      var point = { value: value, x: sample.x, altitude: sample.altitude };
+      all.push(point);
+      if (keys[String(sample.x)]) kept.push(point);
+      else grey.push(point);
+    });
+    return { all: all, grey: grey, kept: kept };
+  }
+
   function markerData(result, view) {
     var data = [];
     var factor = speedFactor();
@@ -822,23 +847,12 @@
 
   function dragOption(result) {
     var coeffs = result.coeffs;
-    var grey = [];
-    var kept = [];
-    var plotted = [];
+    var selection = selectedPoints(result, function (sample) { return [sample.cd, sample.cl]; });
+    var grey = selection.grey;
+    var kept = selection.kept;
     var curve = [];
     var operating = [];
-    var keys = keptKeys(result);
-    result.allSamples.forEach(function (sample) {
-      var cl = sample.cl;
-      var cd = sample.cd;
-      if (!isFinite(cl) || !isFinite(cd) || !(cl > 0) || !(cd > 0)) return;
-      if (!plausiblePoint(cl, cd)) return;
-      var point = { value: [cd, cl], x: sample.x, altitude: sample.altitude };
-      plotted.push(point);
-      if (keys[String(sample.x)]) kept.push(point);
-      else grey.push(point);
-    });
-    state.samplePoints = plotted;
+    state.samplePoints = selection.all;
     var activeCal = state.source === 'manual' && state.manual ? state.manual : state.calibration;
     if (activeCal) curve = curveFromCalibration(activeCal);
     var fitted = result.fit && coeffs && isFinite(coeffs.cd0) && isFinite(coeffs.k);
@@ -856,14 +870,8 @@
       yMax: extendMax(axisMaxOf(core.map(function (point) { return point[1]; })), operating, 1),
       zero: true,
     };
-    var shown = grey.filter(function (point) {
-      var inX = !isFinite(bounds.xMax) || point.value[0] <= bounds.xMax;
-      var inY = !isFinite(bounds.yMax) || point.value[1] <= bounds.yMax;
-      return inX && inY;
-    });
-
     var series = [
-      scatterSeries('Stage samples', shown, '#d9d9d9', 4),
+      scatterSeries('Stage samples', grey, '#d9d9d9', 4),
       scatterSeries('Steady samples', kept, '#1f77b4', 5),
     ];
     if (curve.length > 0) {
@@ -890,18 +898,11 @@
     var factor = speedFactor();
     var unit = units().speedUnit;
     var series = [];
-    var keys = keptKeys(result);
-    var grey = [];
-    var kept = [];
+    var selection = selectedPoints(result, function (sample) { return [sample.vh * factor, sample.vs * factor]; });
+    var grey = selection.grey;
+    var kept = selection.kept;
     var curve = [];
-    result.allSamples.forEach(function (sample) {
-      var point = [sample.vh * factor, sample.vs * factor];
-      if (!isPoint(point)) return;
-      var item = { value: point, x: sample.x, altitude: sample.altitude };
-      if (keys[String(sample.x)]) kept.push(item);
-      else grey.push(item);
-    });
-    state.samplePoints = grey.concat(kept);
+    state.samplePoints = selection.all;
     series.push(scatterSeries('Stage samples', grey, '#d9d9d9', 4));
     series.push(scatterSeries('Steady samples', kept, '#1f77b4', 5));
 
