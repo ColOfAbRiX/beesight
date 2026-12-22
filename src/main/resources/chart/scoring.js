@@ -17,6 +17,8 @@
     top: DEFAULT_TOP,
     bottom: DEFAULT_BOTTOM,
     cutoff: DEFAULT_CUTOFF,
+    showWindow: false,
+    showFlare: false,
     positions: null,
   };
 
@@ -286,14 +288,14 @@
     setText('flare-gain', flare ? formatGain(flare.gain) : 'n/a');
     var overlays = [];
     if (result) {
-      if (win) {
+      if (win && state.showWindow) {
         overlays.push({
           startX: win.xTop,
           endX: win.xBottom,
           lines: [state.bottom + result.ground, state.top + result.ground],
         });
       }
-      if (flare) {
+      if (flare && state.showFlare) {
         overlays.push({
           startX: flare.xBottom,
           endX: flare.xTop,
@@ -364,6 +366,14 @@
       state.bottom += SHIFT_STEP;
       paint();
     });
+    bind('scoring-show-timeline', 'change', function (event) {
+      state.showWindow = !!event.target.checked;
+      paint();
+    });
+    bind('flare-show-timeline', 'change', function (event) {
+      state.showFlare = !!event.target.checked;
+      paint();
+    });
   }
 
   //  Positions payload  //
@@ -410,6 +420,8 @@
       top: state.top,
       bottom: state.bottom,
       cutoff: state.cutoff,
+      showWindow: state.showWindow,
+      showFlare: state.showFlare,
       positions: !!state.positions,
       window: result && result.win
         ? { time: result.win.time, distance: result.win.distance, xTop: result.win.xTop, xBottom: result.win.xBottom }

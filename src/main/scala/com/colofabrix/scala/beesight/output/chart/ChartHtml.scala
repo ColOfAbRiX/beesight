@@ -579,7 +579,6 @@ private[beesight] object ChartHtml {
        |          <button type="button" class="pill set" id="scoring-shift-down">&minus;10 m</button>
        |          <button type="button" class="pill set" id="scoring-shift-up">+10 m</button>
        |        </div>
-       |        <p class="card-note">Window shaded on the Timeline.</p>
        |        <table class="scoring-readout">
        |          <tbody>
        |            <tr><td>Time</td><td id="scoring-time">n/a</td></tr>
@@ -587,6 +586,12 @@ private[beesight] object ChartHtml {
        |            <tr><td>Speed</td><td id="scoring-speed">n/a</td></tr>
        |          </tbody>
        |        </table>
+       |        <div class="setting-rows">
+       |          <label class="setting-row" for="scoring-show-timeline">
+       |            <input type="checkbox" id="scoring-show-timeline">
+       |            <span>Show the window on the Timeline</span>
+       |          </label>
+       |        </div>
        |      </div>
        |      <div class="card" id="flare-card">
        |        <h3>Maximum flare</h3>
@@ -596,12 +601,17 @@ private[beesight] object ChartHtml {
        |            <input id="flare-cutoff" type="number">
        |          </label>
        |        </div>
-       |        <p class="card-note">Gain shown as a white bar on the Timeline.</p>
        |        <table class="scoring-readout">
        |          <tbody>
        |            <tr><td>Elevation gain</td><td id="flare-gain">n/a</td></tr>
        |          </tbody>
        |        </table>
+       |        <div class="setting-rows">
+       |          <label class="setting-row" for="flare-show-timeline">
+       |            <input type="checkbox" id="flare-show-timeline">
+       |            <span>Show the flare on the Timeline</span>
+       |          </label>
+       |        </div>
        |      </div>
        |    </div>
        |  </section>
