@@ -303,7 +303,7 @@
   }
 
   /** Percentiles of the measured coefficients of a selection, or null if nothing usable is there. */
-  function measuredCalibration(samples, requireGlide) {
+  function measuredCalibration(samples) {
     if (!samples || samples.length === 0) return null;
     var cds = [];
     var ratio = [];
@@ -322,14 +322,13 @@
     var maxLD = percentile(ratio, 0.95);
     var clMax = percentile(cls, 0.98);
     if (!(cd0 > 0) || !(maxLD > 0) || !(clMax > 0)) return null;
-    if (requireGlide && !(maxLD > 1)) return null;
     return { cd0: cd0, maxLD: maxLD, clMax: clMax };
   }
 
   /** The three numbers FlySight uses for a drag polar, read straight off the measured coefficients. */
   function autoCalibration(samples) {
     if (!samples || samples.length < 12) return null;
-    return measuredCalibration(samples, true);
+    return measuredCalibration(samples);
   }
 
   function activeCalibration() {
@@ -539,7 +538,7 @@
     var operating = calibrated && reason === null
       ? operatingPoints(fit, coeffs, collected.samples, intoWind)
       : [];
-    var calibration = autoCalibration(collected.samples);
+    var calibration = autoCalibration(collected.samples) || autoCalibration(collected.allSamples);
 
     return {
       data: data,
@@ -992,7 +991,7 @@
       return { cd0: result.coeffs.cd0, maxLD: glideRatio(result.fit), clMax: NaN };
     }
     var samples = result.samples && result.samples.length > 0 ? result.samples : result.allSamples;
-    return measuredCalibration(samples, false);
+    return measuredCalibration(samples);
   }
 
   function setMaxLift(cl) {
