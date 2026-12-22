@@ -946,11 +946,14 @@
       zero: true,
     };
 
+    var description = result.fit
+      ? 'Speed polar of sink rate against horizontal speed: the stage samples, the fitted glide curve, the best-glide tangent, the wind tangent and the enabled operating points.'
+      : 'Speed polar of sink rate against horizontal speed: the samples of this range.';
     return chartOption(
       'Horizontal speed (' + unit + ')',
       'Sink rate (' + unit + ')',
       true,
-      'Speed polar of sink rate against horizontal speed: the stage samples, the fitted glide curve, the best-glide tangent, the wind tangent and the enabled operating points.',
+      description,
       series,
       bounds,
       sampleTooltip('Speed (' + unit + ')', 'Sink (' + unit + ')'),
@@ -958,12 +961,8 @@
   }
 
   function buildOption(result) {
-    if (state.view === 'speed') {
-      if (!result.fit) return failureOption(result.error || 'fewer than 12 steady samples');
-      return speedOption(result);
-    }
     if (!result.data) return failureOption(result.error || 'No flight metrics in this file.');
-    return dragOption(result);
+    return state.view === 'speed' ? speedOption(result) : dragOption(result);
   }
 
   function visible() {
