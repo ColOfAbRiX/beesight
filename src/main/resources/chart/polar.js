@@ -26,7 +26,7 @@
   var DRAG_SERIES = 'Drag coefficient';
 
   var CD0_BOUNDS = { min: 0.001, max: 2 };
-  var MAXLD_BOUNDS = { min: 1.05, max: 40 };
+  var MAXLD_BOUNDS = { min: 0.05, max: 40 };
   var CLMAX_BOUNDS = { min: 0.01, max: 20 };
 
   var state = {
@@ -302,9 +302,9 @@
     return sorted[Math.min(sorted.length - 1, Math.max(0, Math.round((sorted.length - 1) * fraction)))];
   }
 
-  /** The three numbers FlySight uses for a drag polar, read straight off the measured coefficients. */
-  function autoCalibration(samples) {
-    if (!samples || samples.length < 12) return null;
+  /** Percentiles of the measured coefficients of a selection, or null if nothing usable is there. */
+  function measuredCalibration(samples, requireGlide) {
+    if (!samples || samples.length === 0) return null;
     var cds = [];
     var ratio = [];
     var cls = [];
@@ -317,12 +317,19 @@
       cls.push(cl);
       ratio.push(cl / cd);
     });
-    if (cds.length < 12) return null;
+    if (cds.length === 0) return null;
     var cd0 = percentile(cds, 0.05);
     var maxLD = percentile(ratio, 0.95);
     var clMax = percentile(cls, 0.98);
-    if (!(cd0 > 0) || !(maxLD > 1) || !(clMax > 0)) return null;
+    if (!(cd0 > 0) || !(maxLD > 0) || !(clMax > 0)) return null;
+    if (requireGlide && !(maxLD > 1)) return null;
     return { cd0: cd0, maxLD: maxLD, clMax: clMax };
+  }
+
+  /** The three numbers FlySight uses for a drag polar, read straight off the measured coefficients. */
+  function autoCalibration(samples) {
+    if (!samples || samples.length < 12) return null;
+    return measuredCalibration(samples, true);
   }
 
   function activeCalibration() {
@@ -952,8 +959,12 @@
   }
 
   function buildOption(result) {
-    if (!result.fit) return failureOption(result.error || 'fewer than 12 steady samples');
-    return state.view === 'speed' ? speedOption(result) : dragOption(result);
+    if (state.view === 'speed') {
+      if (!result.fit) return failureOption(result.error || 'fewer than 12 steady samples');
+      return speedOption(result);
+    }
+    if (!result.data) return failureOption(result.error || 'No flight metrics in this file.');
+    return dragOption(result);
   }
 
   function visible() {
@@ -980,7 +991,8 @@
     if (result.fit && result.coeffs && isFinite(result.coeffs.cd0)) {
       return { cd0: result.coeffs.cd0, maxLD: glideRatio(result.fit), clMax: NaN };
     }
-    return null;
+    var samples = result.samples && result.samples.length > 0 ? result.samples : result.allSamples;
+    return measuredCalibration(samples, false);
   }
 
   function setMaxLift(cl) {
@@ -1255,7 +1267,7 @@
     var cd0 = number('polar-cd0');
     var maxLD = number('polar-maxld');
     var clMax = number('polar-clmax');
-    if (!(cd0 > 0) || !(maxLD > 1) || !(clMax > 0)) return;
+    if (!(cd0 > 0) || !(maxLD > 0) || !(clMax > 0)) return;
     state.manual = { cd0: cd0, maxLD: maxLD, clMax: clMax };
     state.source = 'manual';
     draw();
@@ -1277,7 +1289,7 @@
 
   function draw() {
     var result = compute();
-    state.calibration = result.calibration || state.calibration;
+    state.calibration = result.calibration || null;
     paintButtons(result);
     paintFit(result);
     paintReadout(result);
