@@ -1,0 +1,13 @@
+{
+  "name": "beesight-ui-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate-report": "node generate-report.mjs",
+    "test": "node generate-report.mjs && playwright test",
+    "test:existing": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.0"
+  }
+}
