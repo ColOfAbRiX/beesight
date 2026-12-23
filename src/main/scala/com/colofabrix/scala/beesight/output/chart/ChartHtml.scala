@@ -37,6 +37,7 @@ private[beesight] object ChartHtml {
   private lazy val scoringJs    = resource("/chart/scoring.js")
   private lazy val tooltipsJs   = resource("/chart/tooltips.js")
   private lazy val measureJs    = resource("/chart/measure.js")
+  private lazy val unitsJs      = resource("/chart/units.js")
   private lazy val sectionsJs   = resource("/chart/sections.js")
   private lazy val rangePickerJs = resource("/chart/range-picker.js")
   private lazy val logo          = resource("/chart/logo.svg")
@@ -329,7 +330,7 @@ private[beesight] object ChartHtml {
        |    #data-columns { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 18px; border-bottom: 1px solid #eee; font-size: 12px; color: #444; }
        |    #data-columns label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
        |    #data-columns label.data-column-fixed { color: #999; cursor: default; }
-       |    #data-table-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
+       |    #data-table-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; contain: strict; }
        |    #data-pills { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 18px; border-bottom: 1px solid #eee; flex: none; }
        |    .data-pill { border: none; border-radius: 12px; padding: 4px 10px; font-family: inherit; font-size: 13px; font-weight: 400; color: #fff; cursor: pointer; letter-spacing: 0.01em; }
        |    .data-pill:hover { filter: brightness(1.1); }
@@ -705,6 +706,7 @@ private[beesight] object ChartHtml {
        |  <script>__SECTIONS__</script>
   <script>__RANGE_PICKER__</script>
        |  <script>__MEASURE__</script>
+       |  <script>__UNITS__</script>
        |  <script>__CHART_INIT__</script>
        |  <script>__MAP_INIT__</script>
        |  <script>__SWOOP_PLOTS__</script>
@@ -780,6 +782,7 @@ private[beesight] object ChartHtml {
       .replace("__SECTIONS__", sectionsJs)
       .replace("__RANGE_PICKER__", rangePickerJs)
       .replace("__MEASURE__", measureJs)
+      .replace("__UNITS__", unitsJs)
       .replace("__CHART_INIT__", chartInitJs)
       .replace("__MAP_INIT__", if mapJson.isEmpty then "" else mapInitJs)
       .replace("__SWOOP_PLOTS__", if swoopJson.isEmpty then "" else swoopPlotsJs)

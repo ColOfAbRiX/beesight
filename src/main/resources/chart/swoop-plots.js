@@ -16,25 +16,25 @@ function initSwoopPlots(payload) {
 
   var charts = {};
   var dots = {};
+  var drawnData = {};
   var fullPaths = {};
   var expandedId = null;
   var mode = 'z';
   var selections = {};
   var syncing = false;
 
+  var UNITS = window.beesightUnits;
+
   function units() {
-    var values = typeof window.chartValues === 'function' ? window.chartValues() : null;
-    return values || { heightUnit: 'm', speedUnit: 'm/s' };
+    return UNITS.units();
   }
 
   function heightFactor(unit) {
-    return unit === 'ft' ? 3.28084 : 1;
+    return UNITS.heightFactor(unit);
   }
 
   function speedFactor(unit) {
-    if (unit === 'km/h') return 3.6;
-    if (unit === 'mph') return 2.2369363;
-    return 1;
+    return UNITS.speedFactor(unit);
   }
 
   function scaled(values, factor) {
@@ -347,14 +347,14 @@ function initSwoopPlots(payload) {
   }
 
   /** One dot per series of the plot, parked off-screen until the cursor lands on a point. */
-  function ensureDots(panel) {
+  function ensureDots(panel, optionSeries) {
     var chart = charts[panel.id];
     if (!chart) return;
     var zr = chart.getZr();
     (dots[panel.id] || []).forEach(function (dot) {
       zr.remove(dot);
     });
-    var series = chart.getOption().series || [];
+    var series = optionSeries || chart.getOption().series || [];
     dots[panel.id] = series.map(function (item) {
       var dot = new echarts.graphic.Circle({
         shape: { cx: -50, cy: -50, r: 3.5 },
@@ -373,11 +373,11 @@ function initSwoopPlots(payload) {
     var list = dots[panel.id] || [];
     return function (index) {
       if (!chart || list.length === 0) return;
-      var series = chart.getOption().series || [];
+      var lists = drawnData[panel.id] || [];
       var local = index - (panel.offset || 0);
       var placed = false;
       list.forEach(function (dot, si) {
-        var data = (series[si] && series[si].data) || [];
+        var data = lists[si] || [];
         var point = data[Math.max(0, Math.min(data.length - 1, local))];
         var pixel = point ? chart.convertToPixel({ seriesIndex: si }, point) : null;
         if (!pixel) {
@@ -414,8 +414,8 @@ function initSwoopPlots(payload) {
       if (panel.id === sourceId) return;
       var chart = charts[panel.id];
       if (!chart) return;
-      var series = chart.getOption().series || [];
-      var data = (series[0] && series[0].data) || [];
+      var lists = drawnData[panel.id] || [];
+      var data = lists[0] || [];
       if (data.length === 0) return;
       var local = index - (panel.offset || 0);
       var point = data[Math.max(0, Math.min(data.length - 1, local))];
@@ -642,7 +642,9 @@ function initSwoopPlots(payload) {
         if (panel.axis === 'path') {
           var full = fullPaths[panel.id];
           if (full) {
-            chart.setOption({ series: [{ data: full.slice() }] });
+            var restored = full.slice();
+            chart.setOption({ series: [{ data: restored }] });
+            if (drawnData[panel.id]) drawnData[panel.id][0] = restored;
             syncPathMarks(chart, full);
           }
           return;
@@ -692,7 +694,7 @@ function initSwoopPlots(payload) {
       return item.id === panelId;
     })[0];
     if (!chart || !panel) return null;
-    var data = chart.getOption().series[0].data || [];
+    var data = (drawnData[panelId] && drawnData[panelId][0]) || chart.getOption().series[0].data || [];
     if (data.length === 0) return null;
 
     var lo = Math.min(low, high);
@@ -728,7 +730,7 @@ function initSwoopPlots(payload) {
       if (panel.id === sourceId) return;
       var chart = charts[panel.id];
       if (!chart) return;
-      var data = chart.getOption().series[0].data || [];
+      var data = (drawnData[panel.id] && drawnData[panel.id][0]) || chart.getOption().series[0].data || [];
       var span = data.length - 1;
       if (span < 1) return;
 
@@ -750,6 +752,7 @@ function initSwoopPlots(payload) {
         var b = Math.min(full.length - 1, window.last - offset);
         var sliced = full.slice(Math.max(0, a), b + 1);
         chart.setOption({ series: [{ data: sliced }] });
+        if (drawnData[panel.id]) drawnData[panel.id][0] = sliced;
         syncPathMarks(chart, sliced);
         return;
       }
@@ -835,7 +838,7 @@ function initSwoopPlots(payload) {
       if (panel.mouseOut) zr.off('globalout', panel.mouseOut);
 
       panel.mouseMove = function (event) {
-        var data = chart.getOption().series[0].data || [];
+        var data = (drawnData[panel.id] && drawnData[panel.id][0]) || chart.getOption().series[0].data || [];
         if (data.length === 0) return;
         var value = chart.convertFromPixel({ seriesIndex: 0 }, [event.offsetX, event.offsetY]);
         if (!value) return;
@@ -939,11 +942,22 @@ function initSwoopPlots(payload) {
     }
     payload.horiz = horiz ? horiz.slice() : windGround.horiz.slice();
     payload.total = total ? total.slice() : windGround.total.slice();
-    if (rendered) render();
+    if (!rendered) return;
+    if (!visible()) {
+      dirty = true;
+      return;
+    }
+    render();
   };
+
+  function visible() {
+    var panel = document.getElementById('tab-swoop');
+    return !!panel && panel.classList.contains('active');
+  }
 
   function render() {
     var u = units();
+    dirty = false;
     panels.forEach(function (panel) {
       var node = document.getElementById(panel.id);
       if (node === null) return;
@@ -955,11 +969,13 @@ function initSwoopPlots(payload) {
       panel.tooltipSpec = option.tooltip;
       panel.measure = null;
       chart.setOption(option, true);
-      chart.resize();
+      drawnData[panel.id] = option.series.map(function (item) {
+        return item.data || [];
+      });
       if (panel.axis === 'path') {
-        fullPaths[panel.id] = (chart.getOption().series[0].data || []).slice();
+        fullPaths[panel.id] = (option.series[0].data || []).slice();
       }
-      ensureDots(panel);
+      ensureDots(panel, option.series);
     });
   }
 
@@ -980,6 +996,7 @@ function initSwoopPlots(payload) {
   }
 
   var rendered = false;
+  var dirty = false;
   var shownUnits = null;
 
   setupExpand();
@@ -988,6 +1005,10 @@ function initSwoopPlots(payload) {
   if (swoopPointsToggle) {
     swoopPointsToggle.addEventListener('change', function () {
       if (!rendered) return;
+      if (!visible()) {
+        dirty = true;
+        return;
+      }
       render();
       if (expandedId !== null) hideCursors(expandedId);
     });
@@ -997,7 +1018,7 @@ function initSwoopPlots(payload) {
     if (payload === null || payload === undefined) return;
     var u = units();
     var key = u.heightUnit + ':' + u.speedUnit;
-    if (!rendered || key !== shownUnits) {
+    if (!rendered || dirty || key !== shownUnits) {
       render();
       linkCursors();
       watchSizes();
@@ -1018,24 +1039,3 @@ function initSwoopPlots(payload) {
     resetZoom();
   };
 }
-
-/**
- * Rewrites the altitudes of the info tables in the unit the flight data tab is using.
- */
-window.syncTableUnits = function () {
-  var values = typeof window.chartValues === 'function' ? window.chartValues() : null;
-  if (!values) return;
-  var factor = values.heightUnit === 'ft' ? 3.28084 : 1;
-
-  document.querySelectorAll('.unit-height-label').forEach(function (label) {
-    label.textContent = values.heightUnit;
-  });
-
-  document.querySelectorAll('[data-m]').forEach(function (cell) {
-    var metres = parseFloat(cell.dataset.m);
-    if (isNaN(metres)) return;
-    var digits = cell.dataset.mRound === '1' ? 0 : 2;
-    var value = metres * factor;
-    cell.textContent = value.toLocaleString('en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  });
-};

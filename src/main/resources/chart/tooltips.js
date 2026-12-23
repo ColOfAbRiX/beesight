@@ -46,7 +46,6 @@
     'polar-stage-jump': 'Fit the polar to the jump, exit to landing.',
     'polar-stage-freefall': 'Fit the polar to the freefall phase only.',
     'polar-stage-canopy': 'Fit the polar to the canopy phase only.',
-    'polar-stage-swoop': 'Fit the polar to the swoop, turn initiation to landing.',
     'polar-source-auto': 'Draw the curve fitted from the samples in the current range.',
     'polar-source-manual': 'Draw the curve from the three numbers below, adjusted by hand.',
     'polar-cd0': 'Minimum drag coefficient: the bottom of the polar curve.',
@@ -54,7 +53,6 @@
     'polar-clmax': 'Maximum lift coefficient before the wing stalls: where the curve stops.',
     'polar-seed': 'Copy the fitted values into the manual fields so you can adjust them.',
     'polar-reset': 'Go back to the automatically fitted curve.',
-    'polar-stage-all': 'Fit the polar to the whole flight.',
     'polar-steady': 'Only use samples where the canopy was flying steadily, not turning hard or accelerating.',
   };
 
@@ -159,8 +157,7 @@
     return found;
   }
 
-  function apply() {
-    var nodes = document.querySelectorAll(SELECTOR);
+  function applyNodeList(nodes) {
     for (var i = 0; i < nodes.length; i++) {
       var element = nodes[i];
       var text = describe(element);
@@ -173,20 +170,61 @@
     }
   }
 
-  function schedule() {
+  function applyWithin(root) {
+    if (!root || root.nodeType !== 1) return;
+    var nodes = [];
+    if (root.matches && root.matches(SELECTOR)) nodes.push(root);
+    if (root.querySelectorAll) {
+      var inside = root.querySelectorAll(SELECTOR);
+      for (var i = 0; i < inside.length; i++) nodes.push(inside[i]);
+    }
+    applyNodeList(nodes);
+  }
+
+  function apply(scope) {
+    if (scope) {
+      applyWithin(scope);
+      return;
+    }
+    applyNodeList(document.querySelectorAll(SELECTOR));
+  }
+
+  var pendingRoots = [];
+
+  function scheduleRoots(roots) {
+    for (var i = 0; i < roots.length; i++) pendingRoots.push(roots[i]);
     if (window.__tooltipsPending) return;
     window.__tooltipsPending = true;
     window.requestAnimationFrame(function () {
       window.__tooltipsPending = false;
-      apply();
+      var batch = pendingRoots;
+      pendingRoots = [];
+      for (var j = 0; j < batch.length; j++) applyWithin(batch[j]);
     });
   }
 
+  new MutationObserver(function (mutations) {
+    var roots = [];
+    for (var i = 0; i < mutations.length; i++) {
+      var added = mutations[i].addedNodes || [];
+      for (var j = 0; j < added.length; j++) {
+        var node = added[j];
+        if (node.nodeType === 1) {
+          var label = node.matches && node.matches(SELECTOR) ? null : node.closest && node.closest('label');
+          roots.push(label || node);
+        } else if (node.nodeType === 3 && mutations[i].target && mutations[i].target.nodeType === 1) {
+          var parent = mutations[i].target;
+          roots.push((parent.closest && parent.closest('label')) || parent);
+        }
+      }
+    }
+    if (roots.length > 0) scheduleRoots(roots);
+  }).observe(document.body, { childList: true, subtree: true });
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', apply);
+    document.addEventListener('DOMContentLoaded', function () { apply(); });
   } else {
     apply();
   }
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
   window.__applyTooltips = apply;
 })();

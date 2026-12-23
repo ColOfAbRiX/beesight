@@ -5,13 +5,14 @@
  * tooltip that prints the time from exit and the altitude in the Settings unit.
  */
 (function () {
+  var UNITS = window.beesightUnits;
+
   function units() {
-    if (typeof window.chartValues === 'function') return window.chartValues();
-    return { heightUnit: 'm', speedUnit: 'm/s' };
+    return UNITS.units();
   }
 
   function heightFactor() {
-    return units().heightUnit === 'ft' ? 3.28084 : 1;
+    return UNITS.heightFactor();
   }
 
   function exitZero() {
@@ -19,9 +20,7 @@
     return isFinite(values.exit) ? values.exit : 0;
   }
 
-  function pad2(value) {
-    return value < 10 ? '0' + value : String(value);
-  }
+  var pad2 = UNITS.pad2;
 
   function clockText(value) {
     var total = Math.round(value - exitZero());
@@ -34,9 +33,7 @@
     return sign + pad2(minutes) + ':' + pad2(seconds);
   }
 
-  function grouped(value) {
-    return Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  }
+  var grouped = UNITS.grouped;
 
   function axisNumber(value) {
     return isFinite(value) ? String(Number(value.toPrecision(3))) : '';

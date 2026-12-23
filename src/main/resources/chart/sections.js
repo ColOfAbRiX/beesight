@@ -120,7 +120,7 @@ window.sections = (function () {
       }
       host.appendChild(button);
     });
-    if (window.__applyTooltips) window.__applyTooltips();
+    if (window.__applyTooltips) window.__applyTooltips(host);
   }
 
   return { NAMES: NAMES, spansFromChart: spansFromChart, spansFromMap: spansFromMap, nearestIndex: nearestIndex, mount: mount };

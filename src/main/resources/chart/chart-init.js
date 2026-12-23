@@ -57,6 +57,12 @@ function initChart(option) {
   fitHeight();
 
   var chart = echarts.init(chartEl, null, { useDirtyRect: true });
+  option.tooltip = baseTooltip();
+  if (option.series && option.series[0]) {
+    var initialMarks = altitudeMarksConfig([{ xAxis: exitZero }, { yAxis: groundOffset }], []);
+    option.series[0].markLine = initialMarks.markLine;
+    option.series[0].markArea = initialMarks.markArea;
+  }
   chart.setOption(option);
 
   var highlightX = null;
@@ -107,6 +113,7 @@ function initChart(option) {
   });
 
   var altitudeData = option.series[0] ? option.series[0].data : [];
+  var appliedPoints = altitudeData;
   var linePairs = altitudeData.filter(Array.isArray);
   var pairsOf = (option.series || []).map(function (series) {
     return (series.data || []).filter(Array.isArray);
@@ -118,8 +125,7 @@ function initChart(option) {
   var speedUnit = localeUnits().speed;
   heightSelect.value = heightUnit;
   speedSelect.value = speedUnit;
-  var heightFactors = { m: 1, ft: 3.28084 };
-  var speedFactors = { 'm/s': 1, 'km/h': 3.6, mph: 2.23694 };
+  var UNITS = window.beesightUnits;
 
   function categoryOf(index) {
     var unit = axisUnits[index];
@@ -130,8 +136,8 @@ function initChart(option) {
 
   function convert(index, value) {
     var category = categoryOf(index);
-    if (category === 'height') return (value - groundOffset) * heightFactors[heightUnit];
-    if (category === 'speed') return value * speedFactors[speedUnit];
+    if (category === 'height') return (value - groundOffset) * UNITS.heightFactor(heightUnit);
+    if (category === 'speed') return value * UNITS.speedFactor(speedUnit);
     return value;
   }
 
@@ -216,6 +222,24 @@ function initChart(option) {
 
   var scoringOverlay = null;
 
+  function altitudeMarksConfig(lineData, areaData) {
+    return {
+      markLine: {
+        silent: true,
+        symbol: 'none',
+        label: { show: false },
+        lineStyle: { type: 'dashed', color: '#999', width: 1 },
+        data: lineData,
+      },
+      markArea: {
+        silent: true,
+        label: { show: false },
+        itemStyle: { color: 'rgba(0,0,0,0.05)' },
+        data: areaData,
+      },
+    };
+  }
+
   function paintAltitudeMarks() {
     var lineData = [{ xAxis: exitZero }, { yAxis: groundOffset }];
     var areaData = [];
@@ -234,25 +258,8 @@ function initChart(option) {
         areaData.push([{ xAxis: item.endX }, { xAxis: maxX }]);
       }
     });
-    chart.setOption({
-      series: [
-        {
-          markLine: {
-            silent: true,
-            symbol: 'none',
-            label: { show: false },
-            lineStyle: { type: 'dashed', color: '#999', width: 1 },
-            data: lineData,
-          },
-          markArea: {
-            silent: true,
-            label: { show: false },
-            itemStyle: { color: 'rgba(0,0,0,0.05)' },
-            data: areaData,
-          },
-        },
-      ],
-    });
+    var marks = altitudeMarksConfig(lineData, areaData);
+    chart.setOption({ series: [{ markLine: marks.markLine, markArea: marks.markArea }] });
   }
 
   function updateGuideLines() {
@@ -260,7 +267,9 @@ function initChart(option) {
   }
 
   window.applyScoringOverlay = function (items) {
-    scoringOverlay = Array.isArray(items) && items.length > 0 ? items : null;
+    var next = Array.isArray(items) && items.length > 0 ? items : null;
+    if (next === null && scoringOverlay === null) return;
+    scoringOverlay = next;
     paintAltitudeMarks();
   };
 
@@ -472,7 +481,18 @@ function initChart(option) {
       var bx = Array.isArray(b) ? b[0] : b.value[0];
       return ax - bx;
     });
+    if (combined.length === appliedPoints.length) {
+      var unchanged = true;
+      for (var i = 0; i < combined.length; i++) {
+        if (combined[i] !== appliedPoints[i]) {
+          unchanged = false;
+          break;
+        }
+      }
+      if (unchanged) return;
+    }
     chart.setOption({ series: [{ data: combined }] });
+    appliedPoints = combined;
   }
 
   function selectionStats(x0, x1) {
@@ -631,11 +651,14 @@ function initChart(option) {
     groundPill.classList.toggle('armed', pendingSet === 'ground');
   }
 
-  function setMode(next) {
+  function setMode(next, preset) {
     mode = next;
-    if (window.setSwoopMode) window.setSwoopMode(next);    armBrush();
-    chart.setOption({ dataZoom: [{ disabled: next === 'm' }] });
-    applyTooltip();
+    if (window.setSwoopMode) window.setSwoopMode(next);
+    armBrush();
+    if (!preset) {
+      chart.setOption({ dataZoom: [{ disabled: next === 'm' }] });
+      applyTooltip();
+    }
     clearSelection();
     refreshPills();
   }
@@ -970,8 +993,7 @@ function initChart(option) {
 
   applyPoints();
   applyAxes();
-  updateGuideLines();
-  setMode('z');
+  setMode('z', true);
 
   var timelineSectionSpans = {};
 

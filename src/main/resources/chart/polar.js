@@ -7,12 +7,8 @@
  * and as the speed polar (sink rate against horizontal speed).
  */
 (function () {
-  var GRAVITY = 9.80665;
-  var SEA_LEVEL_PRESSURE = 101325;
-  var LAPSE_RATE = 0.0065;
-  var SEA_LEVEL_TEMPERATURE = 288.15;
-  var MOLAR_MASS_DRY_AIR = 0.0289644;
-  var GAS_CONSTANT = 8.31447;
+  var UNITS = window.beesightUnits;
+  var GRAVITY = UNITS.GRAVITY;
 
   var ALTITUDE_SERIES = 'Altitude (m)';
   var HORIZONTAL_SERIES = 'Horizontal speed (m/s)';
@@ -48,27 +44,19 @@
   //  Units and air  //
 
   function units() {
-    if (typeof window.chartValues === 'function') return window.chartValues();
-    return { heightUnit: 'm', speedUnit: 'm/s' };
+    return UNITS.units();
   }
 
   function speedFactor() {
-    var unit = units().speedUnit;
-    if (unit === 'km/h') return 3.6;
-    if (unit === 'mph') return 2.2369363;
-    return 1;
+    return UNITS.speedFactor();
   }
 
   function heightFactor() {
-    return units().heightUnit === 'ft' ? 3.28084 : 1;
+    return UNITS.heightFactor();
   }
 
   function airDensity(altitude) {
-    var exponent = (GRAVITY * MOLAR_MASS_DRY_AIR) / GAS_CONSTANT / LAPSE_RATE;
-    var base = 1 - (LAPSE_RATE * altitude) / SEA_LEVEL_TEMPERATURE;
-    var pressure = SEA_LEVEL_PRESSURE * Math.pow(Math.max(base, 0.01), exponent);
-    var temperature = SEA_LEVEL_TEMPERATURE - LAPSE_RATE * altitude;
-    return pressure / (GAS_CONSTANT / MOLAR_MASS_DRY_AIR) / temperature;
+    return UNITS.airDensity(altitude);
   }
 
   //  Reading the page series  //
@@ -294,12 +282,6 @@
         return (2 * mass * GRAVITY) / (rho * area * v * v);
       },
     };
-  }
-
-  function percentile(values, fraction) {
-    var sorted = values.slice().sort(function (a, b) { return a - b; });
-    if (sorted.length === 0) return NaN;
-    return sorted[Math.min(sorted.length - 1, Math.max(0, Math.round((sorted.length - 1) * fraction)))];
   }
 
   /** Percentiles of the measured coefficients of a selection, or null if nothing usable is there. */
@@ -1116,13 +1098,8 @@
     return isFinite(value) ? grouped(value) + ' ' + suffix : '—';
   }
 
-  function grouped(value) {
-    return Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  }
-
-  function pad2(value) {
-    return value < 10 ? '0' + value : String(value);
-  }
+  var grouped = UNITS.grouped;
+  var pad2 = UNITS.pad2;
 
   function clockText(seconds) {
     if (!isFinite(seconds)) return '—';
@@ -1287,12 +1264,12 @@
   }
 
   function draw() {
+    if (!visible()) return;
     var result = compute();
     state.calibration = result.calibration || null;
     paintButtons(result);
     paintFit(result);
     paintReadout(result);
-    if (!visible()) return;
     var module = ensurePicker(result);
     if (module) {
       module.setActive(state.range ? null : result.rangeId);
@@ -1413,9 +1390,6 @@
       if (chart) chart.resize();
       if (picker) picker.resize();
       paintTimelinePoint();
-      var result = compute();
-      paintFit(result);
-      paintReadout(result);
     });
     draw();
   };

@@ -24,20 +24,18 @@
 
   //  Units and page values  //
 
+  var UNITS = window.beesightUnits;
+
   function units() {
-    if (typeof window.chartValues === 'function') return window.chartValues();
-    return { heightUnit: 'm', speedUnit: 'm/s', ground: 0, exit: 0 };
+    return UNITS.units();
   }
 
   function heightFactor() {
-    return units().heightUnit === 'ft' ? 3.28084 : 1;
+    return UNITS.heightFactor();
   }
 
   function speedFactor() {
-    var unit = units().speedUnit;
-    if (unit === 'km/h') return 3.6;
-    if (unit === 'mph') return 2.23694;
-    return 1;
+    return UNITS.speedFactor();
   }
 
   function allSeries() {
@@ -251,9 +249,7 @@
     if (node) node.textContent = text;
   }
 
-  function grouped(value) {
-    return Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  }
+  var grouped = UNITS.grouped;
 
   function formatTime(seconds) {
     return Number(seconds.toFixed(1)) + ' s';

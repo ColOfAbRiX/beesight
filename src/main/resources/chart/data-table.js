@@ -13,17 +13,15 @@ function initDataTab(option, times) {
   var rows = values.length > 0 ? values[0].length : 0;
   var xs = values.length > 0 ? values[0].map(function (point) { return point[0]; }) : [];
 
+  var UNITS = window.beesightUnits;
   var heightFactor = function (unit) {
-    return unit === 'ft' ? 3.28084 : 1;
+    return UNITS.heightFactor(unit);
   };
   var speedFactor = function (unit) {
-    if (unit === 'km/h') return 3.6;
-    if (unit === 'mph') return 2.2369363;
-    return 1;
+    return UNITS.speedFactor(unit);
   };
   var units = function () {
-    var current = typeof window.chartValues === 'function' ? window.chartValues() : null;
-    return current || { heightUnit: 'm', speedUnit: 'm/s' };
+    return UNITS.units();
   };
 
   /** Splits a chart series name into its base label and the kind of quantity it holds. */
@@ -58,16 +56,6 @@ function initDataTab(option, times) {
     return String(Number(number.toFixed(2)));
   }
 
-  function valueOf(column, row) {
-    var point = values[column.index][row];
-    if (!point) return '';
-    var value = point[1];
-    var current = units();
-    if (column.kind === 'height') return display(value * heightFactor(current.heightUnit));
-    if (column.kind === 'speed') return display(value * speedFactor(current.speedUnit));
-    return display(value);
-  }
-
   var events = {};
   (series.length > 0 ? series[0].data || [] : [])
     .filter(function (item) {
@@ -84,6 +72,29 @@ function initDataTab(option, times) {
         color: style.color || null,
       };
     });
+
+  var stamps = new Array(rows);
+  var eventCells = new Array(rows);
+  var rowMeta = new Array(rows);
+  for (var cacheRow = 0; cacheRow < rows; cacheRow += 1) {
+    stamps[cacheRow] = times[cacheRow] ? stampText(times[cacheRow]) : '';
+    var cacheEvent = events[cacheRow];
+    if (cacheEvent) {
+      var tag =
+        '<span class="event-tag"' +
+        (cacheEvent.color ? ' style="background:' + cacheEvent.color + ';color:' + inkOn(cacheEvent.color) + '"' : '') +
+        '>' + cacheEvent.name + '</span>';
+      var background = tint(cacheEvent.color, 0.16);
+      eventCells[cacheRow] = '<td>' + tag + '</td>';
+      rowMeta[cacheRow] = {
+        cls: cacheEvent.kind,
+        style: background ? ' style="--event-bg:' + background + '"' : '',
+      };
+    } else {
+      eventCells[cacheRow] = '<td></td>';
+      rowMeta[cacheRow] = { cls: '', style: '' };
+    }
+  }
 
   /** The marker colour at a lower opacity, for the row background. */
   function tint(color, alpha) {
@@ -110,6 +121,12 @@ function initDataTab(option, times) {
   var bar = document.getElementById('data-columns');
   var wrap = document.getElementById('data-table-wrap');
   if (!bar || !wrap) return;
+  var dirty = false;
+
+  function visible() {
+    var panel = document.getElementById('tab-data');
+    return !!panel && panel.classList.contains('active');
+  }
 
   /** One fixed timestamp format, so a column of times reads as a column. */
   function stampText(iso) {
@@ -129,6 +146,15 @@ function initDataTab(option, times) {
     var shown = columns.filter(function (column) {
       return column.visible;
     });
+    var current = units();
+    var heightScale = heightFactor(current.heightUnit);
+    var speedScale = speedFactor(current.speedUnit);
+    var cellsOf = shown.map(function (column) {
+      return {
+        index: column.index,
+        factor: column.kind === 'height' ? heightScale : column.kind === 'speed' ? speedScale : 1,
+      };
+    });
     var head =
       '<thead><tr><th>time</th><th>event</th>' +
       shown
@@ -137,22 +163,16 @@ function initDataTab(option, times) {
         })
         .join('') +
       '</tr></thead>';
-    var body = [];
+    var body = new Array(rows);
     for (var row = 0; row < rows; row += 1) {
-      var event = events[row];
-      var cells = '<td>' + (times[row] ? stampText(times[row]) : '') + '</td>';
-      var tag = '';
-      var rowStyle = '';
-      if (event) {
-        tag = '<span class="event-tag"' + (event.color ? ' style="background:' + event.color + ';color:' + inkOn(event.color) + '"' : '') + '>' + event.name + '</span>';
-        var background = tint(event.color, 0.16);
-        if (background) rowStyle = ' style="--event-bg:' + background + '"';
+      var meta = rowMeta[row];
+      var cells = '<td>' + stamps[row] + '</td>' + eventCells[row];
+      for (var c = 0; c < cellsOf.length; c += 1) {
+        var spec = cellsOf[c];
+        var point = values[spec.index][row];
+        cells += '<td>' + (point ? display(point[1] * spec.factor) : '') + '</td>';
       }
-      cells += '<td>' + tag + '</td>';
-      shown.forEach(function (column) {
-        cells += '<td>' + valueOf(column, row) + '</td>';
-      });
-      body.push('<tr data-row="' + row + '" class="' + (event ? event.kind : '') + '"' + rowStyle + '>' + cells + '</tr>');
+      body[row] = '<tr data-row="' + row + '" class="' + meta.cls + '"' + meta.style + '>' + cells + '</tr>';
     }
     wrap.innerHTML = '<table class="data-table">' + head + '<tbody>' + body.join('') + '</tbody></table>';
   }
@@ -213,11 +233,19 @@ function initDataTab(option, times) {
     });
   });
 
-  /** Re-reads the series values (they are mutated in place by the wind correction) and repaints the table. */
-  window.refreshDataTable = function () {
+  function readValues() {
     series.forEach(function (item, index) {
       values[index] = (item.data || []).filter(Array.isArray);
     });
+  }
+
+  /** Re-reads the series values (they are mutated in place by the wind correction) and repaints the table. */
+  window.refreshDataTable = function () {
+    readValues();
+    if (!visible()) {
+      dirty = true;
+      return;
+    }
     render();
     renderPills();
   };
@@ -233,11 +261,22 @@ function initDataTab(option, times) {
       var column = columns[Number(input.dataset.column)];
       input.parentElement.querySelector('span').textContent = labelOf(column);
     });
+    if (!visible()) {
+      dirty = true;
+      return;
+    }
     render();
   });
 
   window.addEventListener('resize', fit);
-  window.showDataTableFit = fit;
+  window.showDataTableFit = function () {
+    if (dirty) {
+      dirty = false;
+      render();
+      renderPills();
+    }
+    fit();
+  };
 
   render();
   renderPills();

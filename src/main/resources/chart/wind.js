@@ -6,12 +6,8 @@
  * already carried by the page are the only input; nothing is fetched here except on the explicit Fetch action.
  */
 (function () {
-  var GRAVITY = 9.80665;
-  var SEA_LEVEL_PRESSURE = 101325;
-  var LAPSE_RATE = 0.0065;
-  var SEA_LEVEL_TEMPERATURE = 288.15;
-  var MOLAR_MASS_DRY_AIR = 0.0289644;
-  var GAS_CONSTANT = 8.31447;
+  var UNITS = window.beesightUnits;
+  var GRAVITY = UNITS.GRAVITY;
 
   var SPEED_SERIES = 'Horizontal speed (m/s)';
   var TOTAL_SERIES = 'Total speed (m/s)';
@@ -69,19 +65,15 @@
   //  Units  //
 
   function units() {
-    if (typeof window.chartValues === 'function') return window.chartValues();
-    return { heightUnit: 'm', speedUnit: 'm/s' };
+    return UNITS.units();
   }
 
   function speedFactor() {
-    var unit = units().speedUnit;
-    if (unit === 'km/h') return 3.6;
-    if (unit === 'mph') return 2.2369363;
-    return 1;
+    return UNITS.speedFactor();
   }
 
   function heightFactor() {
-    return units().heightUnit === 'ft' ? 3.28084 : 1;
+    return UNITS.heightFactor();
   }
 
   function shortNumber(value) {
@@ -121,8 +113,8 @@
   }
 
   /** Interpolates the wind table at an altitude in metres above sea level. */
-  function windVectorAt(altitude) {
-    var table = tableForMode();
+  function windVectorAt(altitude, table) {
+    if (!table) table = tableForMode();
     if (table.length === 0) return null;
     var lower = table[0];
     var upper = table[table.length - 1];
@@ -161,11 +153,7 @@
   }
 
   function airDensity(altitude) {
-    var exponent = (GRAVITY * MOLAR_MASS_DRY_AIR) / GAS_CONSTANT / LAPSE_RATE;
-    var base = 1 - (LAPSE_RATE * altitude) / SEA_LEVEL_TEMPERATURE;
-    var pressure = SEA_LEVEL_PRESSURE * Math.pow(Math.max(base, 0.01), exponent);
-    var temperature = SEA_LEVEL_TEMPERATURE - LAPSE_RATE * altitude;
-    return pressure / (GAS_CONSTANT / MOLAR_MASS_DRY_AIR) / temperature;
+    return UNITS.airDensity(altitude);
   }
 
   //  Corrected measures  //
@@ -257,9 +245,10 @@
     var accH = new Array(n);
     var accV = new Array(n);
     var energy = new Array(n);
+    var windTable = state.mode === 'none' ? [] : tableForMode();
 
     for (var i = 0; i < n; i++) {
-      var wind = windVectorAt(altitude[i]) || { north: 0, east: 0 };
+      var wind = windVectorAt(altitude[i], windTable) || { north: 0, east: 0 };
       var radians = (groundCourse[i] * Math.PI) / 180;
       var north = horizontal[i] * Math.cos(radians);
       var east = horizontal[i] * Math.sin(radians);
