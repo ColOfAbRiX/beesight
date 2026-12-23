@@ -24,6 +24,7 @@ function initSwoopPlots(payload) {
   var syncing = false;
 
   var UNITS = window.beesightUnits;
+  var sig4 = UNITS.sig4;
 
   function units() {
     return UNITS.units();
@@ -75,11 +76,6 @@ function initSwoopPlots(payload) {
         return [value, y[index]];
       }),
     };
-  }
-
-  function sig4(value) {
-    var number = Number(value);
-    return isFinite(number) ? String(Number(number.toPrecision(4))) : '-';
   }
 
   function tooltipFormatter(xName) {
@@ -951,8 +947,7 @@ function initSwoopPlots(payload) {
   };
 
   function visible() {
-    var panel = document.getElementById('tab-swoop');
-    return !!panel && panel.classList.contains('active');
+    return window.chartKit.tabActive('tab-swoop');
   }
 
   function render() {
@@ -962,7 +957,7 @@ function initSwoopPlots(payload) {
       var node = document.getElementById(panel.id);
       if (node === null) return;
       var chart = charts[panel.id] || echarts.getInstanceByDom(node);
-      if (!chart) chart = echarts.init(node, null, { useDirtyRect: true });
+      if (!chart) chart = window.chartKit.init(node);
       charts[panel.id] = chart;
       var option = optionFor(panel, u);
       option.aria = { enabled: true, description: panel.title + ' — swoop analysis plot' };

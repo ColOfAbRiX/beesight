@@ -21,6 +21,7 @@
   }
 
   var pad2 = UNITS.pad2;
+  var axisNumber = UNITS.axisNumber;
 
   function clockText(value) {
     var total = Math.round(value - exitZero());
@@ -34,10 +35,6 @@
   }
 
   var grouped = UNITS.grouped;
-
-  function axisNumber(value) {
-    return isFinite(value) ? String(Number(value.toPrecision(3))) : '';
-  }
 
   function tooltip(params) {
     var list = Array.isArray(params) ? params : [params];
@@ -140,7 +137,7 @@
       if (!element || typeof echarts === 'undefined') return null;
       element.setAttribute('role', 'img');
       element.setAttribute('aria-label', state.ariaLabel);
-      chart = echarts.init(element, null, { useDirtyRect: true });
+      chart = window.chartKit.init(element);
       chart.on('brushEnd', function (event) {
         var area = event && event.areas && event.areas[0];
         if (!area || !area.coordRange) return;

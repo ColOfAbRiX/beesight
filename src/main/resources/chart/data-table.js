@@ -124,8 +124,7 @@ function initDataTab(option, times) {
   var dirty = false;
 
   function visible() {
-    var panel = document.getElementById('tab-data');
-    return !!panel && panel.classList.contains('active');
+    return window.chartKit.tabActive('tab-data');
   }
 
   /** One fixed timestamp format, so a column of times reads as a column. */

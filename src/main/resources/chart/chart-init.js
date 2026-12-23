@@ -56,7 +56,7 @@ function initChart(option) {
 
   fitHeight();
 
-  var chart = echarts.init(chartEl, null, { useDirtyRect: true });
+  var chart = window.chartKit.init(chartEl);
   option.tooltip = baseTooltip();
   if (option.series && option.series[0]) {
     var initialMarks = altitudeMarksConfig([{ xAxis: exitZero }, { yAxis: groundOffset }], []);

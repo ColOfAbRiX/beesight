@@ -65,11 +65,18 @@ Scope: the generated single-file report (browser JS/CSS/HTML, 2.23 MB page) on `
 
 Structural changes delivered: one shared `units.js` module (units, factors, ISA density, constants, `pad2`, `grouped`, `syncTableUnits`) consumed by seven modules; `syncTableUnits` now always present even without swoop data; dead duplicate `percentile` and stale `polar-stage-swoop`/duplicate `polar-stage-all` tooltip keys removed; per-module unit/physics copies removed. Deliberately preserved existing global test hooks and its seams (`polarDebug`, `windFit`, `mapValues`, `swoopValues`, etc.) and left the large file splits for the next pass to avoid a risky rewrite alongside performance work.
 
+### Follow-up structural pass
+
+- **Shared helpers**: `chart-kit.js` owns ECharts instance init, tab-active checks, control binding and the chart-series list/lookup; adopted by `chart-init.js`, `altitude-strip.js`, `wind.js`, `polar.js`, `swoop-plots.js`, `data-table.js`, `map-init.js` and `scoring.js`. `units.js` now also owns `axisNumber`, `sig4` and the Settings height-change sync.
+- **Pure math split out**: `wind-fit.js` (271 lines: Kasa circle fit + altitude-linear wind model), `wind-math.js` (128 lines: vector interpolation, short-arc/unwrap, slope/turn-rate math), `polar-fit.js` (235 lines: polar fit, calibration percentiles, curve/operating-point geometry). `wind.js` 1,529 → 1,170 lines and `polar.js` 1,480 → 1,242, with existing test hooks preserved.
+- **Report assets out of Scala**: `report.css` (216 lines) and `report-tabs.js` (40 lines) extracted from `ChartHtml.scala`; the inline Settings unit-height bootstrap moved into `units.js`; `ChartHtml.scala` is wiring/resources only.
+- **Reuse fixes**: `syncTableUnits`/format helpers no longer duplicated; map visibility uses `chartKit.tabActive`; scoring distance uses `heightFactor()`; duplicate/stale tooltip keys and dead percentile removed.
+
 ## Remaining known issues / structure backlog
 
-- `wind.js` (~1,529 lines) and `polar.js` (~1,480 lines) still mix pure fitting/calibration math with DOM/controller concerns; split pure math modules next (`wind-fit.js`, `polar-fit.js`), then chart helper seams (`chart-kit.js`).
-- Large modules also: `chart-init.js` (interaction state + chart API), `swoop-plots.js` (plot options + cursor/link logic).
-- Move `ChartHtml.scala` inline CSS/tab bootstrap to `report.css`/`tabs.js`; ~220 CSS lines still embedded in Scala and duplicated selectors remain.
+- `wind.js` (~1,170 lines) and `polar.js` (~1,242 lines) are smaller but still mix controllers with chart option/readout builders; `wind-math.js`/`wind-fit.js`/`polar-fit.js` are the established pure-math seams. Next safe slices: `chart-format.js` from `chart-init.js` (locale/format helpers), `swoop-plot-options.js` for swoop option builders, and a shared section-button painter.
+- `chart-init.js` (~1,055 lines) still owns interaction state plus chart API; `swoop-plots.js` (~1,036 lines) still mixes plot option building and cursor linking.
+- Duplicate render/resize listeners remain in Wind/Polar altitude-strip paths (Polar/Wind units handlers and altitude-strip's own `beesight-units` render); a single units/resize dispatcher per strip would remove double paints. `chartKit.gunzipBase64` could dedupe the four decompression copies.
 - Per-mousemove swoop `showTip` across 8 panels and Data table full layout (~270 ms `fit`) remain; data virtualization or viewport windowing is the next Data scaling step.
 - Map hidden full-track redraw on every lock sync; Timeline `applyAxes` per-frame overhead; remaining scoring positions eager decode (~40–80 ms boot).
 - Pre-existing Swoop tooltip label mismatch and polar range harness failures need their own fix (not introduced here).

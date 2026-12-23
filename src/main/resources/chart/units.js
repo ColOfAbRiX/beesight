@@ -45,6 +45,15 @@
     return Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
 
+  function axisNumber(value) {
+    return isFinite(value) ? String(Number(value.toPrecision(3))) : '';
+  }
+
+  function sig4(value) {
+    var number = Number(value);
+    return isFinite(number) ? String(Number(number.toPrecision(4))) : '-';
+  }
+
   /** Rewrites the altitudes of the info tables in the unit the flight data tab is using. */
   function syncTableUnits() {
     var values = units();
@@ -77,7 +86,18 @@
     airDensity: airDensity,
     pad2: pad2,
     grouped: grouped,
+    axisNumber: axisNumber,
+    sig4: sig4,
     syncTableUnits: syncTableUnits,
   };
   window.syncTableUnits = syncTableUnits;
+
+  //  Keep the info tables in step with the Settings height selector  //
+  var height = document.getElementById('unit-height');
+  if (height) {
+    height.addEventListener('change', function () {
+      setTimeout(syncTableUnits, 0);
+    });
+  }
+  syncTableUnits();
 })();

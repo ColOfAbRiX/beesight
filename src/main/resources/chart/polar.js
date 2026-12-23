@@ -9,6 +9,22 @@
 (function () {
   var UNITS = window.beesightUnits;
   var GRAVITY = UNITS.GRAVITY;
+  var axisNumber = UNITS.axisNumber;
+  var fitPolar = window.polarFit.fitPolar;
+  var bestGlideSpeed = window.polarFit.bestGlideSpeed;
+  var minSinkSpeed = window.polarFit.minSinkSpeed;
+  var glideRatio = window.polarFit.glideRatio;
+  var sinkAt = window.polarFit.sinkAt;
+  var geometryAt = window.polarFit.geometryAt;
+  var measuredCalibration = window.polarFit.measuredCalibration;
+  var autoCalibration = window.polarFit.autoCalibration;
+  var curveFromCalibration = window.polarFit.curveFromCalibration;
+  var intoWindPoint = window.polarFit.intoWindPoint;
+  var withFitCoefficients = window.polarFit.withFitCoefficients;
+  var describe = window.polarFit.describe;
+  var operatingPoints = window.polarFit.operatingPoints;
+  var percentile = window.polarFit.percentile;
+  var plausiblePoint = window.polarFit.plausiblePoint;
 
   var ALTITUDE_SERIES = 'Altitude (m)';
   var HORIZONTAL_SERIES = 'Horizontal speed (m/s)';
@@ -61,18 +77,8 @@
 
   //  Reading the page series  //
 
-  function allSeries() {
-    if (typeof window.chartSeries !== 'function') return [];
-    return window.chartSeries() || [];
-  }
-
-  function seriesNamed(name) {
-    var found = null;
-    allSeries().forEach(function (series) {
-      if (!found && series && series.name === name) found = series;
-    });
-    return found;
-  }
+  var allSeries = window.chartKit.allSeries;
+  var seriesNamed = window.chartKit.seriesNamed;
 
   function pairsOf(series) {
     if (!series || !Array.isArray(series.data)) return [];
@@ -207,65 +213,7 @@
   //  The polar model  //
 
   /** Ordinary least squares for y = A*V^2 + B/V^2, where y is the glide tangent tan(gamma). */
-  function fitPolar(samples) {
-    var s11 = 0;
-    var s12 = 0;
-    var s22 = 0;
-    var s1y = 0;
-    var s2y = 0;
-    var count = 0;
-    var vMin = Infinity;
-    var vMax = -Infinity;
-    samples.forEach(function (sample) {
-      var v = sample.v;
-      if (!(v > 0) || !(sample.vh > 0)) return;
-      var v2 = v * v;
-      var x1 = v2;
-      var x2 = 1 / v2;
-      var y = sample.vs / sample.vh;
-      if (!isFinite(x1) || !isFinite(x2) || !isFinite(y)) return;
-      s11 += x1 * x1;
-      s12 += x1 * x2;
-      s22 += x2 * x2;
-      s1y += x1 * y;
-      s2y += x2 * y;
-      count += 1;
-      if (v < vMin) vMin = v;
-      if (v > vMax) vMax = v;
-    });
-    if (count < 12) return { error: 'fewer than 12 steady samples' };
-    if (!(vMax - vMin >= 2)) return { error: 'speed range too narrow' };
-    var det = s11 * s22 - s12 * s12;
-    if (!(det > 0)) return { error: 'fit is not a glide polar (A or B not positive)' };
-    var a = (s22 * s1y - s12 * s2y) / det;
-    var b = (s11 * s2y - s12 * s1y) / det;
-    if (!(a > 0) || !(b > 0)) return { error: 'fit is not a glide polar (A or B not positive)' };
-    return { a: a, b: b, count: count };
-  }
-
-  function bestGlideSpeed(fit) {
-    return Math.pow(fit.b / fit.a, 0.25);
-  }
-
-  function minSinkSpeed(fit) {
-    return Math.pow(fit.b / (3 * fit.a), 0.25);
-  }
-
-  function glideRatio(fit) {
-    return 1 / (2 * Math.sqrt(fit.a * fit.b));
-  }
-
-  function sinkAt(fit, v) {
-    return fit.a * v * v * v + fit.b / v;
-  }
-
   /** The air-relative horizontal and vertical speeds of a glide at total speed V. */
-  function geometryAt(fit, v) {
-    var tangent = fit.a * v * v + fit.b / (v * v);
-    var scale = Math.sqrt(1 + tangent * tangent);
-    return { vh: v / scale, vs: (v * tangent) / scale };
-  }
-
   function aeroCalibration(samples) {
     var mass = typeof airData !== 'undefined' && airData && isFinite(airData.jumperMass) ? airData.jumperMass : 90;
     var area = typeof airData !== 'undefined' && airData && isFinite(airData.planformArea) ? airData.planformArea : 2;
@@ -285,49 +233,10 @@
   }
 
   /** Percentiles of the measured coefficients of a selection, or null if nothing usable is there. */
-  function measuredCalibration(samples) {
-    if (!samples || samples.length === 0) return null;
-    var cds = [];
-    var ratio = [];
-    var cls = [];
-    samples.forEach(function (sample) {
-      var cl = sample.cl;
-      var cd = sample.cd;
-      if (!isFinite(cl) || !isFinite(cd) || !(cl > 0) || !(cd > 0)) return;
-      if (!plausiblePoint(cl, cd)) return;
-      cds.push(cd);
-      cls.push(cl);
-      ratio.push(cl / cd);
-    });
-    if (cds.length === 0) return null;
-    var cd0 = percentile(cds, 0.05);
-    var maxLD = percentile(ratio, 0.95);
-    var clMax = percentile(cls, 0.98);
-    if (!(cd0 > 0) || !(maxLD > 0) || !(clMax > 0)) return null;
-    return { cd0: cd0, maxLD: maxLD, clMax: clMax };
-  }
-
   /** The three numbers FlySight uses for a drag polar, read straight off the measured coefficients. */
-  function autoCalibration(samples) {
-    if (!samples || samples.length < 12) return null;
-    return measuredCalibration(samples);
-  }
-
   function activeCalibration() {
     if (state.source === 'manual' && state.manual) return state.manual;
     return state.calibration;
-  }
-
-  function curveFromCalibration(calibration) {
-    if (!calibration) return [];
-    var m = 1 / calibration.maxLD;
-    var a = (m * m) / (4 * calibration.cd0);
-    var points = [];
-    for (var i = 0; i <= 60; i++) {
-      var cl = (calibration.clMax * i) / 60;
-      points.push([calibration.cd0 + a * cl * cl, cl]);
-    }
-    return points;
   }
 
   function windOn() {
@@ -350,105 +259,6 @@
       course: course,
       w: -(vector.north * Math.cos(radians) + vector.east * Math.sin(radians)),
     };
-  }
-
-  function intoWindPoint(fit, samples, wind) {
-    if (!wind || samples.length === 0) return null;
-    var vMin = Infinity;
-    var vMax = -Infinity;
-    samples.forEach(function (sample) {
-      if (sample.v < vMin) vMin = sample.v;
-      if (sample.vh > vMax) vMax = sample.vh;
-    });
-    if (!isFinite(vMin) || !isFinite(vMax) || !(vMin > 0) || !(vMax > 0)) return null;
-    var low = 0.4 * vMin;
-    var high = 1.5 * vMax;
-    if (!(high > low)) return null;
-    var best = null;
-    for (var i = 0; i <= 400; i++) {
-      var v = low + ((high - low) * i) / 400;
-      var point = geometryAt(fit, v);
-      if (!(point.vs > 0)) continue;
-      var ratio = (point.vh - wind.w) / point.vs;
-      if (!isFinite(ratio)) continue;
-      if (!best || ratio > best.ratio) {
-        best = {
-          v: v,
-          vh: point.vh,
-          vs: point.vs,
-          ratio: ratio,
-          gain: (1000 * (point.vh - wind.w)) / point.vs,
-          w: wind.w,
-        };
-      }
-    }
-    return best;
-  }
-
-  function withFitCoefficients(coeffs, fit) {
-    if (!coeffs || !fit) return;
-    coeffs.cd0 = (2 * fit.a * coeffs.mass * GRAVITY) / (coeffs.rho * coeffs.area);
-    coeffs.k = (fit.b * coeffs.rho * coeffs.area) / (2 * coeffs.mass * GRAVITY);
-  }
-
-  function describe(fit, coeffs, v) {
-    var geometry = geometryAt(fit, v);
-    var cl = coeffs.cl(v);
-    return {
-      v: v,
-      vh: geometry.vh,
-      vs: geometry.vs,
-      cl: cl,
-      cd: cl * (geometry.vs / geometry.vh),
-    };
-  }
-
-  function operatingPoints(fit, coeffs, samples, intoWind) {
-    var points = [];
-
-    var glide = describe(fit, coeffs, bestGlideSpeed(fit));
-    glide.id = 'glide';
-    glide.name = 'Best glide';
-    glide.gain = (1000 * glide.vh) / glide.vs;
-    points.push(glide);
-
-    var sink = describe(fit, coeffs, minSinkSpeed(fit));
-    sink.id = 'sink';
-    sink.name = 'Min sink';
-    sink.gain = 1000 / sink.vs;
-    points.push(sink);
-
-    var fastest = null;
-    samples.forEach(function (sample) {
-      if (!fastest || sample.vh > fastest.vh) fastest = sample;
-    });
-    if (fastest) {
-      var top = describe(fit, coeffs, fastest.v);
-      top.id = 'speed';
-      top.name = 'Max speed';
-      top.vh = fastest.vh;
-      top.vs = fastest.vs;
-      top.cl = coeffs.cl(fastest.v);
-      top.cd = top.cl * (fastest.vs / fastest.vh);
-      points.push(top);
-    }
-
-    if (intoWind) {
-      var cl = coeffs.cl(intoWind.v);
-      points.push({
-        id: 'wind',
-        name: 'Into wind',
-        v: intoWind.v,
-        vh: intoWind.vh,
-        vs: intoWind.vs,
-        cl: cl,
-        cd: cl * (intoWind.vs / intoWind.vh),
-        groundVh: intoWind.vh - intoWind.w,
-        gain: intoWind.gain,
-      });
-    }
-
-    return points;
   }
 
   //  The fitted window  //
@@ -549,10 +359,6 @@
   }
 
   /** Keeps the coefficients inside the range a ram-air canopy or a body can produce, so one bad sample cannot flatten the plot. */
-  function plausiblePoint(cl, cd) {
-    return isFinite(cl) && isFinite(cd) && cl >= 0 && cl <= 60 && cd >= 0 && cd <= 10;
-  }
-
   function scatterValue(point) {
     if (Array.isArray(point)) return isPoint(point) ? point : null;
     return point && Array.isArray(point.value) && isPoint(point.value) ? point.value : null;
@@ -608,16 +414,6 @@
       animation: false,
       z: 5,
     };
-  }
-
-  function percentile(values, fraction) {
-    if (values.length === 0) return NaN;
-    var sorted = values.slice().sort(function (a, b) { return a - b; });
-    var index = (sorted.length - 1) * fraction;
-    var low = Math.floor(index);
-    var high = Math.ceil(index);
-    if (low === high) return sorted[low];
-    return sorted[low] + (sorted[high] - sorted[low]) * (index - low);
   }
 
   function axisMaxOf(values) {
@@ -750,10 +546,6 @@
         subtextStyle: { fontSize: 12, color: '#888' },
       },
     };
-  }
-
-  function axisNumber(value) {
-    return isFinite(value) ? String(Number(value.toPrecision(3))) : '';
   }
 
   function vGrid(samples, fit) {
@@ -949,8 +741,7 @@
   }
 
   function visible() {
-    var panel = document.getElementById('tab-polar');
-    return !!panel && panel.classList.contains('active');
+    return window.chartKit.tabActive('tab-polar');
   }
 
   function clamp(value, bounds) {
@@ -1043,7 +834,7 @@
     if (typeof echarts === 'undefined') return null;
     var box = document.getElementById('polar-chart');
     if (!box) return null;
-    chart = echarts.init(box, null, { useDirtyRect: true });
+    chart = window.chartKit.init(box);
     ring = new echarts.graphic.Circle({
       shape: { cx: 0, cy: 0, r: 7 },
       style: { fill: 'rgba(255,255,255,0)', stroke: '#333', lineWidth: 2 },
@@ -1203,10 +994,7 @@
 
   //  Controls  //
 
-  function bind(id, type, handler) {
-    var node = document.getElementById(id);
-    if (node) node.addEventListener(type, handler);
-  }
+  var bind = window.chartKit.bind;
 
   function calibrationValues() {
     return state.source === 'manual' && state.manual ? state.manual : state.calibration;

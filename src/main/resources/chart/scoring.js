@@ -38,18 +38,8 @@
     return UNITS.speedFactor();
   }
 
-  function allSeries() {
-    if (typeof window.chartSeries !== 'function') return [];
-    return window.chartSeries() || [];
-  }
-
-  function seriesNamed(name) {
-    var found = null;
-    allSeries().forEach(function (series) {
-      if (!found && series && series.name === name) found = series;
-    });
-    return found;
-  }
+  var allSeries = window.chartKit.allSeries;
+  var seriesNamed = window.chartKit.seriesNamed;
 
   function columns() {
     var series = seriesNamed('Altitude (m)');
@@ -256,7 +246,7 @@
   }
 
   function formatDistance(metres) {
-    if (units().heightUnit === 'ft') return (metres * 3.28084 / 5280).toFixed(2) + ' mi';
+    if (units().heightUnit === 'ft') return ((metres * heightFactor()) / 5280).toFixed(2) + ' mi';
     return (metres / 1000).toFixed(2) + ' km';
   }
 
@@ -319,10 +309,7 @@
 
   //  Controls  //
 
-  function bind(id, type, handler) {
-    var node = document.getElementById(id);
-    if (node) node.addEventListener(type, handler);
-  }
+  var bind = window.chartKit.bind;
 
   function readNumber(id) {
     var node = document.getElementById(id);

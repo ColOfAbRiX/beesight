@@ -8,6 +8,18 @@
 (function () {
   var UNITS = window.beesightUnits;
   var GRAVITY = UNITS.GRAVITY;
+  var WIND_MATH = window.windMath;
+  var shortestArc = WIND_MATH.shortestArc;
+  var toVector = WIND_MATH.toVector;
+  var meanWind = WIND_MATH.meanWind;
+  var headingDegrees = WIND_MATH.headingDegrees;
+  var wrapSigned = WIND_MATH.wrapSigned;
+  var unwrap = WIND_MATH.unwrap;
+  var slopes = WIND_MATH.slopes;
+  var turnRates = WIND_MATH.turnRates;
+  var windVectorAt = function (altitude, table) {
+    return WIND_MATH.windVectorAt(altitude, table || tableForMode());
+  };
 
   var SPEED_SERIES = 'Horizontal speed (m/s)';
   var TOTAL_SERIES = 'Total speed (m/s)';
@@ -87,19 +99,7 @@
 
   //  Wind vectors  //
 
-  function shortestArc(from, to) {
-    var delta = (to - from) % 360;
-    if (delta > 180) delta -= 360;
-    if (delta < -180) delta += 360;
-    return delta;
-  }
-
   /** The drift velocity of the air: the direction the wind blows to, as north and east components. */
-  function toVector(level) {
-    var to = (((level.from + 180) % 360) * Math.PI) / 180;
-    return { north: level.speed * Math.cos(to), east: level.speed * Math.sin(to) };
-  }
-
   function tableForMode() {
     if (state.mode === 'single') {
       return [{ altitude: 0, speed: state.single.speed, from: state.single.from }];
@@ -113,113 +113,13 @@
   }
 
   /** Interpolates the wind table at an altitude in metres above sea level. */
-  function windVectorAt(altitude, table) {
-    if (!table) table = tableForMode();
-    if (table.length === 0) return null;
-    var lower = table[0];
-    var upper = table[table.length - 1];
-    if (altitude <= lower.altitude) return toVector(lower);
-    if (altitude >= upper.altitude) return toVector(upper);
-    for (var i = 1; i < table.length; i++) {
-      if (altitude <= table[i].altitude) {
-        var a = table[i - 1];
-        var b = table[i];
-        var span = b.altitude - a.altitude;
-        var t = span === 0 ? 0 : (altitude - a.altitude) / span;
-        return toVector({
-          altitude: altitude,
-          speed: a.speed + (b.speed - a.speed) * t,
-          from: a.from + shortestArc(a.from, b.from) * t,
-        });
-      }
-    }
-    return toVector(upper);
-  }
-
-  function meanWind(layers) {
-    if (layers.length === 0) return { speed: 0, from: 0 };
-    var north = 0;
-    var east = 0;
-    layers.forEach(function (layer) {
-      var vector = toVector(layer);
-      north += vector.north;
-      east += vector.east;
-    });
-    north /= layers.length;
-    east /= layers.length;
-    var speed = Math.sqrt(north * north + east * east);
-    var from = (Math.atan2(-east, -north) * 180) / Math.PI;
-    return { speed: speed, from: ((from % 360) + 360) % 360 };
-  }
-
   function airDensity(altitude) {
     return UNITS.airDensity(altitude);
   }
 
   //  Corrected measures  //
 
-  function headingDegrees(north, east) {
-    var degrees = (Math.atan2(east, north) * 180) / Math.PI;
-    return ((degrees % 360) + 360) % 360;
-  }
-
-  function wrapSigned(delta) {
-    if (Math.abs(Math.abs(delta) - 180) < 1e-9) return Math.sign(delta) * 180;
-    if (delta > 180) return delta - 360;
-    if (delta < -180) return delta + 360;
-    return delta;
-  }
-
-  function unwrap(angles) {
-    var out = new Array(angles.length);
-    if (angles.length === 0) return out;
-    out[0] = angles[0];
-    for (var i = 1; i < angles.length; i++) {
-      out[i] = out[i - 1] + wrapSigned(angles[i] - angles[i - 1]);
-    }
-    return out;
-  }
-
   /** Least-squares slope of one component over the metrics window, centred on each row. */
-  function slopes(samples, times, half) {
-    var out = new Array(samples.length);
-    for (var i = 0; i < samples.length; i++) {
-      var lo = Math.max(0, i - half);
-      var hi = Math.min(samples.length - 1, i + half);
-      var n = hi - lo + 1;
-      if (n < 2) {
-        out[i] = 0;
-        continue;
-      }
-      var sumT = 0;
-      var sumY = 0;
-      for (var k = lo; k <= hi; k++) {
-        sumT += times[k];
-        sumY += samples[k];
-      }
-      var meanT = sumT / n;
-      var meanY = sumY / n;
-      var num = 0;
-      var den = 0;
-      for (var j = lo; j <= hi; j++) {
-        num += (times[j] - meanT) * (samples[j] - meanY);
-        den += (times[j] - meanT) * (times[j] - meanT);
-      }
-      out[i] = den === 0 ? 0 : num / den;
-    }
-    return out;
-  }
-
-  function turnRates(courses, times) {
-    var out = new Array(courses.length);
-    out[0] = 0;
-    for (var i = 1; i < courses.length; i++) {
-      var dt = times[i] - times[i - 1];
-      out[i] = dt <= 0 ? 0 : wrapSigned(courses[i] - courses[i - 1]) / dt;
-    }
-    return out;
-  }
-
   /** Rebuilds every velocity-derived measure from the air-relative velocity vector and the wind table. */
   function corrections() {
     var altitude = valuesOf(ALTITUDE_SERIES);
@@ -840,56 +740,18 @@
     refreshToolState();
   }
 
+  var windFitMath = window.windFit;
+
   function kasaFit(from, to, indices, cloud) {
-    var east = cloud ? cloud.east : tool.velE;
-    var north = cloud ? cloud.north : tool.velN;
-    var sample = indices || null;
-    var n = sample ? sample.length : to - from + 1;
-    if (n < 3) return null;
-    var at = function (i) { return sample ? sample[i] : from + i; };
-    var xbar = 0;
-    var ybar = 0;
-    for (var i = 0; i < n; i++) {
-      xbar += east[at(i)];
-      ybar += north[at(i)];
-    }
-    xbar /= n;
-    ybar /= n;
-    var suu = 0;
-    var suv = 0;
-    var svv = 0;
-    var suuu = 0;
-    var suvv = 0;
-    var svuu = 0;
-    var svvv = 0;
-    for (var j = 0; j < n; j++) {
-      var u = east[at(j)] - xbar;
-      var v = north[at(j)] - ybar;
-      suu += u * u;
-      suv += u * v;
-      svv += v * v;
-      suuu += u * u * u;
-      suvv += u * v * v;
-      svuu += v * u * u;
-      svvv += v * v * v;
-    }
-    var det = suu * svv - suv * suv;
-    if (det === 0) return null;
-    var uc = (0.5 * svv * (suuu + suvv) - 0.5 * suv * (svvv + svuu)) / det;
-    var vc = (0.5 * suu * (svvv + svuu) - 0.5 * suv * (suuu + suvv)) / det;
-    var windE = uc + xbar;
-    var windN = vc + ybar;
-    var radius = Math.sqrt(uc * uc + vc * vc + (suu + svv) / n);
-    var speed = Math.sqrt(windE * windE + windN * windN);
-    var from = (Math.atan2(-windE, -windN) * 180) / Math.PI;
-    return {
-      windE: windE,
-      windN: windN,
-      radius: radius,
-      speed: speed,
-      from: ((from % 360) + 360) % 360,
-      count: n,
-    };
+    return windFitMath.kasaFit(from, to, indices, cloud || { east: tool.velE, north: tool.velN });
+  }
+
+  function windModelFit(indices, shear, cloud) {
+    return windFitMath.windModelFit(
+      indices,
+      shear,
+      cloud || { east: tool.velE, north: tool.velN, altitudes: valuesOf(ALTITUDE_SERIES) },
+    );
   }
 
   function decorate(fit, indices) {
@@ -925,216 +787,6 @@
    * The fit alternates three linear sub-problems (centre, shear, radius), each solved by Gauss-Newton on a 2x2 or 1x1
    * system; that keeps every step monotone instead of letting a full 5-parameter solve wander off.
    */
-  function windModelFit(indices, shear, cloud) {
-    var altitudes = cloud ? cloud.altitudes : valuesOf(ALTITUDE_SERIES);
-    var east = cloud ? cloud.east : tool.velE;
-    var north = cloud ? cloud.north : tool.velN;
-    var count = indices.length;
-    var scale = 1000;
-    var base = kasaFit(0, 0, indices, cloud);
-    if (!base) return null;
-
-    var aE = base.windE;
-    var aN = base.windN;
-    var bE = 0;
-    var bN = 0;
-    var radius = base.radius;
-
-    function offsets(index) {
-      return altitudes[indices[index]] / scale;
-    }
-    function centre(index) {
-      var u = offsets(index);
-      return [aE + (shear ? bE * u : 0), aN + (shear ? bN * u : 0)];
-    }
-    function distance(index) {
-      var centreNow = centre(index);
-      var dx = east[indices[index]] - centreNow[0];
-      var dy = north[indices[index]] - centreNow[1];
-      return [Math.sqrt(dx * dx + dy * dy), dx, dy];
-    }
-    function cost() {
-      var total = 0;
-      for (var i = 0; i < count; i++) {
-        var value = distance(i)[0] - radius;
-        total += value * value;
-      }
-      return total;
-    }
-    function solveTwo(normal, gradient) {
-      var det = normal[0][0] * normal[1][1] - normal[0][1] * normal[1][0];
-      if (Math.abs(det) < 1e-12) return null;
-      return [
-        (-gradient[0] * normal[1][1] + gradient[1] * normal[0][1]) / det,
-        (-gradient[1] * normal[0][0] + gradient[0] * normal[1][0]) / det,
-      ];
-    }
-
-    radius = (function () {
-      var total = 0;
-      for (var i = 0; i < count; i++) total += distance(i)[0];
-      return total / count;
-    })();
-
-    function stepCost(deltaE, deltaN, applyShear) {
-      var savedE = aE;
-      var savedN = aN;
-      var savedBE = bE;
-      var savedBN = bN;
-      var before = cost();
-      var factor = 1;
-      for (var attempt = 0; attempt < 10; attempt++) {
-        if (applyShear) {
-          bE = savedBE + deltaE * factor;
-          bN = savedBN + deltaN * factor;
-        } else {
-          aE = savedE + deltaE * factor;
-          aN = savedN + deltaN * factor;
-        }
-        if (cost() < before) return true;
-        factor /= 2;
-      }
-      aE = savedE;
-      aN = savedN;
-      bE = savedBE;
-      bN = savedBN;
-      return false;
-    }
-
-    var best = cost();
-    for (var round = 0; round < 400; round++) {
-      var startCost = best;
-
-      var nc = [[0, 0], [0, 0]];
-      var gc = [0, 0];
-      for (var i1 = 0; i1 < count; i1++) {
-        var d1 = distance(i1);
-        if (d1[0] === 0) continue;
-        var jx = -d1[1] / d1[0];
-        var jy = -d1[2] / d1[0];
-        var resid1 = d1[0] - radius;
-        nc[0][0] += jx * jx;
-        nc[0][1] += jx * jy;
-        nc[1][0] += jx * jy;
-        nc[1][1] += jy * jy;
-        gc[0] += jx * resid1;
-        gc[1] += jy * resid1;
-      }
-      var dc = solveTwo(nc, gc);
-      if (dc) stepCost(dc[0], dc[1], false);
-
-      if (shear) {
-        var ns = [[0, 0], [0, 0]];
-        var gs = [0, 0];
-        for (var i2 = 0; i2 < count; i2++) {
-          var d2 = distance(i2);
-          if (d2[0] === 0) continue;
-          var u2 = offsets(i2);
-          var sx = (-d2[1] / d2[0]) * u2;
-          var sy = (-d2[2] / d2[0]) * u2;
-          var resid2 = d2[0] - radius;
-          ns[0][0] += sx * sx;
-          ns[0][1] += sx * sy;
-          ns[1][0] += sx * sy;
-          ns[1][1] += sy * sy;
-          gs[0] += sx * resid2;
-          gs[1] += sy * resid2;
-        }
-        var ds = solveTwo(ns, gs);
-        if (ds) stepCost(ds[0], ds[1], true);
-      }
-
-      var total = 0;
-      for (var i3 = 0; i3 < count; i3++) total += distance(i3)[0];
-      radius = total / count;
-
-      best = cost();
-      if (startCost - best <= Math.max(1e-15, startCost * 1e-13)) break;
-    }
-
-    var fellBack = false;
-    if (shear) {
-      var lowAltitude = Infinity;
-      var highAltitude = -Infinity;
-      for (var iSpread = 0; iSpread < count; iSpread++) {
-        var spreadAltitude = altitudes[indices[iSpread]];
-        lowAltitude = Math.min(lowAltitude, spreadAltitude);
-        highAltitude = Math.max(highAltitude, spreadAltitude);
-      }
-      if (highAltitude - lowAltitude < 150) {
-        var flat = windModelFit(indices, false, cloud);
-        if (flat) {
-          flat.fellBack = true;
-          flat.requestedShear = true;
-          return flat;
-        }
-      }
-    }
-    if (shear) {
-      var shearMagnitude = Math.sqrt(bE * bE + bN * bN);
-      var information = [[0, 0], [0, 0]];
-      var half = 1e-4;
-      for (var row = 0; row < count; row++) {
-        var u = offsets(row);
-        var d0 = distance(row);
-        var jx = d0[0] === 0 ? 0 : (-d0[1] / d0[0]) * u;
-        var jy = d0[0] === 0 ? 0 : (-d0[2] / d0[0]) * u;
-        information[0][0] += jx * jx;
-        information[0][1] += jx * jy;
-        information[1][0] += jx * jy;
-        information[1][1] += jy * jy;
-      }
-      var det = information[0][0] * information[1][1] - information[0][1] * information[1][0];
-      var sigma2 = best / Math.max(1, count - 5);
-      var shearError = Infinity;
-      if (Math.abs(det) > 1e-12) {
-        var varE = (sigma2 * information[1][1]) / det;
-        var varN = (sigma2 * information[0][0]) / det;
-        shearError = Math.sqrt(Math.max(0, varE + varN));
-      }
-      void half;
-      if (!isFinite(shearMagnitude) || shearMagnitude < 2 * shearError) {
-        var uniform = windModelFit(indices, false, cloud);
-        if (uniform) {
-          uniform.fellBack = true;
-          uniform.requestedShear = true;
-          return uniform;
-        }
-      }
-    }
-
-    var residualSum = 0;
-    for (var iResidual = 0; iResidual < count; iResidual++) {
-      var residualValue = distance(iResidual)[0] - radius;
-      residualSum += residualValue * residualValue;
-    }
-    var residualRms = Math.sqrt(residualSum / Math.max(1, count));
-    if (residualRms > 8) return null;
-    if (!isFinite(radius) || radius > 100 || !isFinite(aE) || !isFinite(aN)) return null;
-    if (shear && (!isFinite(bE) || !isFinite(bN) || Math.sqrt(bE * bE + bN * bN) > 30)) return null;
-
-    var model = {
-      windE: aE,
-      windN: aN,
-      shearE: shear ? bE : 0,
-      shearN: shear ? bN : 0,
-      radius: radius,
-      scale: scale,
-      count: count,
-    };
-    model.centreAt = function (altitudeMetres) {
-      var altitude = altitudeMetres / scale;
-      return [model.windE + model.shearE * altitude, model.windN + model.shearN * altitude];
-    };
-    model.vectorAt = function (altitudeMetres) {
-      var centre = model.centreAt(altitudeMetres);
-      var speed = Math.sqrt(centre[0] * centre[0] + centre[1] * centre[1]);
-      var from = (Math.atan2(-centre[0], -centre[1]) * 180) / Math.PI;
-      return { speed: speed, from: ((from % 360) + 360) % 360, windE: centre[0], windN: centre[1] };
-    };
-    return model;
-  }
-
   /** Fits the drift model on the selected range and stores it in the chosen mode, without applying it. */
   function storeSelection() {
     var node = document.getElementById('wind-fit-stats');
@@ -1341,7 +993,7 @@
           },
         });
         tool.strip = tool.picker.strip();
-        tool.wheel = echarts.init(wheelEl, null, { useDirtyRect: true });
+        tool.wheel = window.chartKit.init(wheelEl);
         tool.ready = true;
         renderTool();
       } else {

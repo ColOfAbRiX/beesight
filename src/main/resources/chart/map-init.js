@@ -122,7 +122,7 @@ function initTrackMap(payload) {
   }
 
   function mapVisible() {
-    return document.getElementById('tab-maps').classList.contains('active');
+    return window.chartKit.tabActive('tab-maps');
   }
 
   window.refitMapWindow = function () {
