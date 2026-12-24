@@ -11,14 +11,12 @@
   var axisNumber = UNITS.axisNumber;
   var bestGlideSpeed = window.polarFit.bestGlideSpeed;
   var minSinkSpeed = window.polarFit.minSinkSpeed;
-  var sinkAt = window.polarFit.sinkAt;
   var geometryAt = window.polarFit.geometryAt;
   var measuredCalibration = window.polarFit.measuredCalibration;
   var autoCalibration = window.polarFit.autoCalibration;
   var modelFromCalibration = window.polarFit.modelFromCalibration;
   var curveFromCalibration = window.polarFit.curveFromCalibration;
   var intoWindPoint = window.polarFit.intoWindPoint;
-  var describe = window.polarFit.describe;
   var operatingPoints = window.polarFit.operatingPoints;
   var percentile = window.polarFit.percentile;
   var plausiblePoint = window.polarFit.plausiblePoint;
@@ -74,7 +72,6 @@
 
   //  Reading the page series  //
 
-  var allSeries = window.chartKit.allSeries;
   var seriesNamed = window.chartKit.seriesNamed;
 
   function pairsOf(series) {
