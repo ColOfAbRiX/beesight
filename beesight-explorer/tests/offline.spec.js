@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { openReport, openTab } from '../report-page.js';
+import { openFlightView, openTab } from '../flight-view.js';
 
-test('the report stays usable with every external request blocked', async ({ page }) => {
+test('the flight view stays usable with every external request blocked', async ({ page }) => {
   const externalRequests = [];
   page.on('request', (request) => {
     if (/^https?:\/\//.test(request.url())) externalRequests.push(request.url());
   });
-  const pageErrors = await openReport(page);
+  const pageErrors = await openFlightView(page);
 
   await openTab(page, 'maps');
   await page.waitForFunction(() => window.mapValues && window.mapValues().loaded);

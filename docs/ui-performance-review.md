@@ -24,7 +24,7 @@ Scope: the generated single-file report (browser JS/CSS/HTML, 2.23 MB page) on `
 - **Swoop**: render stores drawn series arrays for dots/cursor/zoom lookups (no per-mousemove `getOption` clone) and drops redundant `getOption`/`resize` in render; hidden wind/unit renders are deferred (`dirty`) until the tab opens.
 - **Wind**: correction loop hoists `tableForMode()` once per pass instead of per sample; hidden Data/Swoop/Polar work deferred.
 - **Scoring**: empty overlay paint is a no-op during boot (`applyScoringOverlay` guard).
-- **Structure**: new `src/main/resources/chart/units.js` owns units/factors, ISA `airDensity`, constants, `pad2`, `grouped` and `syncTableUnits`; wired through `ChartHtml` before chart init and consumed by `chart-init`, `wind`, `polar`, `altitude-strip`, `scoring`, `swoop-plots`, `data-table`; removed duplicate `percentile` and stale/duplicate tooltip keys.
+- **Structure**: new `beesight-explorer/src/chart/units.js` owns units/factors, ISA `airDensity`, constants, `pad2`, `grouped` and `syncTableUnits`; wired through `ChartHtml` before chart init and consumed by `chart-init`, `wind`, `polar`, `altitude-strip`, `scoring`, `swoop-plots`, `data-table`; removed duplicate `percentile` and stale/duplicate tooltip keys.
 
 ## Measured after (same page/harness)
 

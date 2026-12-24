@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { openReport, openTab, chartInformation } from '../report-page.js';
+import { openFlightView, openTab, chartInformation } from '../flight-view.js';
 
 test('Settings controls units, point visibility and the timeline lock', async ({ page }) => {
-  const pageErrors = await openReport(page);
+  const pageErrors = await openFlightView(page);
   await openTab(page, 'settings');
 
   await expect(page.locator('#unit-height')).toHaveValue('ft');

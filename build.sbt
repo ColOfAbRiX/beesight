@@ -54,6 +54,7 @@ lazy val beesight =
     )
     .settings(
       name := "beesight",
+      Compile / unmanagedResourceDirectories += baseDirectory.value / "beesight-explorer" / "src",
       libraryDependencies ++= List(
         "co.fs2"                %% "fs2-core"                  % "3.13.0",
         "co.fs2"                %% "fs2-io"                    % "3.13.0",

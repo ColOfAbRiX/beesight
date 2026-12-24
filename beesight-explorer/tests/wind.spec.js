@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { openReport, openTab } from '../report-page.js';
+import { openFlightView, openTab } from '../flight-view.js';
 
 test('Wind correction applies and removes stored layered and uniform winds', async ({ page }) => {
-  const pageErrors = await openReport(page);
+  const pageErrors = await openFlightView(page);
   await openTab(page, 'wind');
 
   await expect(page.locator('input[name="wind-mode"]')).toHaveCount(3);

@@ -929,6 +929,41 @@ function initSwoopPlots(payload) {
   }
 
   var windGround = null;
+  var payloadWindowStart = null;
+
+  /** Index in the page's chart rows where this swoop payload window begins. */
+  function payloadWindowStartIndex() {
+    if (payloadWindowStart !== null) return payloadWindowStart;
+    payloadWindowStart = -1;
+    var series = typeof window.chartSeries === 'function' ? window.chartSeries() : [];
+    var altitudeSeries = series.find(function (entry) { return entry.name === 'Altitude (m)'; });
+    var chartRows = altitudeSeries ? altitudeSeries.data.filter(Array.isArray) : [];
+    var ground = isFinite(units().ground) ? units().ground : 0;
+    var length = payload.alt.length;
+    for (var candidate = 0; candidate + length <= chartRows.length; candidate += 1) {
+      var matches = true;
+      for (var index = 0; index < length; index += 1) {
+        var chartAltitude = chartRows[candidate + index][1] - ground;
+        if (Math.abs(chartAltitude - payload.alt[index]) > 0.02) {
+          matches = false;
+          break;
+        }
+      }
+      if (matches) {
+        payloadWindowStart = candidate;
+        break;
+      }
+    }
+    return payloadWindowStart;
+  }
+
+  /** Takes the slice of a page-wide series that belongs to this swoop window. */
+  function payloadWindowSlice(values) {
+    if (!values || !payload || values.length <= payload.alt.length) return values;
+    var start = payloadWindowStartIndex();
+    if (start < 0) return values;
+    return values.slice(start, start + payload.alt.length);
+  }
 
   /** Swaps in the wind-corrected horizontal and total speeds; passing null restores the ground values. */
   window.applySwoopWind = function (horiz, total) {
@@ -936,8 +971,8 @@ function initSwoopPlots(payload) {
     if (windGround === null) {
       windGround = { horiz: payload.horiz.slice(), total: payload.total.slice() };
     }
-    payload.horiz = horiz ? horiz.slice() : windGround.horiz.slice();
-    payload.total = total ? total.slice() : windGround.total.slice();
+    payload.horiz = horiz ? payloadWindowSlice(horiz.slice()) : windGround.horiz.slice();
+    payload.total = total ? payloadWindowSlice(total.slice()) : windGround.total.slice();
     if (!rendered) return;
     if (!visible()) {
       dirty = true;

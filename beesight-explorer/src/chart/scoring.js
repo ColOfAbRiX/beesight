@@ -1,5 +1,5 @@
 /**
- * Actual scoring panels for the report page: the competition window and the maximum flare.
+ * Actual scoring panels for the flight view: the competition window and the maximum flare.
  *
  * Both scores are computed on the recorded track only (no simulation, no optimisation), following
  * FlySight Viewer's PPC scoring window and flare scoring, and both are shaded on the Timeline via

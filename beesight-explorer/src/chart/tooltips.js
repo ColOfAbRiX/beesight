@@ -1,5 +1,5 @@
 /*
- * Describes every control on the report for a first-time reader: buttons, tabs, checkboxes, radios,
+ * Describes every control in the flight view for a first-time reader: buttons, tabs, checkboxes, radios,
  * selects and table columns get a native tooltip. Controls built later (wind rows, the Data table,
  * the polar tables) are covered on the next frame by a small observer, so nothing has to remember
  * to add its own tooltip.

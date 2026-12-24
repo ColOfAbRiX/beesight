@@ -1,5 +1,5 @@
 /**
- * Small shared seams for the report's ECharts instances and tab panels.
+ * Small shared seams for the flight view's ECharts instances and tab panels.
  * Loaded before every chart module so each tab creates charts and tests visibility the same way.
  */
 window.chartKit = {

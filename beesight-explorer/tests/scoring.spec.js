@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { openReport, openTab } from '../report-page.js';
+import { openFlightView, openTab } from '../flight-view.js';
 
 test('Scoring shows the competition window and reacts to an altitude change', async ({ page }) => {
-  const pageErrors = await openReport(page);
+  const pageErrors = await openFlightView(page);
   await openTab(page, 'polar');
   await expect(page.locator('#scoring-card')).toBeVisible();
 

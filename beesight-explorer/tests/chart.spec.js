@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { openReport, openTab, chartInformation, tabNames } from '../report-page.js';
+import { openFlightView, openTab, chartInformation, tabNames } from '../flight-view.js';
 
-test('the report opens Timeline with its chart, legend and jump markers', async ({ page }) => {
-  const pageErrors = await openReport(page);
+test('the flight view opens Timeline with its chart, legend and jump markers', async ({ page }) => {
+  const pageErrors = await openFlightView(page);
 
   await expect(page).toHaveTitle(/^Beesight · .+\.csv$/);
   await expect(page.locator('#chart canvas').first()).toBeVisible();
@@ -24,7 +24,7 @@ test('the report opens Timeline with its chart, legend and jump markers', async 
 });
 
 test('every tab is present and opens its panel', async ({ page }) => {
-  const pageErrors = await openReport(page);
+  const pageErrors = await openFlightView(page);
 
   for (const tabName of tabNames) {
     await openTab(page, tabName);

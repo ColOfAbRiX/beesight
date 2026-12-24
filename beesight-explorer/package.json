@@ -1,10 +1,10 @@
 {
-  "name": "beesight-ui-tests",
+  "name": "beesight-explorer",
   "private": true,
   "type": "module",
   "scripts": {
-    "generate-report": "node generate-report.mjs",
-    "test": "node generate-report.mjs && playwright test",
+    "generate-flight-view": "node generate-flight-view.mjs",
+    "test": "node generate-flight-view.mjs && playwright test",
     "test:existing": "playwright test"
   },
   "devDependencies": {

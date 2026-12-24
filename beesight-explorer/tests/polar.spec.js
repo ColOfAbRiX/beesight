@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { openReport, openTab } from '../report-page.js';
+import { openFlightView, openTab } from '../flight-view.js';
 
 test('Aerodynamics draws a fitted polar and switches between views', async ({ page }) => {
-  const pageErrors = await openReport(page);
+  const pageErrors = await openFlightView(page);
   await openTab(page, 'polar');
   await page.waitForFunction(() => {
     const instance = window.echarts.getInstanceByDom(document.getElementById('polar-chart'));

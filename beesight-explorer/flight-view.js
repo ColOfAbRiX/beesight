@@ -3,21 +3,21 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expect } from '@playwright/test';
 
-const suiteDir = path.dirname(fileURLToPath(import.meta.url));
-export const reportPath = process.env.BEESIGHT_REPORT || path.join(suiteDir, '.generated', 'report.html');
-export const reportUrl = pathToFileURL(reportPath).href;
+const explorerDir = path.dirname(fileURLToPath(import.meta.url));
+export const flightViewPath = process.env.BEESIGHT_FLIGHT_VIEW || path.join(explorerDir, '.generated', 'flight-view.html');
+export const flightViewUrl = pathToFileURL(flightViewPath).href;
 
 export const tabNames = ['stats', 'flight', 'maps', 'swoop', 'wind', 'polar', 'data', 'settings'];
 
-/** Opens the generated report offline and records page-level errors thrown by its scripts. */
-export async function openReport(page) {
-  if (!existsSync(reportPath)) {
-    throw new Error(`Report page not found: ${reportPath}. Run npm test in ui-tests or set BEESIGHT_REPORT.`);
+/** Opens the generated flight view offline and records page-level script errors. */
+export async function openFlightView(page) {
+  if (!existsSync(flightViewPath)) {
+    throw new Error(`Flight view not found: ${flightViewPath}. Run npm test in beesight-explorer or set BEESIGHT_FLIGHT_VIEW.`);
   }
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.context().route(/^https?:\/\//, (route) => route.abort());
-  await page.goto(reportUrl, { waitUntil: 'load' });
+  await page.goto(flightViewUrl, { waitUntil: 'load' });
   await page.waitForFunction(
     () =>
       typeof window.chartValues === 'function' &&

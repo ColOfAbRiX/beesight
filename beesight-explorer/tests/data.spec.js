@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { openReport, openTab } from '../report-page.js';
+import { openFlightView, openTab } from '../flight-view.js';
 
 test('Data lists every sample and toggles an extra column', async ({ page }) => {
-  const pageErrors = await openReport(page);
+  const pageErrors = await openFlightView(page);
   await openTab(page, 'data');
   await page.waitForFunction(() => document.querySelectorAll('#data-table-wrap tbody tr').length > 0);
 
@@ -21,7 +21,7 @@ test('Data lists every sample and toggles an extra column', async ({ page }) => 
 });
 
 test('Data follows a height unit change made in Settings', async ({ page }) => {
-  const pageErrors = await openReport(page);
+  const pageErrors = await openFlightView(page);
   await openTab(page, 'data');
   await page.waitForFunction(() => document.querySelectorAll('#data-table-wrap tbody tr').length > 0);
 

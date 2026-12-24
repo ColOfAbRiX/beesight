@@ -1,5 +1,5 @@
 /**
- * Wind correction for the report page.
+ * Wind correction for the flight view.
  *
  * The wind is a display-time correction: it never moves the recorded positions, it replaces the velocity the aircraft
  * sees with the velocity it flies through the air, and rebuilds every scalar derived from that velocity. The numbers

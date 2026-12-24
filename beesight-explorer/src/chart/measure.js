@@ -1,5 +1,5 @@
 /*
- * One Measure implementation for every plot on the report: the same statistics, the same table, the
+ * One Measure implementation for every plot in the flight view: the same statistics, the same table, the
  * same column order. Surfaces only decide how a drag becomes a value range and how a number is
  * formatted for its own units; everything else lives here.
  */

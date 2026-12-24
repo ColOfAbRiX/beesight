@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openReport, openTab } from '../report-page.js';
+import { openFlightView, openTab } from '../flight-view.js';
 
 const SERIES = {
   altitude: 'Altitude (m)',
@@ -204,7 +204,7 @@ async function applyUniformWind(page, speed, from) {
 }
 
 test('Wind correction reproduces independent air-vector, slope and coefficient formulas', async ({ page }) => {
-  const pageErrors = await openReport(page);
+  const pageErrors = await openFlightView(page);
   await openTab(page, 'settings');
   await page.locator('#unit-speed').selectOption('m/s');
 
@@ -284,7 +284,7 @@ test('Wind correction reproduces independent air-vector, slope and coefficient f
 });
 
 test('Wind interpolation, vector mean, circle fit and altitude-linear model recover synthetic values', async ({ page }) => {
-  const pageErrors = await openReport(page);
+  const pageErrors = await openFlightView(page);
   await page.waitForFunction(() => typeof window.windModelTest === 'function' && typeof window.windMath === 'object');
 
   const results = await page.evaluate(() => {
