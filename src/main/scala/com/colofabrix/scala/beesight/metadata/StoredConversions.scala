@@ -97,11 +97,10 @@ object StoredConversions {
       )
 
   private def turnDirection(name: String): Either[String, TurnDirection] =
-    name.toLowerCase() match {
+    name.toLowerCase() match
       case "left"  => Right(TurnDirection.Left)
       case "right" => Right(TurnDirection.Right)
       case other   => Left(s"Unknown turn direction: $other")
-    }
 
   extension (speed: SpeedAtAltitude)
     private def toStored: StoredSpeedAtAltitude =

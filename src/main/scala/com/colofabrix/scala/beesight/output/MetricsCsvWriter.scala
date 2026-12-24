@@ -14,11 +14,15 @@ import java.nio.file.Path
  */
 final private[beesight] class MetricsCsvWriter private (config: Config) {
 
-  /** The CSV header, fixed by contract */
+  /**
+   * The CSV header, fixed by contract
+   */
   val header: List[String] =
     MetricsCsvWriter.header
 
-  /** Renders one metric positionally over the header, with missing values as empty cells */
+  /**
+   * Renders one metric positionally over the header, with missing values as empty cells
+   */
   def row(metric: FlightMetric): List[String] =
     MetricsCsvWriter.row(metric)
 

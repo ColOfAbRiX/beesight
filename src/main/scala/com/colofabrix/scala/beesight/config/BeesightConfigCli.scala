@@ -5,10 +5,10 @@ import com.colofabrix.scala.beesight.detection.config.*
 import com.monovore.decline.Opts
 import com.typesafe.config.ConfigFactory
 import io.github.iltotore.iron.*
-import java.nio.file.Paths
+import java.nio.file.{ Path, Paths }
 import java.time.Duration
 import pureconfig.*
-import scala.io.Source
+import scala.util.Using
 
 /**
  * CLI option definitions, HOCON parsing, and pureconfig loading for BeesightConfig.
@@ -37,7 +37,7 @@ object BeesightConfigCli {
         help = "Path to a HOCON file with override configuration for detection",
       )
       .mapValidated { path =>
-        fromString(Source.fromFile(Paths.get(path).toFile).mkString)
+        fromString(Using.resource(scala.io.Source.fromFile(Paths.get(path).toFile))(_.mkString))
       }
 
   private lazy val detectionConfigString: Opts[BeesightConfig] =
@@ -51,7 +51,10 @@ object BeesightConfigCli {
   private def fromString(configString: String): ValidatedNel[String, BeesightConfig] =
     val overrides = ConfigFactory.parseString(configString)
     val defaults  = ConfigFactory.defaultReference()
-    val merged    = overrides.withFallback(defaults).resolve()
+    val merged =
+      overrides
+        .withFallback(defaults)
+        .resolve()
 
     ConfigSource
       .fromConfig(merged)

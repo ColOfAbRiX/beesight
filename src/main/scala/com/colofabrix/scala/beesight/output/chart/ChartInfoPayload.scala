@@ -7,11 +7,20 @@ import java.time.format.DateTimeFormatter
 import java.time.{Duration, ZoneId}
 import java.util.Locale
 
-/** Builds the data payload the flight view renders around the chart: summary, vital stats, stage and swoop tables. */
+/**
+ * Builds the data payload the flight view renders around the chart: summary, vital stats, stage and swoop tables.
+ */
 private[chart] object ChartInfoPayload {
 
-  private val summaryClock = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", Locale.UK).withZone(ZoneId.systemDefault())
-  private val statsClock   = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm:ss", Locale.UK).withZone(ZoneId.systemDefault())
+  private val summaryClock =
+    DateTimeFormatter
+      .ofPattern("d MMM yyyy HH:mm", Locale.UK)
+      .withZone(ZoneId.systemDefault())
+
+  private val statsClock =
+    DateTimeFormatter
+      .ofPattern("d MMM yyyy HH:mm:ss", Locale.UK)
+      .withZone(ZoneId.systemDefault())
 
   def json(state: ChartState[?], swoop: Option[SwoopData]): Json =
     Json.obj(
@@ -29,8 +38,16 @@ private[chart] object ChartInfoPayload {
 
   private def summaryJson(state: ChartState[?]): Json =
     val stages = state.stages
-    val start  = stages.takeoff.map(_.time).orElse(state.times.headOption)
-    val end    = stages.landing.map(_.time).orElse(state.times.lastOption)
+    val start =
+      stages
+        .takeoff
+        .map(_.time)
+        .orElse(state.times.headOption)
+    val end =
+      stages
+        .landing
+        .map(_.time)
+        .orElse(state.times.lastOption)
     val parts = List(
       start.map(at => text(summaryClock.format(at))),
       for from <- start; to <- end yield text(durationText(Duration.between(from, to))),

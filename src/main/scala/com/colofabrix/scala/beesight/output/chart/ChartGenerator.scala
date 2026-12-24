@@ -26,6 +26,12 @@ final private[beesight] class ChartGenerator private (config: Config) {
     position: A => Option[(Double, Double)],
   ): fs2.Pipe[IOConfig, (FlightEvents, A), Nothing] =
     stream =>
+      val chartName =
+        chartHtml
+          .getFileName
+          .toString
+      val fileName = chartName.stripSuffix(".html") + ".csv"
+
       if config.command.stages.contains(Stage.Charts) && !config.global.dryRun then
         stream
           .fold(ChartState.empty[A])(updateChartState[A](position))
@@ -38,10 +44,9 @@ final private[beesight] class ChartGenerator private (config: Config) {
               config.detectionConfig.metrics.slopeHalfWindow,
             )
             for
-              _       <- IOConfig.blocking(Files.createDirectories(chartHtml.getParent))
-              fileName = chartHtml.getFileName.toString.stripSuffix(".html") + ".csv"
-              html     = ChartHtml.build(state, alignedMetrics, swoop, airData, fileName)
-              _       <- IOConfig.blocking(Files.writeString(chartHtml, html))
+              _    <- IOConfig.blocking(Files.createDirectories(chartHtml.getParent))
+              html <- IOConfig.blocking(ChartHtml.build(state, alignedMetrics, swoop, airData, fileName))
+              _    <- IOConfig.blocking(Files.writeString(chartHtml, html))
             yield ()
           }
           .drain

@@ -26,7 +26,7 @@ object Main extends IODeclineReaderApp[Config] {
     for
       inputFiles <- FileOps.discoverCsvFiles()
       _          <- s"Processing ${inputFiles.size} CSV files".stdout
-      _          <- inputFiles.configTraverse(FileProcessor.processFile)
+      _          <- inputFiles.configTraverse(FlightFileRunner.processFile)
     yield ExitCode.Success
 
 }

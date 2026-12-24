@@ -12,21 +12,25 @@ import com.colofabrix.scala.beesight.IOConfig
 object WindStage {
 
   def run[A: FlysightReader](points: Vector[A], cached: Option[WindProfile]): IOConfig[Option[WindProfile]] =
-    cached match {
+    cached match
       case Some(profile) =>
         IOConfig.pure(Some(profile))
       case None =>
-        referencePoint(points) match {
+        referencePoint(points) match
           case Some((latitude, longitude, instant)) if lookupEnabled =>
             OpenMeteoWind.fetch(latitude, longitude, instant).to[IOConfig]
           case _ =>
             IOConfig.pure(None)
-        }
-    }
 
-  /** Tests switch the lookup off with `-Dbeesight.wind=off` so the suite never reaches the network. */
+  /**
+   * Tests switch the lookup off with `-Dbeesight.wind=off` so the suite never reaches the network.
+   */
   private def lookupEnabled: Boolean =
-    !sys.props.get("beesight.wind").contains("off")
+    val setting =
+      sys
+        .props
+        .get("beesight.wind")
+    !setting.contains("off")
 
   private def referencePoint[A: FlysightReader](points: Vector[A]): Option[(Double, Double, java.time.Instant)] =
     val reader = FlysightReader[A]

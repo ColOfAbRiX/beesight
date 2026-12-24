@@ -29,28 +29,39 @@ private[chart] object ChartMap {
       )
     }
 
-  /** The swoop itself, from the turn initiation to the stop, which is what the Swoop area button frames. */
+  /**
+   * The swoop itself, from the turn initiation to the stop, which is what the Swoop area button frames.
+   */
   private def swoopSpan[A](state: ChartState[A], swoop: Option[SwoopData]): List[Int] =
     val fixes = positions(state)
     val start = swoop.flatMap(data => trackIndexOf(state, fixes, data.turnInitiation.time)).getOrElse(0)
     val end   = swoop.flatMap(data => trackIndexOf(state, fixes, data.stop.time)).getOrElse(fixes.size - 1)
     List(math.min(start, end), math.max(start, end))
 
-  /** The freefall to landing span, the part of the flight worth zooming into by default. */
+  /**
+   * The freefall to landing span, the part of the flight worth zooming into by default.
+   */
   private def flightSpan(stops: List[Option[Int]]): List[Int] =
     val start =
       monotonic(stops)
         .lift(2)
         .flatten
         .getOrElse(0)
+    val fallback =
+      stops
+        .lift(5)
+        .flatten
+        .getOrElse(start)
     val end =
       stops
         .lift(4)
         .flatten
-        .getOrElse(stops.lift(5).flatten.getOrElse(start))
+        .getOrElse(fallback)
     List(math.min(start, end), math.max(start, end))
 
-  /** A track point, keeping the index it had in the stream so the events can be matched against it. */
+  /**
+   * A track point, keeping the index it had in the stream so the events can be matched against it.
+   */
   final private[chart] case class Fix(index: Int, lat: Double, lon: Double)
 
   private def positions[A](state: ChartState[A]): Vector[Fix] =
@@ -106,7 +117,9 @@ private[chart] object ChartMap {
         Json.obj("a" -> from.asJson, "b" -> to.asJson, "c" -> colors(Math.min(slot, colors.size - 1)).asJson)
       }
 
-  /** Keeps the boundaries in stream order: a point detected out of sequence can never draw a line backwards. */
+  /**
+   * Keeps the boundaries in stream order: a point detected out of sequence can never draw a line backwards.
+   */
   private def monotonic(stops: List[Option[Int]]): List[Option[Int]] =
     stops
       .foldLeft((List.empty[Option[Int]], -1)) { case ((acc, last), stop) =>

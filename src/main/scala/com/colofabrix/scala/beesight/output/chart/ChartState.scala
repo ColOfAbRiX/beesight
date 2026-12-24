@@ -20,7 +20,9 @@ private[beesight] object ChartState {
   def empty[A]: ChartState[A] =
     ChartState(Vector.empty, Vector.empty, Vector.empty, Vector.empty, Vector.empty, FlightEvents.empty)
 
-  /** Coordinates of the flight, dropping the empty fixes the devices report before the first lock. */
+  /**
+   * Coordinates of the flight, dropping the empty fixes the devices report before the first lock.
+   */
   def track(state: ChartState[?]): Vector[(Double, Double)] =
     state
       .lats

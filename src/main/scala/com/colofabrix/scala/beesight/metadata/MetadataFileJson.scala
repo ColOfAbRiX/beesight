@@ -18,7 +18,12 @@ object MetadataFileJson {
   given Decoder[Instant] =
     Decoder
       .decodeString
-      .emap(text => Try(Instant.parse(text)).toEither.left.map(_.getMessage))
+      .emap { text =>
+        Try(Instant.parse(text))
+          .toEither
+          .left
+          .map(_.getMessage)
+      }
 
   given Encoder[OffsetDateTime] =
     Encoder
@@ -28,7 +33,12 @@ object MetadataFileJson {
   given Decoder[OffsetDateTime] =
     Decoder
       .decodeString
-      .emap(text => Try(OffsetDateTime.parse(text)).toEither.left.map(_.getMessage))
+      .emap { text =>
+        Try(OffsetDateTime.parse(text))
+          .toEither
+          .left
+          .map(_.getMessage)
+      }
 
   def encodeJson(metadataFile: MetadataFile): Json =
     metadataFile
@@ -36,7 +46,8 @@ object MetadataFileJson {
       .dropNullValues
 
   def encodeToString(metadataFile: MetadataFile): String =
-    encodeJson(metadataFile).noSpaces
+    encodeJson(metadataFile)
+      .noSpaces
 
   def decode(json: String): Either[Error, MetadataFile] =
     io

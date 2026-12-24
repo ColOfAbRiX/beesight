@@ -18,13 +18,16 @@ private[beesight] object FileOps {
     IOConfig
       .ask
       .flatMap { config =>
-        val (baseDir, glob) = WorkingPaths.parseInputAsGlob(config.global.input)
-        val matcher         = FileSystems.getDefault.getPathMatcher(s"glob:${glob.toLowerCase}")
-        val inputIsFile     = Files.isRegularFile(config.global.input.toAbsolutePath.normalize)
-        val skipOwnOutputs  = WorkingPaths.writesInPlace(config) && !inputIsFile
+        IOConfig.blocking {
+          val (baseDir, glob) = WorkingPaths.parseInputAsGlob(config.global.input)
+          val matcher =
+            FileSystems
+              .getDefault
+              .getPathMatcher(s"glob:${glob.toLowerCase}")
+          val inputIsFile     = Files.isRegularFile(config.global.input.toAbsolutePath.normalize)
+          val skipOwnOutputs  = WorkingPaths.writesInPlace(config) && !inputIsFile
 
-        IOConfig
-          .blocking {
+          val files =
             Files
               .walk(baseDir)
               .iterator()
@@ -37,13 +40,9 @@ private[beesight] object FileOps {
               .filterNot(p => skipOwnOutputs && WorkingPaths.isKnownOutput(p))
               .toList
               .sorted
-          }
-          .map { files =>
-            config
-              .global
-              .processLimit
-              .fold(files)(limit => files.take(limit.value))
-          }
+
+          config.global.processLimit.fold(files)(limit => files.take(limit.value))
+        }
       }
 
   /**

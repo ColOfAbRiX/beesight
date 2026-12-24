@@ -18,12 +18,16 @@ import scala.util.Try
  */
 object OpenMeteoWind {
 
-  /** Pressure levels requested from the archive, from the surface up to about 5.8 km. */
+  /**
+   * Pressure levels requested from the archive, from the surface up to about 5.8 km.
+   */
   val pressureLevels: List[Int] =
     List(1000, 975, 950, 925, 900, 850, 800, 700, 600, 500)
 
   private val dateFormat =
-    DateTimeFormatter.ofPattern("uuuu-MM-dd").withZone(ZoneOffset.UTC)
+    DateTimeFormatter
+      .ofPattern("uuuu-MM-dd")
+      .withZone(ZoneOffset.UTC)
 
   /**
    * Model archives to try in order: the resolved best match first, then the GFS archive, which also covers the years
@@ -76,10 +80,19 @@ object OpenMeteoWind {
    * Builds the archive URL for one journey: the whole UTC day of the jump, every requested pressure level.
    */
   def url(latitude: Double, longitude: Double, instant: Instant, model: String): String =
-    val date    = dateFormat.format(instant)
-    val speed   = pressureLevels.map(level => s"wind_speed_${level}hPa").mkString(",")
-    val from    = pressureLevels.map(level => s"wind_direction_${level}hPa").mkString(",")
-    val heights = pressureLevels.map(level => s"geopotential_height_${level}hPa").mkString(",")
+    val date = dateFormat.format(instant)
+    val speed =
+      pressureLevels
+        .map(level => s"wind_speed_${level}hPa")
+        .mkString(",")
+    val from =
+      pressureLevels
+        .map(level => s"wind_direction_${level}hPa")
+        .mkString(",")
+    val heights =
+      pressureLevels
+        .map(level => s"geopotential_height_${level}hPa")
+        .mkString(",")
     val lat     = f"$latitude%.4f"
     val lon     = f"$longitude%.4f"
 
@@ -93,11 +106,19 @@ object OpenMeteoWind {
   def parse(body: String, instant: Instant): Option[WindProfile] =
     for
       json    <- io.circe.parser.parse(body).toOption
-      hours   <- json.hcursor.downField("hourly").downField("time").as[List[String]].toOption
+      hours   <- hourStrings(json)
       index   <- closestHour(hours, instant)
       levels   = pressureLevels.flatMap(level => levelAt(json, level, index)).sortBy(_.altitude)
       profile <- Option.when(levels.nonEmpty)(WindProfile(levels))
     yield profile
+
+  private def hourStrings(json: Json): Option[List[String]] =
+    json
+      .hcursor
+      .downField("hourly")
+      .downField("time")
+      .as[List[String]]
+      .toOption
 
   private def levelAt(json: Json, level: Int, index: Int): Option[WindLevel] =
     for
@@ -131,9 +152,11 @@ object OpenMeteoWind {
       .toOption
       .flatMap(_.lift(index).flatten)
 
-  /** Approximate altitude of a pressure level in metres, used when the archive omits the geopotential height. */
+  /**
+   * Approximate altitude of a pressure level in metres, used when the archive omits the geopotential height.
+   */
   private[wind] def standardAltitude(pressure: Int): Double =
-    pressure match {
+    pressure match
       case 1000 => 110.0
       case 975  => 320.0
       case 950  => 500.0
@@ -145,6 +168,5 @@ object OpenMeteoWind {
       case 600  => 4360.0
       case 500  => 5570.0
       case _    => 0.0
-    }
 
 }

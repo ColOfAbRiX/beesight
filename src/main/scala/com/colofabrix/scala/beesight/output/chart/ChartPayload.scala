@@ -13,7 +13,7 @@ import java.util.zip.{ GZIPInputStream, GZIPOutputStream }
 private[chart] object ChartPayload {
 
   def roundNumbers(json: Json): Json =
-    json.asNumber match {
+    json.asNumber match
       case Some(_) =>
         val value =
           json
@@ -32,17 +32,25 @@ private[chart] object ChartPayload {
               .map(obj => Json.fromFields(obj.toList.map { case (key, value) => key -> roundNumbers(value) })),
           )
           .getOrElse(json)
-    }
 
   def gzipBase64(text: String): String =
     val buffer = new ByteArrayOutputStream()
     val gzip   = new GZIPOutputStream(buffer)
     gzip.write(text.getBytes(StandardCharsets.UTF_8))
     gzip.close()
-    Base64.getEncoder.encodeToString(buffer.toByteArray)
+
+    val encoded =
+      Base64
+        .getEncoder
+        .encodeToString(buffer.toByteArray)
+    encoded
 
   def gunzipBase64(encoded: String): String =
-    val gzip = new GZIPInputStream(new ByteArrayInputStream(Base64.getDecoder.decode(encoded)))
+    val bytes =
+      Base64
+        .getDecoder
+        .decode(encoded)
+    val gzip = new GZIPInputStream(new ByteArrayInputStream(bytes))
 
     val out =
       Iterator

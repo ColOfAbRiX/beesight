@@ -24,9 +24,9 @@ object DataCutterConfig {
 
   val default: DataCutterConfig =
     DataCutterConfig(
-      keepBeforeTakeoff = 500,
-      keepAfterLanding = 500,
-      minRetainedPoints = 0.1,
+      keepBeforeTakeoff = KeepPoints(500.refineUnsafe),
+      keepAfterLanding = KeepPoints(500.refineUnsafe),
+      minRetainedPoints = Percent(0.1.refineUnsafe),
     )
 
   lazy val declineOpts: Opts[DataCutterConfig] =
@@ -58,13 +58,5 @@ object DataCutterConfig {
       )
       .map(Percent.apply)
       .withDefault(default.minRetainedPoints)
-
-  given Conversion[Int, KeepPoints] with {
-    def apply(x: Int): KeepPoints = KeepPoints(x.refineUnsafe)
-  }
-
-  given Conversion[Double, Percent] with {
-    def apply(x: Double): Percent = Percent(x.refineUnsafe)
-  }
 
 }

@@ -46,7 +46,7 @@ private[chart] object ChartSeries {
     )
 
   def traceSpecs[A](state: ChartState[A], metrics: Option[Vector[FlightMetric]]): List[TraceSpec] =
-    metrics match {
+    metrics match
       case Some(m) =>
         val pick = (f: FlightMetric => Double) => m.map(f)
         List(
@@ -71,64 +71,41 @@ private[chart] object ChartSeries {
           TraceSpec("Altitude (m)", state.altitudes, "m", colors(0), on = true),
           TraceSpec("Vertical speed (m/s)", state.velDs, "m/s", colors(1), on = true),
         )
-    }
 
   def markerSpecs(stages: FlightEvents, swoop: Option[SwoopData]): List[MarkerSpec] =
-    val jump =
+    jumpMarkers(stages) ++ swoopMarkers(swoop)
+
+  private def jumpMarkers(stages: FlightEvents): List[MarkerSpec] =
+    List(
+      stages.takeoff.map(p => MarkerSpec("Takeoff", p.time, p.altitude, "diamond", "rgb(44, 160, 44)", Set("jump"))),
+      stages.freefall.map(p => MarkerSpec("Exit", p.time, p.altitude, "diamond", "rgb(214, 39, 40)", Set("jump"))),
+      stages.canopy.map(p => MarkerSpec("Canopy", p.time, p.altitude, "diamond", "rgb(148, 103, 189)", Set("jump"))),
+      stages
+        .landing
+        .map(p => MarkerSpec("Landing", p.time, p.altitude, "diamond", "rgb(140, 86, 75)", Set("jump", "swoop"))),
+    ).flatten
+
+  private def swoopMarkers(swoop: Option[SwoopData]): List[MarkerSpec] =
+    swoop.toList.flatMap { data =>
+      val msl = (p: EventPoint) => p.altitude + data.ground.value
       List(
-        stages.takeoff.map(p => MarkerSpec("Takeoff", p.time, p.altitude, "diamond", "rgb(44, 160, 44)", Set("jump"))),
-        stages.freefall.map(p => MarkerSpec("Exit", p.time, p.altitude, "diamond", "rgb(214, 39, 40)", Set("jump"))),
-        stages.canopy.map(p => MarkerSpec("Canopy", p.time, p.altitude, "diamond", "rgb(148, 103, 189)", Set("jump"))),
-        stages
-          .landing
-          .map(p => MarkerSpec("Landing", p.time, p.altitude, "diamond", "rgb(140, 86, 75)", Set("jump", "swoop"))),
-      ).flatten
+        swoopMarker("Dive point", data.divePoint, msl, "rgb(255, 127, 14)"),
+        swoopMarker("Turn initiation", data.turnInitiation, msl, "rgb(227, 119, 194)"),
+        swoopMarker("Rollout start", data.rolloutStart, msl, "rgb(23, 190, 207)"),
+        swoopMarker("Bottom of turn", data.bottomOfTurn, msl, "rgb(188, 189, 34)"),
+      )
+    }
 
-    val swoopMarkers =
-      swoop
-        .toList
-        .flatMap { data =>
-          val msl = (p: EventPoint) => p.altitude + data.ground.value
-          List(
-            MarkerSpec(
-              "Dive point",
-              data.divePoint.time,
-              msl(data.divePoint),
-              "pin",
-              "rgb(255, 127, 14)",
-              Set("swoop"),
-            ),
-            MarkerSpec(
-              "Turn initiation",
-              data.turnInitiation.time,
-              msl(data.turnInitiation),
-              "pin",
-              "rgb(227, 119, 194)",
-              Set("swoop"),
-            ),
-            MarkerSpec(
-              "Rollout start",
-              data.rolloutStart.time,
-              msl(data.rolloutStart),
-              "pin",
-              "rgb(23, 190, 207)",
-              Set("swoop"),
-            ),
-            MarkerSpec(
-              "Bottom of turn",
-              data.bottomOfTurn.time,
-              msl(data.bottomOfTurn),
-              "pin",
-              "rgb(188, 189, 34)",
-              Set("swoop"),
-            ),
-          )
-        }
-
-    jump ++ swoopMarkers
+  private def swoopMarker(
+    name: String,
+    point: EventPoint,
+    altitude: EventPoint => Double,
+    color: String,
+  ): MarkerSpec =
+    MarkerSpec(name, point.time, altitude(point), "pin", color, Set("swoop"))
 
   private[chart] def axisTextColor(color: String): String =
-    raw"rgb\((\d+),\s*(\d+),\s*(\d+)\)".r.findFirstMatchIn(color) match {
+    raw"rgb\((\d+),\s*(\d+),\s*(\d+)\)".r.findFirstMatchIn(color) match
       case None =>
         color
       case Some(found) =>
@@ -142,7 +119,6 @@ private[chart] object ChartSeries {
         legible
           .map(channels => channels.mkString("rgb(", ", ", ")"))
           .getOrElse("rgb(68, 68, 68)")
-    }
 
   private def whiteContrast(channels: List[Int]): Double =
     val List(red, green, blue) = channels
@@ -173,7 +149,7 @@ private[chart] object ChartSeries {
       .map { case (t, index) =>
         val data =
           if t.unit == "m" then altitudeDataJson(t, markers, xs, t0)
-          else Json.fromValues(xs.zip(t.values).map((x, y) => Json.arr(x.asJson, y.asJson)))
+          else lineDataJson(xs, t.values)
 
         Json.obj(
           "name"        -> t.name.asJson,
@@ -188,33 +164,51 @@ private[chart] object ChartSeries {
         )
       }
 
-  private def altitudeDataJson(trace: TraceSpec, markers: List[MarkerSpec], xs: Vector[Double], t0: Instant): Json =
-    val pairs = xs.zip(trace.values)
-    val lines = pairs.map((x, y) => x -> Json.arr(x.asJson, y.asJson))
-    val marks =
-      markers.map { m =>
-        val x = Duration.between(t0, m.time).toMillis / 1000.0
-        val nearest = pairs.minByOption((sampleX, _) => math.abs(sampleX - x))
-        val y =
-          nearest
-            .filter((sampleX, _) => math.abs(sampleX - x) <= 1.0)
-            .map(_._2)
-            .getOrElse(m.altitude)
-        x -> Json.obj(
-          "name"       -> m.name.asJson,
-          "value"      -> Json.arr(x.asJson, y.asJson),
-          "symbol"     -> m.symbol.asJson,
-          "symbolSize" -> 12.asJson,
-          "itemStyle"  -> Json.obj("color" -> m.color.asJson),
-          "groups"     -> Json.fromValues(m.groups.toList.sorted.map(_.asJson)),
-          "label" -> Json.obj(
-            "show"      -> Json.True,
-            "formatter" -> "{b}".asJson,
-            "position"  -> (if m.name == "Takeoff" then "right" else "bottom").asJson,
-          ),
-        )
-      }
+  private def lineDataJson(xs: Vector[Double], values: Vector[Double]): Json =
+    val points =
+      xs
+        .zip(values)
+        .map((x, y) => Json.arr(x.asJson, y.asJson))
+    Json.fromValues(points)
 
-    Json.fromValues((lines ++ marks).sortBy(_._1).map(_._2))
+  private def altitudeDataJson(trace: TraceSpec, markers: List[MarkerSpec], xs: Vector[Double], t0: Instant): Json =
+    val pairs  = xs.zip(trace.values)
+    val lines  = pairs.map((x, y) => x -> Json.arr(x.asJson, y.asJson))
+    val marks  = markers.map(markerDataJson(_, pairs, t0))
+    val merged =
+      (lines ++ marks)
+        .sortBy(_._1)
+        .map(_._2)
+    Json.fromValues(merged)
+
+  private def markerDataJson(marker: MarkerSpec, pairs: Vector[(Double, Double)], t0: Instant): (Double, Json) =
+    val x = Duration.between(t0, marker.time).toMillis / 1000.0
+    val nearest = pairs.minByOption((sampleX, _) => math.abs(sampleX - x))
+    val y =
+      nearest
+        .filter((sampleX, _) => math.abs(sampleX - x) <= 1.0)
+        .map(_._2)
+        .getOrElse(marker.altitude)
+    val groups =
+      marker
+        .groups
+        .toList
+        .sorted
+        .map(_.asJson)
+    val json =
+      Json.obj(
+        "name"       -> marker.name.asJson,
+        "value"      -> Json.arr(x.asJson, y.asJson),
+        "symbol"     -> marker.symbol.asJson,
+        "symbolSize" -> 12.asJson,
+        "itemStyle"  -> Json.obj("color" -> marker.color.asJson),
+        "groups"     -> Json.fromValues(groups),
+        "label" -> Json.obj(
+          "show"      -> Json.True,
+          "formatter" -> "{b}".asJson,
+          "position"  -> (if marker.name == "Takeoff" then "right" else "bottom").asJson,
+        ),
+      )
+    x -> json
 
 }

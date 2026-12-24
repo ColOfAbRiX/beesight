@@ -9,7 +9,9 @@ import io.circe.syntax.*
  */
 object SwoopReportWriter {
 
-  /** Renders the swoop analysis as a JSON document */
+  /**
+   * Renders the swoop analysis as a JSON document
+   */
   def toJson(swoop: SwoopData): String =
     swoop
       .toStored

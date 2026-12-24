@@ -9,7 +9,7 @@ import com.colofabrix.scala.beesight.config.Parallelism
 /**
  * Provides utilities for IOConfig
  */
-private[cliutils] trait IOConfigUtils {
+private[cliutils] trait ParallelTraversals {
 
   extension [A](self: List[A]) {
 
@@ -17,11 +17,10 @@ private[cliutils] trait IOConfigUtils {
       IOConfig
         .ask
         .flatMap { config =>
-          config.global.parallelism match {
+          config.global.parallelism match
             case Some(Parallelism(1)) => self.traverse(f)
             case Some(Parallelism(n)) => self.parTraverseN(n)(f)
             case None                 => self.parTraverse(f)
-          }
         }
 
   }

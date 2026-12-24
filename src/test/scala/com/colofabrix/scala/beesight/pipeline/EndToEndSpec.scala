@@ -1,7 +1,7 @@
 package com.colofabrix.scala.beesight.pipeline
 
 import cats.effect.unsafe.implicits.global
-import com.colofabrix.scala.beesight.FileProcessor
+import com.colofabrix.scala.beesight.FlightFileRunner
 import com.colofabrix.scala.beesight.config.{ Command, Config }
 import com.colofabrix.scala.beesight.detection.config.Speed
 import com.colofabrix.scala.beesight.metadata.{ MetadataFile, MetadataFileJson, StoredSwoopData }
@@ -53,7 +53,7 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
     command: Command,
     config: Config = Config.default,
   ): Unit =
-    FileProcessor
+    FlightFileRunner
       .processFile(inputFile)
       .run(configFor(inputDir, outputDir, command, config))
       .unsafeRunSync()

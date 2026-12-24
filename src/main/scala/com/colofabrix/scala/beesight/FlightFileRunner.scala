@@ -16,7 +16,7 @@ import java.nio.file.Path
 /**
  * Detects the format of each input file and hands it to the pipeline of the selected command.
  */
-private[beesight] object FileProcessor {
+private[beesight] object FlightFileRunner {
 
   def processFile(inputFile: Path): IOConfig[Unit] =
     detectFormat(inputFile)
@@ -54,10 +54,9 @@ private[beesight] object FileProcessor {
       paths <- WorkingPaths(inputFile)
       _     <- FileOps.createOutputDirectory(paths)
       _     <- s"Processing: ${relative(inputFile)}".stdout
-      _     <- cfg.command match {
+      _     <- cfg.command match
                  case Command.Convert => FileConverter.convertFile[A](paths)
                  case _               => StagesRunner.run[A](paths)
-               }
     yield ()
 
 }

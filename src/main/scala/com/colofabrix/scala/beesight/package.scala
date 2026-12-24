@@ -18,23 +18,33 @@ val IOConfig: ReaderT.type = ReaderT
  */
 extension (self: ReaderT.type) {
 
-  /** Returns an IOConfig that does nothing. */
+  /**
+   * Returns an IOConfig that does nothing.
+   */
   def unit: IOConfig[Unit] =
     ReaderT.liftF(IO.unit)
 
-  /** Prints a value to standard output within IOConfig. */
+  /**
+   * Prints a value to standard output within IOConfig.
+   */
   def stdout[A](a: A): IOConfig[Unit] =
     ReaderT.liftF(Console[IO].println(a))
 
-  /** Prints a value to standard error within IOConfig. */
+  /**
+   * Prints a value to standard error within IOConfig.
+   */
   def stderr[A](a: A): IOConfig[Unit] =
     ReaderT.liftF(Console[IO].errorln(a))
 
-  /** Lifts a blocking side-effecting thunk into IOConfig. */
+  /**
+   * Lifts a blocking side-effecting thunk into IOConfig.
+   */
   def blocking[A](thunk: => A): IOConfig[A] =
     ReaderT.liftF(IO.blocking(thunk))
 
-  /** Lifts an Option into IOConfig, raising the given throwable on None. */
+  /**
+   * Lifts an Option into IOConfig, raising the given throwable on None.
+   */
   def fromOption[A](o: => Option[A])(orElse: => Throwable): IOConfig[A] =
     ReaderT.liftF(IO.fromOption(o)(orElse))
 
@@ -42,7 +52,9 @@ extension (self: ReaderT.type) {
 
 extension [A](self: Option[A]) {
 
-  /** Lifts this Option into IOConfig, raising the given throwable on None. */
+  /**
+   * Lifts this Option into IOConfig, raising the given throwable on None.
+   */
   def toIOConfig(orElse: => Throwable): IOConfig[A] =
     ReaderT.liftF(IO.fromOption(self)(orElse))
 
@@ -50,7 +62,9 @@ extension [A](self: Option[A]) {
 
 extension [E <: Throwable, A](self: Either[E, A]) {
 
-  /** Lifts this Either into IOConfig, raising the left value on Left. */
+  /**
+   * Lifts this Either into IOConfig, raising the left value on Left.
+   */
   def toIOConfig: IOConfig[A] =
     ReaderT.liftF(IO.fromEither(self))
 
@@ -61,11 +75,15 @@ extension [E <: Throwable, A](self: Either[E, A]) {
  */
 extension (self: String) {
 
-  /** Prints this string to standard output within IOConfig. */
+  /**
+   * Prints this string to standard output within IOConfig.
+   */
   def stdout: IOConfig[Unit] =
     IOConfig.stdout(self)
 
-  /** Prints this string to standard error within IOConfig. */
+  /**
+   * Prints this string to standard error within IOConfig.
+   */
   def stderr: IOConfig[Unit] =
     IOConfig.stderr(self)
 
@@ -100,6 +118,10 @@ given monadThrowIOConfig: MonadThrow[IOConfig] =
 
     override def handleErrorWith[A](fa: IOConfig[A])(f: Throwable => IOConfig[A]): IOConfig[A] =
       ReaderT { config =>
-        fa.run(config).handleErrorWith(e => f(e).run(config))
+        fa
+          .run(config)
+          .handleErrorWith { e =>
+            f(e).run(config)
+          }
       }
   }

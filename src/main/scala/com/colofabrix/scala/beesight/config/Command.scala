@@ -49,9 +49,11 @@ object Command {
 
   extension (self: Command) {
 
-    /** The pipeline stages the command wants to execute */
+    /**
+     * The pipeline stages the command wants to execute
+     */
     def stages: Set[Stage] =
-      self match {
+      self match
         case Command.Analyse    => Stage.all.toSet
         case Command.Charts     => Set(Stage.Charts)
         case Command.Convert    => Set(Stage.Convert)
@@ -59,9 +61,10 @@ object Command {
         case Command.JumpEvents => Set(Stage.JumpEvents)
         case Command.Metrics    => Set(Stage.Metrics)
         case Command.Swoop      => Set(Stage.Swoop)
-      }
 
-    /** The execution plan for the command, with prerequisites auto-satisfied */
+    /**
+     * The execution plan for the command, with prerequisites auto-satisfied
+     */
     def resolvedStages: ResolvedStages =
       ResolvedStages.of(self.stages)
 

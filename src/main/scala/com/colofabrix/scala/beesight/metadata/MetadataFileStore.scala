@@ -19,17 +19,18 @@ object MetadataFileStore {
     "1.0.0"
 
   def load(allPaths: WorkingPaths): IO[MetadataFile] =
-    if !Files.isRegularFile(allPaths.metadataFile) then
-      IO.pure(MetadataFile.forInput(version))
-    else
-      for
-        content <- IO.blocking(Files.readString(allPaths.metadataFile, StandardCharsets.UTF_8))
-      yield
+    IO.blocking {
+      if !Files.isRegularFile(allPaths.metadataFile) then
+        MetadataFile.forInput(version)
+      else
+        val content = Files.readString(allPaths.metadataFile, StandardCharsets.UTF_8)
+
         MetadataFileJson
           .decode(content)
           .toOption
           .filter(isFor(_, version))
           .getOrElse(MetadataFile.forInput(version))
+    }
 
   def save(
     events: JumpEventsStage.DetectedEvents[?],

@@ -16,7 +16,9 @@ private[beesight] object ChartHtml {
       Option(getClass.getResourceAsStream(name))
         .getOrElse(sys.error(s"$name is missing from the classpath"))
     try {
-      scala.io.Source.fromInputStream(stream, "UTF-8").mkString
+      scala.io.Source
+        .fromInputStream(stream, "UTF-8")
+        .mkString
     } finally {
       stream.close()
     }
@@ -53,7 +55,6 @@ private[beesight] object ChartHtml {
   private lazy val reportTabsJs    = resource("/chart/js/report-tabs.js")
   private lazy val infoJs          = resource("/chart/js/info.js")
 
-  /** The per-sample coordinates, aligned with the chart times, used by the scoring distance. */
   private def positionsJson[A](state: ChartState[A]): Option[Json] =
     Option.when(state.times.nonEmpty) {
       Json.obj(
@@ -79,9 +80,18 @@ private[beesight] object ChartHtml {
     val infoData     = ChartInfoPayload.json(state, swoop)
     val optionJson   = ChartOption.option(state, metrics, swoop)
     val defaultsJson = ChartOption.chartDefaultsJson(state, metrics)
-    val siteJson     = ChartState.track(state).find((lat, lon) => lat != 0.0 && lon != 0.0)
+    val siteJson =
+      ChartState
+        .track(state)
+        .find((lat, lon) => lat != 0.0 && lon != 0.0)
     val windSiteJson = siteJson.fold(Json.Null) { (lat, lon) =>
-      val at = state.times.headOption.map(_.toString).getOrElse("")
+      val at =
+        state
+          .times
+          .headOption
+          .map(_.toString)
+          .getOrElse("")
+
       Json.obj(
         "latitude"  -> Json.fromDoubleOrNull(lat),
         "longitude" -> Json.fromDoubleOrNull(lon),
