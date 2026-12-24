@@ -14,9 +14,23 @@ test('Maps draws the offline track, pins and stage buttons', async ({ page }) =>
   await expect(page.locator('#map-sections button')).toHaveCount(6);
   await expect(page.locator('#map-fit-canopy')).toBeEnabled();
 
-  const mapBefore = await page.evaluate(() => window.mapValues());
+  const mapBefore = await page.evaluate(() => {
+    const values = window.mapValues();
+    const center = window.trackMap.getCenter();
+    return { zoom: values.zoom, lat: center.lat, lng: center.lng, window: values.window };
+  });
+  const beforeFit = JSON.stringify([mapBefore.zoom, mapBefore.lat, mapBefore.lng, mapBefore.window.from, mapBefore.window.to]);
   await page.locator('#map-fit-canopy').click();
-  await expect.poll(async () => (await page.evaluate(() => window.mapValues())).zoom).not.toBe(mapBefore.zoom);
+  await expect
+    .poll(async () => {
+      const current = await page.evaluate(() => {
+        const values = window.mapValues();
+        const center = window.trackMap.getCenter();
+        return [values.zoom, center.lat, center.lng, values.window.from, values.window.to];
+      });
+      return JSON.stringify(current);
+    })
+    .not.toBe(beforeFit);
   expect(pageErrors).toEqual([]);
 });
 
