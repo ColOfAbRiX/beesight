@@ -53,12 +53,8 @@
       var altitude = state.altitude[index] * factor;
       if (isFinite(x) && isFinite(altitude)) points.push([x, altitude]);
     });
-    var area = state.range
-      ? [[{ xAxis: state.range.from }, { xAxis: state.range.to }]]
-      : [];
-    var edges = state.range
-      ? [{ xAxis: state.range.from }, { xAxis: state.range.to }]
-      : [];
+    var area = state.range ? [[{ xAxis: state.range.from }, { xAxis: state.range.to }]] : [];
+    var edges = state.range ? [{ xAxis: state.range.from }, { xAxis: state.range.to }] : [];
     return {
       animation: false,
       aria: { enabled: true, label: { description: state.ariaLabel } },

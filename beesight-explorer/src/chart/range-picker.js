@@ -23,7 +23,12 @@ window.rangePicker = (function () {
     var onRange = typeof config.onRange === 'function' ? config.onRange : function () {};
     var onStage = typeof config.onStage === 'function' ? config.onStage : function () {};
     var onClear = typeof config.onClear === 'function' ? config.onClear : function () {};
-    var canClear = typeof config.canClear === 'function' ? config.canClear : function () { return false; };
+    var canClear =
+      typeof config.canClear === 'function'
+        ? config.canClear
+        : function () {
+            return false;
+          };
 
     function ensureStrip() {
       if (strip || !stripElement || typeof window.createAltitudeStrip !== 'function') return strip;

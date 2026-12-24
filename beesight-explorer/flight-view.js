@@ -19,10 +19,7 @@ export async function openFlightView(page) {
   await page.context().route(/^https?:\/\//, (route) => route.abort());
   await page.goto(flightViewUrl, { waitUntil: 'load' });
   await page.waitForFunction(
-    () =>
-      typeof window.chartValues === 'function' &&
-      window.echarts &&
-      !!window.echarts.getInstanceByDom(document.getElementById('chart')),
+    () => typeof window.chartValues === 'function' && window.echarts && !!window.echarts.getInstanceByDom(document.getElementById('chart')),
   );
   return pageErrors;
 }

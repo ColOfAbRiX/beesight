@@ -89,9 +89,7 @@ test('Swoop Dive Speed uses the corrected wind slice for the swoop window', asyn
     return {
       start,
       length: payload.alt.length,
-      groundMatches:
-        start >= 0 &&
-        payload.horiz.every((value, index) => Math.abs(value - horizontal[start + index]) < 0.002),
+      groundMatches: start >= 0 && payload.horiz.every((value, index) => Math.abs(value - horizontal[start + index]) < 0.002),
       payloadLength: payload.horiz.length,
     };
   });

@@ -19,6 +19,15 @@ To test an existing generated page without running sbt:
 BEESIGHT_FLIGHT_VIEW=/absolute/path/15-25-03_output.html npm run test:existing
 ```
 
+## Checks
+
+```sh
+npm run lint
+npm run format:check
+```
+
+`npm run format` rewrites the frontend source with Prettier. ESLint and Prettier ignore vendored ECharts and Leaflet files.
+
 The tests block all `http` and `https` requests, so the flight view is exercised as an offline file while map tiles remain unavailable.
 
 ## Files

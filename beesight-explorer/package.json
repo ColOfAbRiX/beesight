@@ -5,9 +5,17 @@
   "scripts": {
     "generate-flight-view": "node generate-flight-view.mjs",
     "test": "node generate-flight-view.mjs && playwright test",
-    "test:existing": "playwright test"
+    "test:existing": "playwright test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@playwright/test": "1.56.0"
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.56.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3"
   }
 }

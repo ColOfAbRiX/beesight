@@ -20,7 +20,6 @@ function initSwoopPlots(payload) {
   var fullPaths = {};
   var expandedId = null;
   var mode = 'z';
-  var selections = {};
   var syncing = false;
 
   var UNITS = window.beesightUnits;
@@ -211,8 +210,12 @@ function initSwoopPlots(payload) {
       ];
       markPoints(series[0], 0);
       var pathBounds = fullBounds(series);
-      var pathX = pathBounds ? { min: pathBounds.xMin - (pathBounds.xMax - pathBounds.xMin) * 0.1, max: pathBounds.xMax + (pathBounds.xMax - pathBounds.xMin) * 0.1 } : {};
-      var pathY = pathBounds ? { min: pathBounds.yMin - (pathBounds.yMax - pathBounds.yMin) * 0.1, max: pathBounds.yMax + (pathBounds.yMax - pathBounds.yMin) * 0.1 } : {};
+      var pathX = pathBounds
+        ? { min: pathBounds.xMin - (pathBounds.xMax - pathBounds.xMin) * 0.1, max: pathBounds.xMax + (pathBounds.xMax - pathBounds.xMin) * 0.1 }
+        : {};
+      var pathY = pathBounds
+        ? { min: pathBounds.yMin - (pathBounds.yMax - pathBounds.yMin) * 0.1, max: pathBounds.yMax + (pathBounds.yMax - pathBounds.yMin) * 0.1 }
+        : {};
       return {
         animation: false,
         title: titleOf(panel),
@@ -302,12 +305,7 @@ function initSwoopPlots(payload) {
       ],
       brush: { xAxisIndex: 0, brushType: 'lineX', brushMode: 'single', transformable: false, throttleType: 'debounce', toolbox: [] },
       legend: { show: series.length > 1, top: 18, textStyle: { fontSize: 10 } },
-      xAxis: Object.assign(
-        axis(xName),
-        bounds ? axisBounds : {},
-        panel.inverseX ? { inverse: true } : {},
-        { splitLine: { show: false } },
-      ),
+      xAxis: Object.assign(axis(xName), bounds ? axisBounds : {}, panel.inverseX ? { inverse: true } : {}, { splitLine: { show: false } }),
       yAxis: Object.assign(axis(yName), bounds ? valueBounds : {}),
       series: series,
     };
@@ -514,8 +512,7 @@ function initSwoopPlots(payload) {
         rows.map(function (row) {
           return {
             name: row.name,
-            marker:
-              'display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:' + row.color,
+            marker: 'display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:' + row.color,
             delta: sig4(row.stats.delta),
             min: sig4(row.stats.min),
             max: sig4(row.stats.max),
@@ -936,7 +933,9 @@ function initSwoopPlots(payload) {
     if (payloadWindowStart !== null) return payloadWindowStart;
     payloadWindowStart = -1;
     var series = typeof window.chartSeries === 'function' ? window.chartSeries() : [];
-    var altitudeSeries = series.find(function (entry) { return entry.name === 'Altitude (m)'; });
+    var altitudeSeries = series.find(function (entry) {
+      return entry.name === 'Altitude (m)';
+    });
     var chartRows = altitudeSeries ? altitudeSeries.data.filter(Array.isArray) : [];
     var ground = isFinite(units().ground) ? units().ground : 0;
     var length = payload.alt.length;

@@ -9,7 +9,9 @@
     var sample = indices || null;
     var n = sample ? sample.length : to - from + 1;
     if (n < 3) return null;
-    var at = function (i) { return sample ? sample[i] : from + i; };
+    var at = function (i) {
+      return sample ? sample[i] : from + i;
+    };
     var xbar = 0;
     var ybar = 0;
     for (var i = 0; i < n; i++) {
@@ -44,17 +46,16 @@
     var windN = vc + ybar;
     var radius = Math.sqrt(uc * uc + vc * vc + (suu + svv) / n);
     var speed = Math.sqrt(windE * windE + windN * windN);
-    var from = (Math.atan2(-windE, -windN) * 180) / Math.PI;
+    var fromDegrees = (Math.atan2(-windE, -windN) * 180) / Math.PI;
     return {
       windE: windE,
       windN: windN,
       radius: radius,
       speed: speed,
-      from: ((from % 360) + 360) % 360,
+      from: ((fromDegrees % 360) + 360) % 360,
       count: n,
     };
   }
-
 
   function windModelFit(indices, shear, cloud) {
     var altitudes = cloud.altitudes;
@@ -95,10 +96,7 @@
     function solveTwo(normal, gradient) {
       var det = normal[0][0] * normal[1][1] - normal[0][1] * normal[1][0];
       if (Math.abs(det) < 1e-12) return null;
-      return [
-        (-gradient[0] * normal[1][1] + gradient[1] * normal[0][1]) / det,
-        (-gradient[1] * normal[0][0] + gradient[0] * normal[1][0]) / det,
-      ];
+      return [(-gradient[0] * normal[1][1] + gradient[1] * normal[0][1]) / det, (-gradient[1] * normal[0][0] + gradient[0] * normal[1][0]) / det];
     }
 
     radius = (function () {
@@ -136,7 +134,10 @@
     for (var round = 0; round < 400; round++) {
       var startCost = best;
 
-      var nc = [[0, 0], [0, 0]];
+      var nc = [
+        [0, 0],
+        [0, 0],
+      ];
       var gc = [0, 0];
       for (var i1 = 0; i1 < count; i1++) {
         var d1 = distance(i1);
@@ -155,7 +156,10 @@
       if (dc) stepCost(dc[0], dc[1], false);
 
       if (shear) {
-        var ns = [[0, 0], [0, 0]];
+        var ns = [
+          [0, 0],
+          [0, 0],
+        ];
         var gs = [0, 0];
         for (var i2 = 0; i2 < count; i2++) {
           var d2 = distance(i2);
@@ -183,7 +187,6 @@
       if (startCost - best <= Math.max(1e-15, startCost * 1e-13)) break;
     }
 
-    var fellBack = false;
     if (shear) {
       var lowAltitude = Infinity;
       var highAltitude = -Infinity;
@@ -203,13 +206,16 @@
     }
     if (shear) {
       var shearMagnitude = Math.sqrt(bE * bE + bN * bN);
-      var information = [[0, 0], [0, 0]];
+      var information = [
+        [0, 0],
+        [0, 0],
+      ];
       var half = 1e-4;
       for (var row = 0; row < count; row++) {
         var u = offsets(row);
         var d0 = distance(row);
-        var jx = d0[0] === 0 ? 0 : (-d0[1] / d0[0]) * u;
-        var jy = d0[0] === 0 ? 0 : (-d0[2] / d0[0]) * u;
+        jx = d0[0] === 0 ? 0 : (-d0[1] / d0[0]) * u;
+        jy = d0[0] === 0 ? 0 : (-d0[2] / d0[0]) * u;
         information[0][0] += jx * jx;
         information[0][1] += jx * jy;
         information[1][0] += jx * jy;
@@ -265,7 +271,6 @@
     };
     return model;
   }
-
 
   window.windFit = { kasaFit: kasaFit, windModelFit: windModelFit };
 })();

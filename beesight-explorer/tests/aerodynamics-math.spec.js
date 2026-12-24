@@ -125,10 +125,7 @@ test('Aerodynamics model, geometry, curve and operating points agree with closed
 
   const expectedCl = scale / (results.bestGlideSpeed * results.bestGlideSpeed);
   expect(results.described.cl).toBeCloseTo(expectedCl, 10);
-  expect(results.described.cd).toBeCloseTo(
-    results.calibration.cd0 + expectedK * expectedCl * expectedCl,
-    10,
-  );
+  expect(results.described.cd).toBeCloseTo(results.calibration.cd0 + expectedK * expectedCl * expectedCl, 10);
   expect(results.described.cd).toBeCloseTo(results.described.cl * (results.described.vs / results.described.vh), 10);
 
   const bestGlidePoint = results.operating.find((point) => point.id === 'glide');

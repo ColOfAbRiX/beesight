@@ -38,7 +38,6 @@
     return UNITS.speedFactor();
   }
 
-  var allSeries = window.chartKit.allSeries;
   var seriesNamed = window.chartKit.seriesNamed;
 
   function columns() {
@@ -120,9 +119,7 @@
       cos2SigmaM = cosSqAlpha === 0 ? 0 : cosSigma - (2 * sinU1 * sinU2) / cosSqAlpha;
       var C = (f / 16) * cosSqAlpha * (4 + f * (4 - 3 * cosSqAlpha));
       lambdaP = lambda;
-      lambda =
-        L +
-        (1 - C) * f * sinAlpha * (sigma + C * sinSigma * (cos2SigmaM + C * cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM)));
+      lambda = L + (1 - C) * f * sinAlpha * (sigma + C * sinSigma * (cos2SigmaM + C * cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM)));
     } while (Math.abs(lambda - lambdaP) > 1e-12 && ++iterations < 100);
     if (iterations >= 100) return NaN;
     var uSq = (cosSqAlpha * (a * a - b * b)) / (b * b);
@@ -184,9 +181,9 @@
     var dpTop = 0;
     var dpBottom = 0;
     var dpPrev = 0;
-    var bottom = 0;
+    var bottom;
     var top = 0;
-    var hBottom = 0;
+    var hBottom;
     var hTop = 0;
     for (var i = n - 1; i >= 0; i--) {
       if (i === n - 1 || agl[i] < cutoff) {
@@ -224,10 +221,11 @@
     var values = units();
     var ground = isFinite(values.ground) ? values.ground : 0;
     var exitX = isFinite(values.exit) ? values.exit : 0;
-    var agl = data.alt.map(function (value) { return value - ground; });
-    var win = isFinite(state.top) && isFinite(state.bottom) && state.top > state.bottom
-      ? windowScore(data.xs, agl, exitX, state.top, state.bottom)
-      : null;
+    var agl = data.alt.map(function (value) {
+      return value - ground;
+    });
+    var win =
+      isFinite(state.top) && isFinite(state.bottom) && state.top > state.bottom ? windowScore(data.xs, agl, exitX, state.top, state.bottom) : null;
     var flare = isFinite(state.cutoff) ? flareScore(data.xs, agl, exitX, state.cutoff) : null;
     return { ground: ground, win: win, flare: flare };
   }
@@ -267,10 +265,7 @@
     var flare = result ? result.flare : null;
     setText('scoring-time', win && isFinite(win.time) ? formatTime(win.time) : 'n/a');
     setText('scoring-distance', win && isFinite(win.distance) ? formatDistance(win.distance) : 'n/a');
-    setText(
-      'scoring-speed',
-      win && isFinite(win.distance) && win.time > 0 ? formatSpeed(win.distance / win.time) : 'n/a',
-    );
+    setText('scoring-speed', win && isFinite(win.distance) && win.time > 0 ? formatSpeed(win.distance / win.time) : 'n/a');
     setText('flare-gain', flare ? formatGain(flare.gain) : 'n/a');
     var overlays = [];
     if (result) {
@@ -364,7 +359,9 @@
   function loadPositions() {
     if (typeof positionsGz === 'undefined' || !positionsGz) return Promise.resolve(null);
     try {
-      var bytes = Uint8Array.from(atob(positionsGz), function (c) { return c.charCodeAt(0); });
+      var bytes = Uint8Array.from(atob(positionsGz), function (c) {
+        return c.charCodeAt(0);
+      });
       var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
       return new Response(stream)
         .text()
@@ -406,9 +403,8 @@
       showWindow: state.showWindow,
       showFlare: state.showFlare,
       positions: !!state.positions,
-      window: result && result.win
-        ? { time: result.win.time, distance: result.win.distance, xTop: result.win.xTop, xBottom: result.win.xBottom }
-        : null,
+      window:
+        result && result.win ? { time: result.win.time, distance: result.win.distance, xTop: result.win.xTop, xBottom: result.win.xBottom } : null,
       flare: result && result.flare ? result.flare : null,
     };
   };

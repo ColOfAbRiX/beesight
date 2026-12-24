@@ -48,24 +48,34 @@ window.measure = (function () {
     var opts = options || {};
     var firstHeader = opts.firstHeader || 'Series';
     var wanted = (opts.columns || ['start', 'end', 'delta', 'min', 'max', 'mean']).filter(function (key) {
-      return ORDER.some(function (pair) { return pair[0] === key; });
+      return ORDER.some(function (pair) {
+        return pair[0] === key;
+      });
     });
     var cell = function (value, align) {
       return '<td style="text-align:' + (align || 'center') + ';padding:1px 8px;">' + value + '</td>';
     };
     var head = '<th style="text-align:left;padding:1px 8px 1px 0;">' + firstHeader + '</th>';
     wanted.forEach(function (key) {
-      var label = ORDER.filter(function (pair) { return pair[0] === key; })[0][1];
+      var label = ORDER.filter(function (pair) {
+        return pair[0] === key;
+      })[0][1];
       head += '<th style="text-align:center;padding:1px 8px;">' + label + '</th>';
     });
     var line = function (row, isFooter) {
       var marker = row.marker ? '<span style="' + row.marker + '"></span>' : '';
-      var cells = wanted.map(function (key) {
-        return cell(row[key] === undefined ? '' : row[key]);
-      }).join('');
+      var cells = wanted
+        .map(function (key) {
+          return cell(row[key] === undefined ? '' : row[key]);
+        })
+        .join('');
       return '<tr>' + cell(isFooter ? row.label : marker + row.name, 'left') + cells + '</tr>';
     };
-    var body = (rows || []).map(function (row) { return line(row, false); }).join('');
+    var body = (rows || [])
+      .map(function (row) {
+        return line(row, false);
+      })
+      .join('');
     if (footer) body += line(footer, true);
     return '<table style="border-collapse:collapse;font-size:11px;"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>';
   }
@@ -82,21 +92,19 @@ window.measure = (function () {
       };
       return (
         '<div style="margin-top:3px;">' +
-        marker + row.name +
+        marker +
+        row.name +
         '</div>' +
-        '<div>' + [line('min', row.min), line('max', row.max)].filter(Boolean).join(' &nbsp; ') + '</div>' +
-        '<div>' + [line('avg', row.mean), line('Δ', row.delta), line('n', row.count)].filter(Boolean).join(' &nbsp; ') + '</div>'
+        '<div>' +
+        [line('min', row.min), line('max', row.max)].filter(Boolean).join(' &nbsp; ') +
+        '</div>' +
+        '<div>' +
+        [line('avg', row.mean), line('Δ', row.delta), line('n', row.count)].filter(Boolean).join(' &nbsp; ') +
+        '</div>'
       );
     };
-    var head = footer
-      ? '<div style="color:#666;">' + footer.label + ' ' + footer.start + ' … ' + footer.end + '</div>'
-      : '';
-    return (
-      '<div style="font-size:10px;line-height:1.35;">' +
-      head +
-      (rows || []).map(block).join('') +
-      '</div>'
-    );
+    var head = footer ? '<div style="color:#666;">' + footer.label + ' ' + footer.start + ' … ' + footer.end + '</div>' : '';
+    return '<div style="font-size:10px;line-height:1.35;">' + head + (rows || []).map(block).join('') + '</div>';
   }
 
   return { stats: stats, table: tableHtml, compact: compactHtml };

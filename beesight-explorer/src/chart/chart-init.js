@@ -1,7 +1,9 @@
 var axisSignificantDigits = 4;
 
 function localeMeasurementSystem() {
-  var tag = String(navigator.language || 'en-US').split('@')[0].replace(/_/g, '-');
+  var tag = String(navigator.language || 'en-US')
+    .split('@')[0]
+    .replace(/_/g, '-');
   try {
     var locale = new Intl.Locale(tag);
     var system = locale.measurementSystem || (locale.getMeasurementSystem && locale.getMeasurementSystem());
@@ -43,7 +45,7 @@ function initChart(option) {
   var mStats = null;
   var pendingSet = null;
 
-  var defaults = (typeof chartDefaults !== 'undefined') ? chartDefaults : { exit: 0, ground: 0 };
+  var defaults = typeof chartDefaults !== 'undefined' ? chartDefaults : { exit: 0, ground: 0 };
   var defaultExit = defaults.exit;
   var defaultGround = defaults.ground;
   var exitZero = defaultExit;
@@ -118,9 +120,13 @@ function initChart(option) {
   var pairsOf = (option.series || []).map(function (series) {
     return (series.data || []).filter(Array.isArray);
   });
-  var pristine = (option.yAxis || []).map(function (axis) { return [axis.min, axis.max]; });
+  var pristine = (option.yAxis || []).map(function (axis) {
+    return [axis.min, axis.max];
+  });
   var appliedSignature = null;
-  var axisUnits = (option.yAxis || []).map(function (axis) { return axis.name; });
+  var axisUnits = (option.yAxis || []).map(function (axis) {
+    return axis.name;
+  });
   var heightUnit = localeUnits().height;
   var speedUnit = localeUnits().speed;
   heightSelect.value = heightUnit;
@@ -214,10 +220,7 @@ function initChart(option) {
   });
 
   function xAxisLayout() {
-    return [
-      { offset: 0 },
-      { axisLabel: { formatter: timeFormatter }, offset: 0 },
-    ];
+    return [{ offset: 0 }, { axisLabel: { formatter: timeFormatter }, offset: 0 }];
   }
 
   var scoringOverlay = null;
@@ -277,8 +280,8 @@ function initChart(option) {
     var dz = chart.getModel().getComponent('dataZoom', 0).option;
     var min = option.xAxis[0].min;
     var max = option.xAxis[0].max;
-    var start = dz.startValue !== undefined ? dz.startValue : min + (max - min) * (dz.start || 0) / 100;
-    var end = dz.endValue !== undefined ? dz.endValue : min + (max - min) * (dz.end === undefined ? 100 : dz.end) / 100;
+    var start = dz.startValue !== undefined ? dz.startValue : min + ((max - min) * (dz.start || 0)) / 100;
+    var end = dz.endValue !== undefined ? dz.endValue : min + ((max - min) * (dz.end === undefined ? 100 : dz.end)) / 100;
     return [start, end];
   }
 
@@ -445,9 +448,22 @@ function initChart(option) {
       };
     });
 
-    var signature = shown.join(',') + '|' + pristine.map(function (bound) {
-      return bound[0].toFixed(6) + ':' + bound[1].toFixed(6);
-    }).join(',') + '|' + heightUnit + ':' + speedUnit + '|' + groundOffset.toFixed(6) + ':' + exitZero.toFixed(6);
+    var signature =
+      shown.join(',') +
+      '|' +
+      pristine
+        .map(function (bound) {
+          return bound[0].toFixed(6) + ':' + bound[1].toFixed(6);
+        })
+        .join(',') +
+      '|' +
+      heightUnit +
+      ':' +
+      speedUnit +
+      '|' +
+      groundOffset.toFixed(6) +
+      ':' +
+      exitZero.toFixed(6);
     if (signature === appliedSignature) return;
     appliedSignature = signature;
 
@@ -476,11 +492,14 @@ function initChart(option) {
       return !Array.isArray(item);
     });
     var shown = markers.filter(markerVisible);
-    var combined = shown.length === 0 ? linePairs : linePairs.concat(shown).sort(function (a, b) {
-      var ax = Array.isArray(a) ? a[0] : a.value[0];
-      var bx = Array.isArray(b) ? b[0] : b.value[0];
-      return ax - bx;
-    });
+    var combined =
+      shown.length === 0
+        ? linePairs
+        : linePairs.concat(shown).sort(function (a, b) {
+            var ax = Array.isArray(a) ? a[0] : a.value[0];
+            var bx = Array.isArray(b) ? b[0] : b.value[0];
+            return ax - bx;
+          });
     if (combined.length === appliedPoints.length) {
       var unchanged = true;
       for (var i = 0; i < combined.length; i++) {
@@ -504,11 +523,6 @@ function initChart(option) {
       rows.push({ index: index, name: series.name, stats: computed });
     });
     return rows;
-  }
-
-  function cursorInside() {
-    if (cursorDataX === null || !mStats) return false;
-    return cursorDataX >= mStats.x0 && cursorDataX <= mStats.x1;
   }
 
   function currentValue(index) {
@@ -569,7 +583,9 @@ function initChart(option) {
     var withCursor = cursorDataX !== null;
     var rows = mStats.rows.map(function (row) {
       var current = withCursor ? currentValue(row.index) : null;
-      var format = function (value) { return compact(convert(row.index, value)); };
+      var format = function (value) {
+        return compact(convert(row.index, value));
+      };
       return {
         name: seriesLabel(row.index, row.name),
         current: current === null || !isFinite(current) ? '' : format(current),
@@ -591,9 +607,7 @@ function initChart(option) {
       max: '',
       mean: '',
     };
-    var columns = withCursor
-      ? ['current', 'start', 'end', 'delta', 'min', 'max', 'mean']
-      : ['start', 'end', 'delta', 'min', 'max', 'mean'];
+    var columns = withCursor ? ['current', 'start', 'end', 'delta', 'min', 'max', 'mean'] : ['start', 'end', 'delta', 'min', 'max', 'mean'];
     return window.measure.table(rows, footer, { columns: columns, firstHeader: 'Series' });
   }
 
@@ -601,10 +615,7 @@ function initChart(option) {
     if (!params || params.length === 0) return '';
     var xValue = Array.isArray(params[0].value) ? params[0].value[0] : null;
     var header =
-      xValue === null
-        ? ''
-        : '<div>Time (s): ' + xFormat(xValue) + '</div>' +
-          '<div>From exit: ' + timeFormat(xValue - exitZero) + '</div>';
+      xValue === null ? '' : '<div>Time (s): ' + xFormat(xValue) + '</div>' + '<div>From exit: ' + timeFormat(xValue - exitZero) + '</div>';
     var rows = params.map(function (p) {
       var raw = Array.isArray(p.value) ? p.value[1] : p.value;
       return '<div>' + (p.marker || '') + seriesLabel(p.seriesIndex, p.seriesName) + ': <b>' + compact(convert(p.seriesIndex, raw)) + '</b></div>';
@@ -1050,6 +1061,7 @@ function initChart(option) {
     chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, startValue: from, endValue: to });
   };
   window.mapRangeFor = mapRangeFor;
-  window.chartSeries = function () { return option.series; };
+  window.chartSeries = function () {
+    return option.series;
+  };
 }
-

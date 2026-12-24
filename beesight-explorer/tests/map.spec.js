@@ -16,9 +16,7 @@ test('Maps draws the offline track, pins and stage buttons', async ({ page }) =>
 
   const mapBefore = await page.evaluate(() => window.mapValues());
   await page.locator('#map-fit-canopy').click();
-  await expect
-    .poll(async () => (await page.evaluate(() => window.mapValues())).zoom)
-    .not.toBe(mapBefore.zoom);
+  await expect.poll(async () => (await page.evaluate(() => window.mapValues())).zoom).not.toBe(mapBefore.zoom);
   expect(pageErrors).toEqual([]);
 });
 
@@ -30,26 +28,18 @@ test('Maps toggles stage colours and fits the flight sections', async ({ page })
   const initialColours = initial.lines.map((line) => line.color);
 
   await page.locator('#map-stages').uncheck();
-  await expect
-    .poll(async () => (await page.evaluate(() => window.mapValues())).lines.length)
-    .toBe(1);
+  await expect.poll(async () => (await page.evaluate(() => window.mapValues())).lines.length).toBe(1);
   const plain = await page.evaluate(() => window.mapValues());
   expect(plain.pins).toBe(initial.pins);
   await page.locator('#map-stages').check();
-  await expect
-    .poll(async () => (await page.evaluate(() => window.mapValues())).lines.map((line) => line.color))
-    .toEqual(initialColours);
+  await expect.poll(async () => (await page.evaluate(() => window.mapValues())).lines.map((line) => line.color)).toEqual(initialColours);
 
   await page.locator('#map-swoop').check();
-  await expect
-    .poll(async () => (await page.evaluate(() => window.mapValues())).lines.length)
-    .toBeGreaterThan(initial.lines.length);
+  await expect.poll(async () => (await page.evaluate(() => window.mapValues())).lines.length).toBeGreaterThan(initial.lines.length);
   const withSwoop = await page.evaluate(() => window.mapValues());
   expect(withSwoop.pins).toBe(initial.pins);
   await page.locator('#map-swoop').uncheck();
-  await expect
-    .poll(async () => (await page.evaluate(() => window.mapValues())).lines.length)
-    .toBe(initial.lines.length);
+  await expect.poll(async () => (await page.evaluate(() => window.mapValues())).lines.length).toBe(initial.lines.length);
 
   await page.locator('#map-fit-all').click();
   const allZoom = await expect
@@ -64,9 +54,7 @@ test('Maps toggles stage colours and fits the flight sections', async ({ page })
     .toBeGreaterThan(allZoom)
     .then(() => page.evaluate(() => window.mapValues().zoom));
   await page.locator('#map-fit-freefall').click();
-  await expect
-    .poll(async () => (await page.evaluate(() => window.mapValues())).zoom)
-    .toBeGreaterThan(allZoom);
+  await expect.poll(async () => (await page.evaluate(() => window.mapValues())).zoom).toBeGreaterThan(allZoom);
   expect(canopyZoom).toBeGreaterThan(allZoom);
   expect(pageErrors).toEqual([]);
 });

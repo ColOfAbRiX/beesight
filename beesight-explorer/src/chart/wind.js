@@ -10,7 +10,6 @@
   var GRAVITY = UNITS.GRAVITY;
   var WIND_MATH = window.windMath;
   var shortestArc = WIND_MATH.shortestArc;
-  var toVector = WIND_MATH.toVector;
   var meanWind = WIND_MATH.meanWind;
   var headingDegrees = WIND_MATH.headingDegrees;
   var wrapSigned = WIND_MATH.wrapSigned;
@@ -38,8 +37,19 @@
   var VERTICAL_SERIES = 'Vertical speed (m/s)';
 
   var DERIVED = [
-    SPEED_SERIES, TOTAL_SERIES, LIFT_SERIES, DRAG_SERIES, COURSE_SERIES, COURSE_RATE_SERIES,
-    GLIDE_SERIES, DIVE_SERIES, DIVE_RATE_SERIES, TURN_SERIES, ACC_H_SERIES, ACC_V_SERIES, ENERGY_SERIES,
+    SPEED_SERIES,
+    TOTAL_SERIES,
+    LIFT_SERIES,
+    DRAG_SERIES,
+    COURSE_SERIES,
+    COURSE_RATE_SERIES,
+    GLIDE_SERIES,
+    DIVE_SERIES,
+    DIVE_RATE_SERIES,
+    TURN_SERIES,
+    ACC_H_SERIES,
+    ACC_V_SERIES,
+    ENERGY_SERIES,
   ];
 
   var PRESSURE_LEVELS = [1000, 975, 950, 925, 900, 850, 800, 700, 600, 500];
@@ -94,7 +104,11 @@
 
   function valuesOf(name) {
     var series = seriesByName[name];
-    return series ? series.map(function (pair) { return pair[1]; }) : null;
+    return series
+      ? series.map(function (pair) {
+          return pair[1];
+        })
+      : null;
   }
 
   //  Wind vectors  //
@@ -109,7 +123,9 @@
         return isFinite(level.altitude) && isFinite(level.speed) && isFinite(level.from);
       })
       .slice()
-      .sort(function (a, b) { return a.altitude - b.altitude; });
+      .sort(function (a, b) {
+        return a.altitude - b.altitude;
+      });
   }
 
   /** Interpolates the wind table at an altitude in metres above sea level. */
@@ -128,7 +144,9 @@
     var groundCourse = ground[COURSE_SERIES];
     if (!altitude || !horizontal || !vertical || !groundCourse) return null;
 
-    var xs = seriesByName[ALTITUDE_SERIES].map(function (pair) { return pair[0]; });
+    var xs = seriesByName[ALTITUDE_SERIES].map(function (pair) {
+      return pair[0];
+    });
     var half = isFinite(airData.slopeHalfWindow) ? airData.slopeHalfWindow : 4;
     var mass = airData.jumperMass;
     var area = airData.planformArea;
@@ -292,9 +310,7 @@
   //  Wind tab controls  //
 
   function editorInputs() {
-    return document.querySelectorAll(
-      '#wind-card input[type="number"], #wind-card #wind-add-layer, #wind-card #wind-toggle, #wind-card #wind-fetch',
-    );
+    return document.querySelectorAll('#wind-card input[type="number"], #wind-card #wind-add-layer, #wind-card #wind-toggle, #wind-card #wind-fetch');
   }
 
   function refreshControls() {
@@ -358,10 +374,24 @@
         row.title = 'Held: repeats the nearest measured wind.';
       }
       row.innerHTML =
-        '<td><input type="number" data-layer="' + index + '" data-field="altitude" value="' + Number((layer.altitude * heights).toFixed(0)) + '"></td>' +
-        '<td><input type="number" data-layer="' + index + '" data-field="speed" value="' + Number((layer.speed * factor).toFixed(1)) + '"></td>' +
-        '<td><input type="number" data-layer="' + index + '" data-field="from" min="0" max="359" value="' + Number(layer.from.toFixed(0)) + '"></td>' +
-        '<td><button class="pill set" data-remove-layer="' + index + '">Remove</button></td>';
+        '<td><input type="number" data-layer="' +
+        index +
+        '" data-field="altitude" value="' +
+        Number((layer.altitude * heights).toFixed(0)) +
+        '"></td>' +
+        '<td><input type="number" data-layer="' +
+        index +
+        '" data-field="speed" value="' +
+        Number((layer.speed * factor).toFixed(1)) +
+        '"></td>' +
+        '<td><input type="number" data-layer="' +
+        index +
+        '" data-field="from" min="0" max="359" value="' +
+        Number(layer.from.toFixed(0)) +
+        '"></td>' +
+        '<td><button class="pill set" data-remove-layer="' +
+        index +
+        '">Remove</button></td>';
       body.appendChild(row);
     });
     body.querySelectorAll('input[data-layer]').forEach(function (input) {
@@ -374,14 +404,14 @@
         if (field === 'speed') state.layers[index].speed = value / factor;
         if (field === 'from') state.layers[index].from = ((value % 360) + 360) % 360;
         state.onlineSource = false;
-            maybeUpdate();
+        maybeUpdate();
       });
     });
     body.querySelectorAll('[data-remove-layer]').forEach(function (button) {
       button.addEventListener('click', function () {
         state.layers.splice(Number(button.dataset.removeLayer), 1);
         state.onlineSource = false;
-            renderLayers();
+        renderLayers();
         maybeUpdate();
       });
     });
@@ -422,16 +452,33 @@
 
   function archiveUrl(model) {
     var date = new Date(windSite.time).toISOString().slice(0, 10);
-    var speed = PRESSURE_LEVELS.map(function (level) { return 'wind_speed_' + level + 'hPa'; }).join(',');
-    var from = PRESSURE_LEVELS.map(function (level) { return 'wind_direction_' + level + 'hPa'; }).join(',');
-    var heights = PRESSURE_LEVELS.map(function (level) { return 'geopotential_height_' + level + 'hPa'; }).join(',');
+    var speed = PRESSURE_LEVELS.map(function (level) {
+      return 'wind_speed_' + level + 'hPa';
+    }).join(',');
+    var from = PRESSURE_LEVELS.map(function (level) {
+      return 'wind_direction_' + level + 'hPa';
+    }).join(',');
+    var heights = PRESSURE_LEVELS.map(function (level) {
+      return 'geopotential_height_' + level + 'hPa';
+    }).join(',');
     return (
       FETCH_HOST +
-      '?latitude=' + windSite.latitude.toFixed(4) +
-      '&longitude=' + windSite.longitude.toFixed(4) +
-      '&start_date=' + date + '&end_date=' + date +
-      '&hourly=' + speed + ',' + from + ',' + heights +
-      '&wind_speed_unit=ms&timezone=GMT&models=' + model
+      '?latitude=' +
+      windSite.latitude.toFixed(4) +
+      '&longitude=' +
+      windSite.longitude.toFixed(4) +
+      '&start_date=' +
+      date +
+      '&end_date=' +
+      date +
+      '&hourly=' +
+      speed +
+      ',' +
+      from +
+      ',' +
+      heights +
+      '&wind_speed_unit=ms&timezone=GMT&models=' +
+      model
     );
   }
 
@@ -456,7 +503,9 @@
       if (typeof speed !== 'number' || typeof from !== 'number') return;
       levels.push({ altitude: typeof height === 'number' ? height : 0, speed: speed, from: from });
     });
-    levels.sort(function (a, b) { return a.altitude - b.altitude; });
+    levels.sort(function (a, b) {
+      return a.altitude - b.altitude;
+    });
     return levels.length > 0 ? levels : null;
   }
 
@@ -464,9 +513,16 @@
     return fetch(archiveUrl(model))
       .then(function (response) {
         if (!response.ok) return null;
-        return response.json().then(parseProfile).catch(function () { return null; });
+        return response
+          .json()
+          .then(parseProfile)
+          .catch(function () {
+            return null;
+          });
       })
-      .catch(function () { return null; });
+      .catch(function () {
+        return null;
+      });
   }
 
   function fetchProfile() {
@@ -570,8 +626,7 @@
     fetchButton.textContent = 'Fetching…';
     notice('');
 
-    var stored =
-      airData.wind && airData.wind.levels && airData.wind.levels.length ? fromStored(airData.wind.levels) : null;
+    var stored = airData.wind && airData.wind.levels && airData.wind.levels.length ? fromStored(airData.wind.levels) : null;
     (stored ? Promise.resolve(stored) : fetchProfile())
       .then(function (profile) {
         if (profile) {
@@ -599,17 +654,31 @@
 
   function wheelOption() {
     var factors = toolFactors();
-    var east = tool.velE.map(function (v) { return v * factors.speed; });
-    var north = tool.velN.map(function (v) { return v * factors.speed; });
+    var east = tool.velE.map(function (v) {
+      return v * factors.speed;
+    });
+    var north = tool.velN.map(function (v) {
+      return v * factors.speed;
+    });
     var box = document.getElementById('wind-wheel');
 
     var limitIndices = [];
     if (tool.band) {
       for (var index = tool.band.from; index <= tool.band.to; index++) limitIndices.push(index);
     }
-    var radii = (limitIndices.length > 0 ? limitIndices : east.map(function (_, i) { return i; }))
-      .map(function (i) { return Math.sqrt(east[i] * east[i] + north[i] * north[i]); })
-      .sort(function (a, b) { return a - b; });
+    var radii = (
+      limitIndices.length > 0
+        ? limitIndices
+        : east.map(function (_, i) {
+            return i;
+          })
+    )
+      .map(function (i) {
+        return Math.sqrt(east[i] * east[i] + north[i] * north[i]);
+      })
+      .sort(function (a, b) {
+        return a - b;
+      });
     var limit = Math.max(5, (radii[Math.floor(radii.length * 0.98)] || 0) * 1.15);
     var fits = state.mode === 'single' ? (tool.fit && tool.fit.circle ? [tool.fit] : []) : tool.layerFits || [];
     fits.forEach(function (fit) {
@@ -640,7 +709,11 @@
       symbolSize: 2,
       silent: true,
       itemStyle: { color: selected ? '#1f77b4' : 'rgba(31,119,180,0.35)' },
-      data: selected || tool.xs.map(function (x, i) { return [east[i], north[i]]; }),
+      data:
+        selected ||
+        tool.xs.map(function (x, i) {
+          return [east[i], north[i]];
+        }),
     });
 
     var arcsOnly = tool.layerFits && tool.layerFits.length > 0;
@@ -679,15 +752,26 @@
       grid: { left: Math.max(56, (boxWidth - side) / 2), top: Math.max(36, (boxHeight - side) / 2), width: side, height: side },
       tooltip: { textStyle: { fontSize: 10 } },
       xAxis: {
-        type: 'value', min: -limit2, max: limit2,
-        name: 'east ' + units().speedUnit, nameLocation: 'end', nameGap: 10, nameTextStyle: { fontSize: 10 },
+        type: 'value',
+        min: -limit2,
+        max: limit2,
+        name: 'east ' + units().speedUnit,
+        nameLocation: 'end',
+        nameGap: 10,
+        nameTextStyle: { fontSize: 10 },
         axisLabel: { fontSize: 10, formatter: shortNumber },
         splitNumber: 4,
         splitLine: { lineStyle: { color: '#f0f0f0' } },
       },
       yAxis: {
-        type: 'value', min: -limit2, max: limit2,
-        name: 'north ' + units().speedUnit, nameLocation: 'middle', nameRotate: 90, nameGap: 40, nameTextStyle: { fontSize: 10 },
+        type: 'value',
+        min: -limit2,
+        max: limit2,
+        name: 'north ' + units().speedUnit,
+        nameLocation: 'middle',
+        nameRotate: 90,
+        nameGap: 40,
+        nameTextStyle: { fontSize: 10 },
         axisLabel: { fontSize: 10, formatter: shortNumber },
         splitNumber: 4,
         splitLine: { lineStyle: { color: '#f0f0f0' } },
@@ -710,24 +794,39 @@
     var sweep = unwrap(tool.band.courses);
     var span = Math.max.apply(null, sweep) - Math.min.apply(null, sweep);
     var text =
-      (tool.band.to - tool.band.from + 1) + ' samples · mean altitude ' +
-      Number((meanAlt * factors.height).toFixed(0)) + ' ' + units().heightUnit +
-      ' · sweep ' + Number(span.toFixed(0)) + '°';
+      tool.band.to -
+      tool.band.from +
+      1 +
+      ' samples · mean altitude ' +
+      Number((meanAlt * factors.height).toFixed(0)) +
+      ' ' +
+      units().heightUnit +
+      ' · sweep ' +
+      Number(span.toFixed(0)) +
+      '°';
     if (tool.layerFits && tool.layerFits.length > 0) {
       if (state.heldRange) {
         text +=
-          ' · measured ' + Number((state.heldRange.low * factors.height).toFixed(0)) + '–' +
-          Number((state.heldRange.high * factors.height).toFixed(0)) + ' ' + units().heightUnit;
+          ' · measured ' +
+          Number((state.heldRange.low * factors.height).toFixed(0)) +
+          '–' +
+          Number((state.heldRange.high * factors.height).toFixed(0)) +
+          ' ' +
+          units().heightUnit;
       }
       if (tool.fit && tool.fit.fellBack) text += ' · shear not resolvable, uniform';
       else if (tool.fit && tool.fit.shear) {
-        text += ' · shear ' + Number((tool.fit.shear * factors.speed * 0.3048).toFixed(1)) + ' ' +
-          units().speedUnit + '/1000 ' + units().heightUnit;
+        text += ' · shear ' + Number((tool.fit.shear * factors.speed * 0.3048).toFixed(1)) + ' ' + units().speedUnit + '/1000 ' + units().heightUnit;
       }
     } else if (tool.fit) {
       text +=
-        ' · wind ' + Number((tool.fit.speed * factors.speed).toFixed(1)) + ' ' + units().speedUnit +
-        ' from ' + Number(tool.fit.from.toFixed(0)) + '°';
+        ' · wind ' +
+        Number((tool.fit.speed * factors.speed).toFixed(1)) +
+        ' ' +
+        units().speedUnit +
+        ' from ' +
+        Number(tool.fit.from.toFixed(0)) +
+        '°';
     }
     node.textContent = text;
   }
@@ -747,11 +846,7 @@
   }
 
   function windModelFit(indices, shear, cloud) {
-    return windFitMath.windModelFit(
-      indices,
-      shear,
-      cloud || { east: tool.velE, north: tool.velN, altitudes: valuesOf(ALTITUDE_SERIES) },
-    );
+    return windFitMath.windModelFit(indices, shear, cloud || { east: tool.velE, north: tool.velN, altitudes: valuesOf(ALTITUDE_SERIES) });
   }
 
   function decorate(fit, indices) {
@@ -777,7 +872,6 @@
     }
     return fit;
   }
-
 
   /**
    * Fits one drift model to the whole selection: the wind varies linearly with altitude, and every sample lies on a
@@ -833,7 +927,9 @@
       }
       var rows =
         state.layers.length > 0
-          ? state.layers.map(function (layer) { return layer.altitude; })
+          ? state.layers.map(function (layer) {
+              return layer.altitude;
+            })
           : [0];
 
       var layerFits = [];
@@ -854,14 +950,19 @@
             radii.push(Math.sqrt(dx * dx + dy * dy));
             angles.push((Math.atan2(dy, dx) * 180) / Math.PI);
           });
-          var radius = radii.reduce(function (total, value) { return total + value; }, 0) / radii.length;
+          var radius =
+            radii.reduce(function (total, value) {
+              return total + value;
+            }, 0) / radii.length;
           var unwrapped = [angles[0]];
           for (var a = 1; a < angles.length; a++) {
             unwrapped.push(unwrapped[a - 1] + wrapSigned(angles[a] - angles[a - 1]));
           }
           var start = Math.min.apply(null, unwrapped);
           var finish = Math.max.apply(null, unwrapped);
-          var residual = radii.reduce(function (total, value) { return total + (value - radius) * (value - radius); }, 0);
+          var residual = radii.reduce(function (total, value) {
+            return total + (value - radius) * (value - radius);
+          }, 0);
           var spread = Math.sqrt(residual / radii.length);
           if (finish - start < 150 || spread > 5) return { altitude: rowAltitude, speed: vector.speed, from: vector.from };
           var arc = [];
@@ -942,7 +1043,9 @@
     var wheelEl = document.getElementById('wind-wheel');
     if (!stripEl || !wheelEl) return;
 
-    tool.xs = seriesByName[ALTITUDE_SERIES].map(function (pair) { return pair[0]; });
+    tool.xs = seriesByName[ALTITUDE_SERIES].map(function (pair) {
+      return pair[0];
+    });
     tool.altitude = valuesOf(ALTITUDE_SERIES);
     tool.velE = ground[SPEED_SERIES].map(function (v, i) {
       return v * Math.sin((ground[COURSE_SERIES][i] * Math.PI) / 180);
@@ -1041,14 +1144,25 @@
     /** Test hook: fits the altitude model on a synthetic cloud of {e, n, alt} points. */
     window.windModelTest = function (points, shear) {
       var cloud = {
-        east: points.map(function (point) { return point.e; }),
-        north: points.map(function (point) { return point.n; }),
-        altitudes: points.map(function (point) { return point.alt; }),
+        east: points.map(function (point) {
+          return point.e;
+        }),
+        north: points.map(function (point) {
+          return point.n;
+        }),
+        altitudes: points.map(function (point) {
+          return point.alt;
+        }),
       };
-      var indices = points.map(function (_, i) { return i; });
+      var indices = points.map(function (_, i) {
+        return i;
+      });
       var model = windModelFit(indices, shear, cloud);
       if (!model) return null;
-      var mid = points.reduce(function (total, point) { return total + point.alt; }, 0) / points.length;
+      var mid =
+        points.reduce(function (total, point) {
+          return total + point.alt;
+        }, 0) / points.length;
       var vector = model.vectorAt(mid);
       return {
         speed: vector.speed,
@@ -1063,8 +1177,12 @@
     window.windToolFitPoints = function (points) {
       var savedE = tool.velE;
       var savedN = tool.velN;
-      tool.velE = points.map(function (point) { return point.e; });
-      tool.velN = points.map(function (point) { return point.n; });
+      tool.velE = points.map(function (point) {
+        return point.e;
+      });
+      tool.velN = points.map(function (point) {
+        return point.n;
+      });
       var fit = kasaFit(0, points.length - 1, null);
       tool.velE = savedE;
       tool.velN = savedN;
@@ -1092,17 +1210,19 @@
       node.addEventListener('change', function () {
         readSingle();
         state.onlineSource = false;
-            maybeUpdate();
+        maybeUpdate();
       });
     });
 
     var add = document.getElementById('wind-add-layer');
     if (add) {
       add.addEventListener('click', function () {
-        var top = state.layers.reduce(function (high, layer) { return Math.max(high, layer.altitude); }, 0);
+        var top = state.layers.reduce(function (high, layer) {
+          return Math.max(high, layer.altitude);
+        }, 0);
         state.layers.push({ altitude: top + 304.8, speed: 0, from: 0 });
         state.onlineSource = false;
-            renderLayers();
+        renderLayers();
         maybeUpdate();
       });
     }
@@ -1134,7 +1254,9 @@
     refreshToolState();
     fitStatsText();
 
-    window.windActive = function () { return state.active; };
+    window.windActive = function () {
+      return state.active;
+    };
     window.windAt = windVectorAt;
   }
 

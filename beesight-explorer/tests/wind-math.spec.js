@@ -353,7 +353,7 @@ test('Wind interpolation, vector mean, circle fit and altitude-linear model reco
   expectValueCloseTo(results.interpolation.alignedMean.speed, 15, 1e-12, 'vector mean speed');
   expectAngleCloseTo(results.interpolation.alignedMean.from, 270, 1e-9, 'vector mean direction');
 
-  const expectedFrom = (((Math.atan2(-3, 2) * 180) / Math.PI) % 360 + 360) % 360;
+  const expectedFrom = ((((Math.atan2(-3, 2) * 180) / Math.PI) % 360) + 360) % 360;
   expectValueCloseTo(results.circleFit.speed, Math.sqrt(13), 1e-9, 'circle fit wind speed');
   expectAngleCloseTo(results.circleFit.from, expectedFrom, 1e-6, 'circle fit wind direction');
   expectValueCloseTo(results.circleFit.radius, 8, 1e-9, 'circle fit radius');
@@ -362,7 +362,7 @@ test('Wind interpolation, vector mean, circle fit and altitude-linear model reco
   const meanAltitude = 1800;
   const meanEast = 2 + 3 * (meanAltitude / 1000);
   const meanNorth = 1 - 4 * (meanAltitude / 1000);
-  const expectedShearFrom = (((Math.atan2(-meanEast, -meanNorth) * 180) / Math.PI) % 360 + 360) % 360;
+  const expectedShearFrom = ((((Math.atan2(-meanEast, -meanNorth) * 180) / Math.PI) % 360) + 360) % 360;
   expectValueCloseTo(results.shearFit.speed, Math.sqrt(meanEast * meanEast + meanNorth * meanNorth), 1e-6, 'shear model speed');
   expectAngleCloseTo(results.shearFit.from, expectedShearFrom, 1e-5, 'shear model direction');
   expectValueCloseTo(results.shearFit.shear, 5, 1e-6, 'shear magnitude');

@@ -42,7 +42,9 @@
   }
 
   function grouped(value) {
-    return Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return Math.round(value)
+      .toString()
+      .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
 
   function axisNumber(value) {

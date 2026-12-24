@@ -10,9 +10,7 @@ test('the flight view opens Timeline with its chart, legend and jump markers', a
 
   expect(chart.seriesCount).toBe(15);
   expect(chart.legendNames).toContain('Altitude (m)');
-  expect(chart.markers).toEqual(
-    expect.arrayContaining(['Takeoff', 'Exit', 'Canopy', 'Turn initiation', 'Landing']),
-  );
+  expect(chart.markers).toEqual(expect.arrayContaining(['Takeoff', 'Exit', 'Canopy', 'Turn initiation', 'Landing']));
   expect(chart.markers.length).toBeGreaterThanOrEqual(8);
   expect(chart.mode).toBe('z');
 

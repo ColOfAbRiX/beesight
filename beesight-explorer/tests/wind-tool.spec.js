@@ -45,7 +45,11 @@ test('Wind tool fits a selected section and keeps the selection across modes', a
 
   await page.locator('input[name="wind-mode"][value="layered"]').check();
   await page.waitForTimeout(300);
-  const layered = await page.evaluate(() => ({ band: window.windToolBand(), mode: window.windValues().mode, rows: window.windValues().layers.length }));
+  const layered = await page.evaluate(() => ({
+    band: window.windToolBand(),
+    mode: window.windValues().mode,
+    rows: window.windValues().layers.length,
+  }));
   expect(layered.mode).toBe('layered');
   expect(layered.band).toEqual(selected.band);
   expect(layered.rows).toBeGreaterThan(10);

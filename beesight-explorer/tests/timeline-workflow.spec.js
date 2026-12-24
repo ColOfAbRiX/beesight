@@ -128,9 +128,7 @@ test('Timeline section buttons, Measure stats and Set Ground respond and reset',
   expect(Math.abs(movedGround.ground - startGround.ground)).toBeGreaterThan(1);
   const movedLine = await page.evaluate(() => {
     const series = window.echarts.getInstanceByDom(document.getElementById('chart')).getOption().series[0];
-    return ((series.markLine || {}).data || [])
-      .filter((item) => item.yAxis !== undefined)
-      .map((item) => item.yAxis);
+    return ((series.markLine || {}).data || []).filter((item) => item.yAxis !== undefined).map((item) => item.yAxis);
   });
   expect(movedLine.some((value) => Math.abs(value - movedGround.ground) < 1e-6)).toBe(true);
 

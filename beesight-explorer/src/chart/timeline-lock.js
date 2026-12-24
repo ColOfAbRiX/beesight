@@ -111,10 +111,12 @@ window.timelineLock = (function () {
     }
     var target = state.touched
       ? state.lastRange || fullRange()
-      : typeof window.chartWindow === 'function' ? (function () {
-          var span = window.chartWindow();
-          return span ? { from: span[0], to: span[1] } : fullRange();
-        })() : fullRange();
+      : typeof window.chartWindow === 'function'
+        ? (function () {
+            var span = window.chartWindow();
+            return span ? { from: span[0], to: span[1] } : fullRange();
+          })()
+        : fullRange();
     if (!target) return;
     state.range = target;
     applyAll(null, target);

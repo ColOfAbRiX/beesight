@@ -4,8 +4,7 @@
  */
 function initTrackMap(payload) {
   var TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-  var LABEL_URL =
-    'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
+  var LABEL_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
   var ATTRIBUTION = 'Imagery &copy; Esri, Maxar, Earthstar Geographics | Labels &copy; Esri';
 
   var host = L.map('map', { zoomControl: true, preferCanvas: true, updateWhenIdle: true });
@@ -130,14 +129,6 @@ function initTrackMap(payload) {
     else fitFlight();
   };
 
-  function swoopRange() {
-    if (payload.swoopArea) return payload.swoopArea;
-    var spans = payload.swoop || [];
-    if (spans.length > 0) return [spans[0].a, spans[spans.length - 1].b];
-    var last = payload.segments && payload.segments.length > 0 ? payload.segments[payload.segments.length - 1] : null;
-    return last ? [last.a, last.b] : [0, payload.track.length - 1];
-  }
-
   window.sections.mount(document.getElementById('map-sections'), {
     prefix: 'map-fit-',
     spans: window.sections.spansFromMap(payload),
@@ -217,7 +208,9 @@ window.showTrackMap = function () {
     return;
   }
 
-  var bytes = Uint8Array.from(atob(window.mapGz), function (c) { return c.charCodeAt(0); });
+  var bytes = Uint8Array.from(atob(window.mapGz), function (c) {
+    return c.charCodeAt(0);
+  });
   var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
 
   new Response(stream)

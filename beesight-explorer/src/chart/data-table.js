@@ -11,7 +11,12 @@ function initDataTab(option, times) {
     });
   });
   var rows = values.length > 0 ? values[0].length : 0;
-  var xs = values.length > 0 ? values[0].map(function (point) { return point[0]; }) : [];
+  var xs =
+    values.length > 0
+      ? values[0].map(function (point) {
+          return point[0];
+        })
+      : [];
 
   var UNITS = window.beesightUnits;
   var heightFactor = function (unit) {
@@ -83,7 +88,9 @@ function initDataTab(option, times) {
       var tag =
         '<span class="event-tag"' +
         (cacheEvent.color ? ' style="background:' + cacheEvent.color + ';color:' + inkOn(cacheEvent.color) + '"' : '') +
-        '>' + cacheEvent.name + '</span>';
+        '>' +
+        cacheEvent.name +
+        '</span>';
       var background = tint(cacheEvent.color, 0.16);
       eventCells[cacheRow] = '<td>' + tag + '</td>';
       rowMeta[cacheRow] = {
@@ -135,9 +142,19 @@ function initDataTab(option, times) {
       return String(value).padStart(size || 2, '0');
     };
     return (
-      date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
-      ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds()) +
-      '.' + pad(date.getMilliseconds(), 3)
+      date.getFullYear() +
+      '-' +
+      pad(date.getMonth() + 1) +
+      '-' +
+      pad(date.getDate()) +
+      ' ' +
+      pad(date.getHours()) +
+      ':' +
+      pad(date.getMinutes()) +
+      ':' +
+      pad(date.getSeconds()) +
+      '.' +
+      pad(date.getMilliseconds(), 3)
     );
   }
 
@@ -217,8 +234,13 @@ function initDataTab(option, times) {
     columns
       .map(function (column) {
         return (
-          '<label class="data-column"><input type="checkbox" data-column="' + column.index + '"' +
-          (column.visible ? ' checked' : '') + '> <span>' + labelOf(column) + '</span></label>'
+          '<label class="data-column"><input type="checkbox" data-column="' +
+          column.index +
+          '"' +
+          (column.visible ? ' checked' : '') +
+          '> <span>' +
+          labelOf(column) +
+          '</span></label>'
         );
       })
       .join('');

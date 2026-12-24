@@ -6,13 +6,15 @@
  */
 (function () {
   var byId = {
-    'tabbtn-flight': 'Timeline: the flight in time, with altitude and speed traces and the jump and swoop points. Drag to zoom or measure, and set the exit and ground times on the chart.',
+    'tabbtn-flight':
+      'Timeline: the flight in time, with altitude and speed traces and the jump and swoop points. Drag to zoom or measure, and set the exit and ground times on the chart.',
     'tabbtn-maps': 'Maps: satellite imagery with the GPS track coloured by flight stage. Fit the view to a stage, or pick what the track shows.',
     'tabbtn-swoop': 'Swoop: the eight swoop plots and the swoop analysis table. Pick a mode, then open any plot to read it full size.',
     'tabbtn-wind': 'Wind: set a wind correction, or fit the wind from the jumper circling. Choose how the wind is given, then Apply.',
     'tabbtn-polar': 'Aerodynamics: the glide polar of the canopy, sink rate against speed. Choose the range to fit, then read the fit.',
     'tabbtn-data': 'Data: the raw numbers behind the chart, one row per sample. Tick the columns to show; the event pills jump to a point.',
-    'tabbtn-stats': 'Stats: the jump at a glance — exit time, recording duration, exit altitude, freefall and canopy times, plus the detected stages and swoop analysis tables.',
+    'tabbtn-stats':
+      'Stats: the jump at a glance — exit time, recording duration, exit altitude, freefall and canopy times, plus the detected stages and swoop analysis tables.',
     'tabbtn-settings': 'Settings: show or hide jump and swoop points, and choose the units used everywhere. These apply to every tab.',
     'pill-zoom': 'Zoom mode: drag a range on the chart to zoom in, double-click to go back to the full flight.',
     'pill-measure': 'Measure mode: drag a range to read start, end, change, min, max and mean, plus the value under the cursor.',
@@ -136,12 +138,7 @@
   }
 
   function describe(element) {
-    return (
-      textFor(element) ||
-      ruleFor(element) ||
-      (element.tagName === 'TH' ? columnFor(element) : '') ||
-      fallbackFor(element)
-    );
+    return textFor(element) || ruleFor(element) || (element.tagName === 'TH' ? columnFor(element) : '') || fallbackFor(element);
   }
 
   var SELECTOR = 'button, input[type=checkbox], input[type=radio], input[type=number], input[type=text], select, th';
@@ -222,7 +219,9 @@
   }).observe(document.body, { childList: true, subtree: true });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { apply(); });
+    document.addEventListener('DOMContentLoaded', function () {
+      apply();
+    });
   } else {
     apply();
   }

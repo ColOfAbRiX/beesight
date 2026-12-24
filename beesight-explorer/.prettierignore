@@ -1,0 +1,10 @@
+node_modules/
+.generated/
+test-results/
+playwright-report/
+package-lock.json
+fixtures/
+src/chart/echarts.min.js
+src/chart/leaflet.js
+src/chart/leaflet.css
+src/chart/logo.svg

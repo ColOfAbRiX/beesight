@@ -8,9 +8,7 @@ test('Swoop renders the eight plots and expands one plot to close it with Escape
 
   expect(await page.locator('#tab-swoop canvas').count()).toBe(8);
   const plots = await page.evaluate(() => window.swoopValues().charts);
-  expect(plots).toEqual(
-    expect.arrayContaining(['swoop-overhead', 'swoop-dive', 'swoop-swoop', 'swoop-heading']),
-  );
+  expect(plots).toEqual(expect.arrayContaining(['swoop-overhead', 'swoop-dive', 'swoop-swoop', 'swoop-heading']));
 
   await page.locator('.swoop-expand').first().click();
   await expect(page.locator('.swoop-panel.expanded')).toHaveCount(1);
@@ -34,35 +32,42 @@ test('Swoop shares the hover cursor, zoom window and mode pills across plots', a
   const dive = await page.locator('#swoop-dive').boundingBox();
   await page.mouse.move(dive.x + dive.width * 0.45, dive.y + dive.height * 0.5);
   await page.waitForTimeout(500);
-  const tips = await page.evaluate((plots) =>
-    plots.map((id) => {
-      const root = document.getElementById(id);
-      const text = [...root.querySelectorAll('div')]
-        .filter((node) => {
-          const style = getComputedStyle(node);
-          return node.textContent.trim().length > 0 && style.position === 'absolute' && style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0.05;
-        })
-        .map((node) => node.textContent)
-        .join(' ');
-      return { id, text };
-    }),
+  const tips = await page.evaluate(
+    (plots) =>
+      plots.map((id) => {
+        const root = document.getElementById(id);
+        const text = [...root.querySelectorAll('div')]
+          .filter((node) => {
+            const style = getComputedStyle(node);
+            return (
+              node.textContent.trim().length > 0 &&
+              style.position === 'absolute' &&
+              style.display !== 'none' &&
+              style.visibility !== 'hidden' &&
+              Number(style.opacity) > 0.05
+            );
+          })
+          .map((node) => node.textContent)
+          .join(' ');
+        return { id, text };
+      }),
     ids,
   );
   expect(tips.filter((tip) => /\d/.test(tip.text)).length).toBe(ids.length);
 
   const readZoom = () =>
-    page.evaluate((plots) =>
-      plots
-        .filter((id) => id !== 'swoop-overhead' && id !== 'swoop-front' && id !== 'swoop-side')
-        .map((id) => {
-          const dz = (window.echarts.getInstanceByDom(document.getElementById(id)).getOption().dataZoom || [])[0] || {};
-          return { id, start: dz.start, end: dz.end };
-        }),
-    ids);
+    page.evaluate(
+      (plots) =>
+        plots
+          .filter((id) => id !== 'swoop-overhead' && id !== 'swoop-front' && id !== 'swoop-side')
+          .map((id) => {
+            const dz = (window.echarts.getInstanceByDom(document.getElementById(id)).getOption().dataZoom || [])[0] || {};
+            return { id, start: dz.start, end: dz.end };
+          }),
+      ids,
+    );
   await page.evaluate(() => {
-    window.echarts
-      .getInstanceByDom(document.getElementById('swoop-dive'))
-      .dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, start: 20, end: 60 });
+    window.echarts.getInstanceByDom(document.getElementById('swoop-dive')).dispatchAction({ type: 'dataZoom', dataZoomIndex: 0, start: 20, end: 60 });
   });
   await page.waitForTimeout(700);
   const zoomed = await readZoom();
