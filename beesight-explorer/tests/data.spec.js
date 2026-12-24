@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab } from '../flight-view.js';
+import { openFlightView, openTab } from './flight-view.js';
 
 test('Data lists every sample and toggles an extra column', async ({ page }) => {
   const pageErrors = await openFlightView(page);

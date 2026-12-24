@@ -3,7 +3,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expect } from '@playwright/test';
 
-const explorerDir = path.dirname(fileURLToPath(import.meta.url));
+const testsDir = path.dirname(fileURLToPath(import.meta.url));
+const explorerDir = path.resolve(testsDir, '..');
 export const flightViewPath = process.env.BEESIGHT_FLIGHT_VIEW || path.join(explorerDir, '.generated', 'flight-view.html');
 export const flightViewUrl = pathToFileURL(flightViewPath).href;
 

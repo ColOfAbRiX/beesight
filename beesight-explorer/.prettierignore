@@ -3,8 +3,9 @@ node_modules/
 test-results/
 playwright-report/
 package-lock.json
-fixtures/
-src/chart/echarts.min.js
-src/chart/leaflet.js
-src/chart/leaflet.css
-src/chart/logo.svg
+tests/fixtures/
+src/chart/vendor/echarts.min.js
+src/chart/vendor/leaflet.js
+src/chart/vendor/leaflet.css
+src/chart/assets/logo.svg
+src/chart/templates/

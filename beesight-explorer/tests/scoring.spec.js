@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab } from '../flight-view.js';
+import { openFlightView, openTab } from './flight-view.js';
 
 test('Scoring shows the competition window and reacts to an altitude change', async ({ page }) => {
   const pageErrors = await openFlightView(page);

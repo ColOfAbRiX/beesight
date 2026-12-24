@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8">
+    <title>Beesight · __FILE_NAME__</title>
+    <style>
+      __REPORT_CSS__
+      __LEAFLET_CSS__
+    </style>
+  </head>
+  <body>
+    <div id="header">
+      <nav id="tabs" role="tablist" aria-label="Report sections">
+        <button class="tab" id="tabbtn-stats" data-tab="stats" role="tab" aria-controls="tab-stats" aria-selected="false">Stats</button>
+        <button class="tab active" id="tabbtn-flight" data-tab="flight" role="tab" aria-controls="tab-flight" aria-selected="true">Timeline</button>
+        <button class="tab" id="tabbtn-maps" data-tab="maps" role="tab" aria-controls="tab-maps" aria-selected="false">Maps</button>
+        <button class="tab" id="tabbtn-swoop" data-tab="swoop" role="tab" aria-controls="tab-swoop" aria-selected="false"__SWOOP_DISABLED__>Swoop</button>
+        <button class="tab" id="tabbtn-wind" data-tab="wind" role="tab" aria-controls="tab-wind" aria-selected="false">Wind</button>
+        <button class="tab" id="tabbtn-polar" data-tab="polar" role="tab" aria-controls="tab-polar" aria-selected="false"__POLAR_DISABLED__>Aerodynamics</button>
+        <button class="tab" id="tabbtn-data" data-tab="data" role="tab" aria-controls="tab-data" aria-selected="false">Data</button>
+        <button class="tab" id="tabbtn-settings" data-tab="settings" role="tab" aria-controls="tab-settings" aria-selected="false">Settings</button>
+      </nav>
+      <h1><span class="brand-logo" aria-hidden="true">__LOGO__</span><span class="brand">Beesight</span></h1>
+      <span id="file-name" title="__FILE_NAME__">__FILE_NAME__</span>
+    </div>
+    <p id="jump-summary"></p>
+    <section id="tab-flight" class="tab-panel active" role="tabpanel" aria-labelledby="tabbtn-flight">
+      <div id="toolbar">
+        <button id="pill-zoom" class="pill mode-z">Zoom (Z)</button>
+        <button id="pill-measure" class="pill mode-m">Measure (M)</button>
+        <span class="toolbar-sep" aria-hidden="true"></span>
+        <button id="pill-exit" class="pill set">Set Exit time (X)</button>
+        <button id="pill-ground" class="pill set">Set Ground (N)</button>
+        <button type="button" class="wind-chip" data-wind-chip="swoop" hidden>Apply wind correction</button>
+        <div id="timeline-sections" class="sections"></div>
+      </div>
+      <div id="chart"></div>
+  </section>
+    <section id="tab-maps" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-maps">__MAP_FRAGMENT__</section>
+    <section id="tab-swoop" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-swoop">
+      __SWOOP_PLOTS_FRAGMENT__
+      <div id="swoop-info">__SWOOP_INFO_FRAGMENT__</div>
+    </section>
+    <section id="tab-wind" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-wind">
+      <div class="card" id="wind-card">
+        <h3>Wind correction</h3>
+        <div id="wind-layout">
+          <div id="wind-tool-left">
+            <div id="wind-wheel"></div>
+            <div id="wind-picker" class="range-picker">
+              <div class="range-graph">
+                <div class="range-head">
+                  <p class="range-caption">Altitude over time — drag to set the wind fit range.</p>
+                </div>
+                <div id="wind-alt-strip"></div>
+              </div>
+              <div class="range-side">
+                <div id="wind-stage-buttons" class="sections"></div>
+              </div>
+            </div>
+          </div>
+          <div id="wind-tool-right">
+            <div id="wind-modes">
+              <label class="setting-row"><input type="radio" name="wind-mode" value="none" checked> <span>None</span></label>
+              <label class="setting-row"><input type="radio" name="wind-mode" value="single"> <span>Uniform wind</span></label>
+              <label class="setting-row"><input type="radio" name="wind-mode" value="layered"> <span>Wind by altitude</span></label>
+            </div>
+            <div id="wind-actions">
+              <button class="pill mode-z" id="wind-toggle">Apply wind correction</button>
+              <button class="pill set" id="wind-fetch" hidden>Fetch online wind</button>
+            </div>
+            <div id="wind-tool-controls">
+              <p class="wind-hint" id="wind-fit-stats"></p>
+            </div>
+            <div id="wind-single" class="setting-rows" hidden>
+              <label class="setting-row"
+                ><span>Speed (<span id="wind-unit-speed">mph</span>)</span><input type="number" id="wind-single-speed" min="0" step="1" value="0"
+             ></label>
+              <label class="setting-row"
+                ><span>From (degrees)</span><input type="number" id="wind-single-from" min="0" max="359" step="1" value="0"
+             ></label>
+            </div>
+            <div id="wind-layers" hidden>
+              <table class="wind-table">
+                <thead>
+                  <tr>
+                    <th>Altitude (<span id="wind-unit-height">ft</span>)</th>
+                    <th>Speed (<span id="wind-unit-speed-2">mph</span>)</th>
+                    <th>From (&deg;)</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="wind-layers-body"></tbody>
+              </table>
+              <button class="pill set" id="wind-add-layer">Add level</button>
+              <p class="wind-hint" id="wind-table-legend">HELD repeats the nearest measured wind; rows inside the measured band are fitted.</p>
+            </div>
+            <p class="wind-notice" id="wind-notice" hidden></p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="tab-polar" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-polar">
+      <div id="polar-layout">
+        <div id="polar-left">
+          <div id="polar-chart-panel">
+            <div id="polar-toolbar">
+              <button class="pill mode-z active" id="polar-view-drag">Drag polar</button>
+              <button class="pill mode-z" id="polar-view-speed">Speed polar</button>
+              <span class="polar-sep"></span>
+              <label><input type="checkbox" id="polar-steady" checked> Steady samples only</label>
+            </div>
+            <div id="polar-chart"></div>
+            <p id="polar-chart-hint" class="polar-chart-hint">Drag polar: click for max lift; drag to fit min drag and max L/D.</p>
+          </div>
+          <div id="polar-picker" class="range-picker">
+            <div class="range-graph">
+              <div class="range-head">
+                <p class="range-caption" id="polar-hint">
+                  Altitude over time — drag to set the fit range; the pink band is what the polar is fitted to.
+                </p>
+              </div>
+              <div id="polar-strip"></div>
+            </div>
+            <div class="range-side">
+              <div id="polar-sections" class="sections"></div>
+            </div>
+          </div>
+        </div>
+        <div id="polar-right">
+          <div class="toolbar" id="polar-wind-row">
+            <button type="button" class="wind-chip" data-wind-chip="polar" hidden>Apply wind correction</button>
+          </div>
+          <div class="card" id="polar-calibration">
+            <h3>Coefficient model</h3>
+            <p class="card-note">
+              Assumed jumper mass and planform area turn speed into lift and drag coefficients. Min drag, max L/D and max lift set the model curve on
+              both graphs.
+            </p>
+            <div class="pill-row" style="margin: 6px 0">
+              <button class="pill mode-z active" id="polar-source-auto">Auto fit</button>
+              <button class="pill mode-z" id="polar-source-manual">Manual</button>
+            </div>
+            <label>Min drag coefficient <input type="number" id="polar-cd0" step="0.001"></label>
+            <label>Max L/D <input type="number" id="polar-maxld" step="0.1"></label>
+            <label>Max lift coefficient <input type="number" id="polar-clmax" step="0.01"></label>
+            <div class="pill-row" style="margin-top: 6px">
+              <button class="pill set" id="polar-seed">Copy auto values</button>
+              <button class="pill set" id="polar-reset">Reset</button>
+            </div>
+          </div>
+          <div class="card" id="polar-card">
+            <h3>Operating points</h3>
+            <div id="polar-readout"></div>
+          </div>
+          <div class="card" id="polar-fit-card">
+            <h3>Fit</h3>
+            <div id="polar-fit"></div>
+          </div>
+        </div>
+      </div>
+      <div id="scoring-layout">
+        <div class="card" id="scoring-card">
+          <h3>Competition window</h3>
+          <div class="setting-rows">
+            <label class="setting-row" for="scoring-top">
+              <span>Top altitude (<span id="scoring-top-unit">m</span> AGL)</span>
+              <input id="scoring-top" type="number">
+            </label>
+            <label class="setting-row" for="scoring-bottom">
+              <span>Bottom altitude (<span id="scoring-bottom-unit">m</span> AGL)</span>
+              <input id="scoring-bottom" type="number">
+            </label>
+          </div>
+          <div class="sections" id="scoring-actions">
+            <button type="button" class="pill set" id="scoring-preset-fai">FAI</button>
+            <button type="button" class="pill set" id="scoring-shift-down">&minus;10 m</button>
+            <button type="button" class="pill set" id="scoring-shift-up">+10 m</button>
+          </div>
+          <table class="scoring-readout">
+            <tbody>
+              <tr>
+                <td>Time</td>
+                <td id="scoring-time">n/a</td>
+              </tr>
+              <tr>
+                <td>Distance</td>
+                <td id="scoring-distance">n/a</td>
+              </tr>
+              <tr>
+                <td>Speed</td>
+                <td id="scoring-speed">n/a</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="setting-rows">
+            <label class="setting-row" for="scoring-show-timeline">
+              <input type="checkbox" id="scoring-show-timeline">
+              <span>Show the window on the Timeline</span>
+            </label>
+          </div>
+        </div>
+        <div class="card" id="flare-card">
+          <h3>Maximum flare</h3>
+          <div class="setting-rows">
+            <label class="setting-row" for="flare-cutoff">
+              <span>Cutoff altitude (<span id="flare-cutoff-unit">m</span> AGL)</span>
+              <input id="flare-cutoff" type="number">
+            </label>
+          </div>
+          <table class="scoring-readout">
+            <tbody>
+              <tr>
+                <td>Elevation gain</td>
+                <td id="flare-gain">n/a</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="setting-rows">
+            <label class="setting-row" for="flare-show-timeline">
+              <input type="checkbox" id="flare-show-timeline">
+              <span>Show the flare on the Timeline</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="tab-data" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-data">
+      <div class="card" id="data-card">
+        <h3>Flight Data</h3>
+        <div id="data-columns"></div>
+        <div id="data-pills-row">
+          <div id="data-pills"></div>
+          <button type="button" class="wind-chip" data-wind-chip="data" hidden>Apply wind correction</button>
+        </div>
+        <div id="data-table-wrap"></div>
+      </div>
+    </section>
+    <section id="tab-stats" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-stats">
+      <div id="stats-grid">
+        <div class="card" id="stats-vital">
+          <h3>Vital stats</h3>
+          <table>
+            <tbody id="vital-rows">
+              <tr>
+                <td>Exit date and time</td>
+                <td data-vital="exitTime"></td>
+              </tr>
+              <tr>
+                <td>Recording duration</td>
+                <td data-vital="recording"></td>
+              </tr>
+              <tr>
+                <td>Exit altitude</td>
+                <td data-vital="exitAltitude"></td>
+              </tr>
+              <tr>
+                <td>Deployment height (AGL)</td>
+                <td data-vital="deployment"></td>
+              </tr>
+              <tr>
+                <td>Time in freefall</td>
+                <td data-vital="freefall"></td>
+              </tr>
+              <tr>
+                <td>Time under canopy</td>
+                <td data-vital="canopy"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="stats-stages">
+          <div class="card">
+            <h3>Detected Flight Stages</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Point</th>
+                  <th>Altitude (<span class="unit-height-label">m</span>)</th>
+                </tr>
+              </thead>
+              <tbody id="stages-rows">
+                <tr><td>Takeoff</td><td></td><td></td></tr>
+                <tr><td>Freefall</td><td></td><td></td></tr>
+                <tr><td>Canopy</td><td></td><td></td></tr>
+                <tr><td>Landing</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div id="stats-swoop">__SWOOP_STATS_FRAGMENT__</div>
+      </div>
+    </section>
+    <section id="tab-settings" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-settings">
+      <div id="settings-cards">
+        <div class="card">
+          <h3>Points</h3>
+          <div class="setting-rows">
+            <label class="setting-row"><input type="checkbox" id="points-toggle" checked> <span>Show jump points</span></label>
+            <label class="setting-row"><input type="checkbox" id="swoop-points-toggle" checked> <span>Show swoop points</span></label>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Timelines</h3>
+          <div class="setting-rows">
+            <label class="setting-row"><input type="checkbox" id="lock-timelines" checked> <span>Lock timelines</span></label>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Unit of measure</h3>
+          <div class="setting-rows">
+            <label class="setting-row"
+              ><span>Height</span
+              ><select id="unit-height">
+                <option value="m">m</option>
+                <option value="ft">ft</option>
+              </select></label
+            >
+            <label class="setting-row"
+              ><span>Speed</span
+              ><select id="unit-speed">
+                <option value="m/s">m/s</option>
+                <option value="km/h">km/h</option>
+                <option value="mph">mph</option>
+              </select></label
+            >
+          </div>
+        </div>
+      </div>
+    </section>
+    <script>
+      __REPORT_TABS__;
+    </script>
+    <script>
+      __ECHARTS__;
+    </script>
+    <script>
+      __LEAFLET__;
+    </script>
+    <script>
+      __SECTIONS__;
+    </script>
+    <script>
+      __RANGE_PICKER__;
+    </script>
+    <script>
+      __MEASURE__;
+    </script>
+    <script>
+      __UNITS__;
+    </script>
+    <script>
+      __CHART_KIT__;
+    </script>
+    <script>
+      __CHART_INIT__;
+    </script>
+    <script>
+      __MAP_INIT__;
+    </script>
+    <script>
+      __SWOOP_PLOTS__;
+    </script>
+    <script>
+      __DATA_TABLE__;
+    </script>
+    <script>
+      __ALT_STRIP__;
+    </script>
+    <script>
+      __WIND_MATH__;
+    </script>
+    <script>
+      __WIND_FIT__;
+    </script>
+    <script>
+      __WIND__;
+    </script>
+    <script>
+      __POLAR_FIT__;
+    </script>
+    <script>
+      __POLAR__;
+    </script>
+    <script>
+      __SCORING__;
+    </script>
+    <script>
+      __TIMELINE_LOCK__;
+    </script>
+    <script>
+      __TOOLTIPS__;
+    </script>
+    <script>
+      __INFO__;
+    </script>
+    <script>
+      var infoData = __INFO_DATA__;
+      var chartDefaults = __CHART_DEFAULTS__;
+      var mapGz = __MAP_GZ__;
+      var swoopGz = __SWOOP_GZ__;
+      var airData = __AIR_DATA__;
+      var windSite = __WIND_SITE__;
+      var positionsGz = __POSITIONS_GZ__;
+      var optionGz = __OPTION_GZ__;
+      (async function () {
+        try {
+          if (typeof window.renderInfo === 'function') window.renderInfo(infoData);
+          var bytes = Uint8Array.from(atob(optionGz), function (c) {
+            return c.charCodeAt(0);
+          });
+          var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+          var option = JSON.parse(await new Response(stream).text());
+          var chartTimes = option.times || [];
+          window.chartTimes = chartTimes;
+          delete option.times;
+          initChart(option);
+          if (typeof window.initWind === 'function') window.initWind(option, chartTimes);
+          if (typeof window.initPolar === 'function') window.initPolar();
+          if (typeof window.initScoring === 'function') window.initScoring();
+          if (window.timelineLock && window.timelineLock.init) window.timelineLock.init();
+          var dataShown = false;
+          window.showDataTable = function () {
+            if (typeof initDataTab === 'function') {
+              if (!dataShown) {
+                dataShown = true;
+                initDataTab(option, chartTimes);
+              } else if (typeof window.showDataTableFit === 'function') {
+                window.showDataTableFit();
+              }
+            }
+          };
+          if (swoopGz) {
+            var swoopBytes = Uint8Array.from(atob(swoopGz), function (c) {
+              return c.charCodeAt(0);
+            });
+            var swoopStream = new Blob([swoopBytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+            initSwoopPlots(JSON.parse(await new Response(swoopStream).text()));
+          }
+          if (typeof window.syncTableUnits === 'function') window.syncTableUnits();
+        } catch (error) {
+          document.getElementById('chart').textContent = 'Failed to load chart data: ' + error;
+        }
+      })();
+    </script>
+  </body>
+</html>

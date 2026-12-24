@@ -592,7 +592,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
           page should include(fragment),
       )
       val tableJs =
-        Option(getClass.getResourceAsStream("/chart/data-table.js"))
+        Option(getClass.getResourceAsStream("/chart/js/data-table.js"))
           .map(stream => scala.io.Source.fromInputStream(stream).mkString)
           .getOrElse(fail("chart/data-table.js resource missing"))
       tableJs should include("data-pill")
@@ -605,12 +605,16 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
 
       List(
         "Swoop Analysis",
-        "<tr><td>Pattern entry</td><td>1</td><td data-m=\"1200.0\">1,200.00</td></tr>",
-        "1,200.00",
-        "315.00° Right",
+        "data-swoop=\"patternEntry\"",
+        "data-swoop=\"rotation\"",
         "class=\"card\"",
       ).foreach(fragment => swoopPanel should include(fragment))
       swoopPanel should not include "Detected Flight Stages"
+      List(
+        "\"patternEntry\":{\"index\":1,\"altitude\":1200",
+        "\"rotation\":315",
+        "\"direction\":\"Right\"",
+      ).foreach(fragment => page should include(fragment))
     }
 
     "keeps the Swoop tab readable when nothing was detected" in {

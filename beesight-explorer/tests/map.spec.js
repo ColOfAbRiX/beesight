@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab } from '../flight-view.js';
+import { openFlightView, openTab } from './flight-view.js';
 
 test('Maps draws the offline track, pins and stage buttons', async ({ page }) => {
   const pageErrors = await openFlightView(page);

@@ -3,7 +3,8 @@ import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const explorerDir = path.dirname(fileURLToPath(import.meta.url));
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const explorerDir = path.resolve(scriptDir, '..');
 const repoRoot = path.resolve(explorerDir, '..');
 const providedPage = process.env.BEESIGHT_FLIGHT_VIEW;
 
@@ -17,7 +18,7 @@ if (providedPage) {
 }
 
 const sourceCsv = path.join(repoRoot, 'src', 'test', 'resources', 'trimmed_16-33-08.CSV');
-const fixtureMetadata = path.join(explorerDir, 'fixtures', 'trimmed_16-33-08.CSV.meta');
+const fixtureMetadata = path.join(explorerDir, 'tests', 'fixtures', 'trimmed_16-33-08.CSV.meta');
 const generatedDir = path.join(explorerDir, '.generated');
 const inputDir = path.join(generatedDir, 'input');
 const outputDir = path.join(generatedDir, 'output');

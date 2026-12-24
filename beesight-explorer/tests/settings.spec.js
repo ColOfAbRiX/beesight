@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab, chartInformation } from '../flight-view.js';
+import { openFlightView, openTab, chartInformation } from './flight-view.js';
 
 test('Settings controls units, point visibility and the timeline lock', async ({ page }) => {
   const pageErrors = await openFlightView(page);

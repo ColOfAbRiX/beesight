@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab } from '../flight-view.js';
+import { openFlightView, openTab } from './flight-view.js';
 
 async function applyUniformWind(page, speed, from) {
   await openTab(page, 'wind');

@@ -4,7 +4,7 @@ import eslintConfigPrettier from 'eslint-config-prettier/flat';
 
 export default [
   {
-    ignores: ['node_modules/**', '.generated/**', 'test-results/**', 'playwright-report/**', 'src/chart/echarts.min.js', 'src/chart/leaflet.js'],
+    ignores: ['node_modules/**', '.generated/**', 'test-results/**', 'playwright-report/**', 'src/chart/vendor/**'],
   },
   js.configs.recommended,
   {
@@ -13,7 +13,7 @@ export default [
     },
   },
   {
-    files: ['src/chart/**/*.js'],
+    files: ['src/chart/js/**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'script',
@@ -29,7 +29,7 @@ export default [
     },
   },
   {
-    files: ['tests/**/*.js', 'playwright.config.js', 'generate-flight-view.mjs', 'flight-view.js', 'eslint.config.js'],
+    files: ['tests/**/*.js', 'playwright.config.js', 'scripts/**/*.mjs', 'tests/flight-view.js', 'eslint.config.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
