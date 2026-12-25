@@ -23,8 +23,7 @@ object JumpEventsStage {
   )
 
   def run[A: PointReader](points: Vector[A], metadataFile: MetadataFile): IOConfig[DetectedEvents[A]] =
-    IOConfig
-      .ask
+    IOConfig.ask
       .flatMap { config =>
         val configHash = config.configHash
 
@@ -48,7 +47,10 @@ object JumpEventsStage {
       .compile
       .toVector
       .map { zipped =>
-        val finalEvents = zipped.lastOption.fold(FlightEvents.empty)(_._1)
+        val finalEvents =
+          zipped
+            .lastOption
+            .fold(FlightEvents.empty) { case (events, _) => events }
         DetectedEvents(zipped, finalEvents, configHash, finalEvents.toStored)
       }
 

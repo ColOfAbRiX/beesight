@@ -11,6 +11,68 @@ import io.circe.syntax.*
  */
 private[beesight] object ChartHtml {
 
+  def build[A](
+    state: ChartState[A],
+    metrics: Option[Vector[FlightMetric]],
+    swoop: Option[SwoopData],
+    airData: AirData,
+    fileName: String,
+  ): String =
+    val mapJson      = ChartMap.payloadJson(state, swoop)
+    val swoopJson    = ChartSwoopPlots.payloadJson(metrics.getOrElse(Vector.empty), swoop, state)
+    val infoData     = ChartInfoPayload.json(state, swoop)
+    val optionJson   = ChartOption.option(state, metrics, swoop)
+    val defaultsJson = ChartOption.chartDefaultsJson(state, metrics)
+
+    val windSite    = windSiteJson(state)
+    val positionsGz = positionsJson(state)
+    val swoopInfo   = if swoop.isDefined then swoopTable else swoopEmpty
+
+    val withAssets =
+      template
+        .replace("__REPORT_CSS__", reportCss)
+        .replace("__LEAFLET_CSS__", if mapJson.isEmpty then "" else leafletCss)
+        .replace("__FILE_NAME__", fileName)
+        .replace("__LOGO__", logo)
+        .replace("__SWOOP_DISABLED__", if swoop.isEmpty then " disabled" else "")
+        .replace("__POLAR_DISABLED__", if metrics.exists(_.nonEmpty) then "" else " disabled")
+        .replace("__MAP_FRAGMENT__", if mapJson.isEmpty then noMapFragment else mapFragment)
+        .replace("__SWOOP_PLOTS_FRAGMENT__", if swoopJson.isEmpty then "" else swoopFragment)
+        .replace("__SWOOP_INFO_FRAGMENT__", swoopInfo)
+        .replace("__SWOOP_STATS_FRAGMENT__", swoopInfo)
+        .replace("__REPORT_TABS__", reportTabsJs)
+        .replace("__ECHARTS__", echartsLib)
+        .replace("__LEAFLET__", if mapJson.isEmpty then "" else leafletLib)
+        .replace("__SECTIONS__", sectionsJs)
+        .replace("__RANGE_PICKER__", rangePickerJs)
+        .replace("__MEASURE__", measureJs)
+        .replace("__UNITS__", unitsJs)
+        .replace("__CHART_KIT__", chartKitJs)
+        .replace("__CHART_INIT__", chartInitJs)
+        .replace("__MAP_INIT__", if mapJson.isEmpty then "" else mapInitJs)
+        .replace("__SWOOP_PLOTS__", if swoopJson.isEmpty then "" else swoopPlotsJs)
+        .replace("__DATA_TABLE__", dataTableJs)
+        .replace("__ALT_STRIP__", airStripJs)
+        .replace("__WIND_MATH__", windMathJs)
+        .replace("__WIND_FIT__", windFitJs)
+        .replace("__WIND__", windJs)
+        .replace("__POLAR_FIT__", polarFitJs)
+        .replace("__POLAR__", polarJs)
+        .replace("__SCORING__", scoringJs)
+        .replace("__TIMELINE_LOCK__", timelineLockJs)
+        .replace("__TOOLTIPS__", tooltipsJs)
+        .replace("__INFO__", infoJs)
+
+    withAssets
+      .replace("__INFO_DATA__", infoData.noSpaces)
+      .replace("__CHART_DEFAULTS__", defaultsJson.noSpaces)
+      .replace("__MAP_GZ__", gzipOptional(mapJson))
+      .replace("__SWOOP_GZ__", gzipOptional(swoopJson))
+      .replace("__AIR_DATA__", airData.asJson.dropNullValues.noSpaces)
+      .replace("__WIND_SITE__", windSite.noSpaces)
+      .replace("__POSITIONS_GZ__", gzipOptional(positionsGz))
+      .replace("__OPTION_GZ__", gzipJson(ChartPayload.roundNumbers(optionJson)))
+
   private def resource(name: String): String =
     val stream =
       Option(getClass.getResourceAsStream(name))
@@ -68,23 +130,15 @@ private[beesight] object ChartHtml {
 
   private def encoded(value: String): String = Json.fromString(value).noSpaces
 
-  def build[A](
-    state: ChartState[A],
-    metrics: Option[Vector[FlightMetric]],
-    swoop: Option[SwoopData],
-    airData: AirData,
-    fileName: String,
-  ): String =
-    val mapJson      = ChartMap.payloadJson(state, swoop)
-    val swoopJson    = ChartSwoopPlots.payloadJson(metrics.getOrElse(Vector.empty), swoop, state)
-    val infoData     = ChartInfoPayload.json(state, swoop)
-    val optionJson   = ChartOption.option(state, metrics, swoop)
-    val defaultsJson = ChartOption.chartDefaultsJson(state, metrics)
-    val siteJson =
+  private def windSiteJson[A](state: ChartState[A]): Json =
+    val site =
       ChartState
         .track(state)
-        .find((lat, lon) => lat != 0.0 && lon != 0.0)
-    val windSiteJson = siteJson.fold(Json.Null) { (lat, lon) =>
+        .find { (lat, lon) =>
+          lat != 0.0 && lon != 0.0
+        }
+
+    site.fold(Json.Null) { (lat, lon) =>
       val at =
         state
           .times
@@ -98,49 +152,13 @@ private[beesight] object ChartHtml {
         "time"      -> Json.fromString(at),
       )
     }
-    val positionsGz = positionsJson(state)
-    val swoopInfo   = if swoop.isDefined then swoopTable else swoopEmpty
 
-    template
-      .replace("__REPORT_CSS__", reportCss)
-      .replace("__LEAFLET_CSS__", if mapJson.isEmpty then "" else leafletCss)
-      .replace("__FILE_NAME__", fileName)
-      .replace("__LOGO__", logo)
-      .replace("__SWOOP_DISABLED__", if swoop.isEmpty then " disabled" else "")
-      .replace("__POLAR_DISABLED__", if metrics.exists(_.nonEmpty) then "" else " disabled")
-      .replace("__MAP_FRAGMENT__", if mapJson.isEmpty then noMapFragment else mapFragment)
-      .replace("__SWOOP_PLOTS_FRAGMENT__", if swoopJson.isEmpty then "" else swoopFragment)
-      .replace("__SWOOP_INFO_FRAGMENT__", swoopInfo)
-      .replace("__SWOOP_STATS_FRAGMENT__", swoopInfo)
-      .replace("__REPORT_TABS__", reportTabsJs)
-      .replace("__ECHARTS__", echartsLib)
-      .replace("__LEAFLET__", if mapJson.isEmpty then "" else leafletLib)
-      .replace("__SECTIONS__", sectionsJs)
-      .replace("__RANGE_PICKER__", rangePickerJs)
-      .replace("__MEASURE__", measureJs)
-      .replace("__UNITS__", unitsJs)
-      .replace("__CHART_KIT__", chartKitJs)
-      .replace("__CHART_INIT__", chartInitJs)
-      .replace("__MAP_INIT__", if mapJson.isEmpty then "" else mapInitJs)
-      .replace("__SWOOP_PLOTS__", if swoopJson.isEmpty then "" else swoopPlotsJs)
-      .replace("__DATA_TABLE__", dataTableJs)
-      .replace("__ALT_STRIP__", airStripJs)
-      .replace("__WIND_MATH__", windMathJs)
-      .replace("__WIND_FIT__", windFitJs)
-      .replace("__WIND__", windJs)
-      .replace("__POLAR_FIT__", polarFitJs)
-      .replace("__POLAR__", polarJs)
-      .replace("__SCORING__", scoringJs)
-      .replace("__TIMELINE_LOCK__", timelineLockJs)
-      .replace("__TOOLTIPS__", tooltipsJs)
-      .replace("__INFO__", infoJs)
-      .replace("__INFO_DATA__", infoData.noSpaces)
-      .replace("__CHART_DEFAULTS__", defaultsJson.noSpaces)
-      .replace("__MAP_GZ__", mapJson.fold("null")(json => encoded(ChartPayload.gzipBase64(json.noSpaces))))
-      .replace("__SWOOP_GZ__", swoopJson.fold("null")(json => encoded(ChartPayload.gzipBase64(json.noSpaces))))
-      .replace("__AIR_DATA__", airData.asJson.dropNullValues.noSpaces)
-      .replace("__WIND_SITE__", windSiteJson.noSpaces)
-      .replace("__POSITIONS_GZ__", positionsGz.fold("null")(json => encoded(ChartPayload.gzipBase64(json.noSpaces))))
-      .replace("__OPTION_GZ__", encoded(ChartPayload.gzipBase64(ChartPayload.roundNumbers(optionJson).noSpaces)))
+  private def gzipJson(json: Json): String =
+    val text       = json.noSpaces
+    val compressed = ChartPayload.gzipBase64(text)
+    encoded(compressed)
+
+  private def gzipOptional(json: Option[Json]): String =
+    json.fold("null")(gzipJson)
 
 }

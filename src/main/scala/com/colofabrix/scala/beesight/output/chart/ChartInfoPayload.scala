@@ -4,7 +4,7 @@ import com.colofabrix.scala.beesight.detection.model.*
 import io.circe.Json
 import io.circe.syntax.*
 import java.time.format.DateTimeFormatter
-import java.time.{Duration, ZoneId}
+import java.time.{ Duration, ZoneId }
 import java.util.Locale
 
 /**
@@ -13,13 +13,11 @@ import java.util.Locale
 private[chart] object ChartInfoPayload {
 
   private val summaryClock =
-    DateTimeFormatter
-      .ofPattern("d MMM yyyy HH:mm", Locale.UK)
+    DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", Locale.UK)
       .withZone(ZoneId.systemDefault())
 
   private val statsClock =
-    DateTimeFormatter
-      .ofPattern("d MMM yyyy HH:mm:ss", Locale.UK)
+    DateTimeFormatter.ofPattern("d MMM yyyy HH:mm:ss", Locale.UK)
       .withZone(ZoneId.systemDefault())
 
   def json(state: ChartState[?], swoop: Option[SwoopData]): Json =
@@ -27,12 +25,12 @@ private[chart] object ChartInfoPayload {
       "summary" -> summaryJson(state),
       "vital"   -> vitalJson(state),
       "stages" ->
-        Json.obj(
-          "takeoff" -> pointJson(state.stages.takeoff),
-          "freefall" -> pointJson(state.stages.freefall),
-          "canopy"  -> pointJson(state.stages.canopy),
-          "landing" -> pointJson(state.stages.landing),
-        ),
+      Json.obj(
+        "takeoff"  -> pointJson(state.stages.takeoff),
+        "freefall" -> pointJson(state.stages.freefall),
+        "canopy"   -> pointJson(state.stages.canopy),
+        "landing"  -> pointJson(state.stages.landing),
+      ),
       "swoop" -> swoop.fold(Json.Null)(swoopJson),
     )
 
@@ -48,39 +46,93 @@ private[chart] object ChartInfoPayload {
         .landing
         .map(_.time)
         .orElse(state.times.lastOption)
-    val parts = List(
-      start.map(at => text(summaryClock.format(at))),
-      for from <- start; to <- end yield text(durationText(Duration.between(from, to))),
-      stages.freefall.map(point => altitudeJson(point.altitude)),
-      for exit <- stages.freefall; canopy <- stages.canopy yield text("freefall " + durationText(Duration.between(exit.time, canopy.time))),
-      for canopy <- stages.canopy; landing <- stages.landing yield text("canopy " + durationText(Duration.between(canopy.time, landing.time))),
-    ).flatten
+
+    val recordingJson =
+      for
+        from <- start
+        to   <- end
+        elapsed = durationText(Duration.between(from, to))
+      yield text(elapsed)
+
+    val freefallJson =
+      for
+        exit   <- stages.freefall
+        canopy <- stages.canopy
+        freefallTime = durationText(Duration.between(exit.time, canopy.time))
+      yield text(s"freefall $freefallTime")
+
+    val canopyJson =
+      for
+        canopy  <- stages.canopy
+        landing <- stages.landing
+        canopyTime = durationText(Duration.between(canopy.time, landing.time))
+      yield text(s"canopy $canopyTime")
+
+    val parts =
+      List(
+        start.map(at => text(summaryClock.format(at))),
+        recordingJson,
+        stages.freefall.map(point => altitudeJson(point.altitude)),
+        freefallJson,
+        canopyJson,
+      ).flatten
+
     Json.obj("parts" -> Json.fromValues(parts))
 
   private def vitalJson(state: ChartState[?]): Json =
     val stages = state.stages
-    val recording =
-      for from <- state.times.headOption; to <- state.times.lastOption yield statsDuration(Duration.between(from, to))
+
+    val recordingDuration =
+      for
+        from <- state.times.headOption
+        to   <- state.times.lastOption
+        recordingTime = statsDuration(Duration.between(from, to))
+      yield recordingTime
+
+    val deploymentHeight =
+      for
+        canopy  <- stages.canopy
+        landing <- stages.landing
+        height = canopy.altitude - landing.altitude
+      yield altitudeJson(height)
+
+    val freefallDuration =
+      for
+        exit   <- stages.freefall
+        canopy <- stages.canopy
+        freefallTime = statsDuration(Duration.between(exit.time, canopy.time))
+      yield freefallTime
+
+    val canopyDuration =
+      for
+        canopy  <- stages.canopy
+        landing <- stages.landing
+        canopyTime = statsDuration(Duration.between(canopy.time, landing.time))
+      yield canopyTime
+
     Json.obj(
-      "exitTime"     -> stages.freefall.fold(Json.Null)(point => text(statsClock.format(point.time))),
-      "recording"    -> recording.fold(Json.Null)(text),
+      "exitTime" -> stages.freefall.fold(Json.Null) { point =>
+        val formattedTime = statsClock.format(point.time)
+        text(formattedTime)
+      },
+      "recording"    -> recordingDuration.fold(Json.Null)(text),
       "exitAltitude" -> stages.freefall.fold(Json.Null)(point => altitudeJson(point.altitude)),
-      "deployment" -> (for canopy <- stages.canopy; landing <- stages.landing yield altitudeJson(canopy.altitude - landing.altitude)).getOrElse(Json.Null),
-      "freefall"   -> (for exit <- stages.freefall; canopy <- stages.canopy yield statsDuration(Duration.between(exit.time, canopy.time))).fold(Json.Null)(text),
-      "canopy"     -> (for canopy <- stages.canopy; landing <- stages.landing yield statsDuration(Duration.between(canopy.time, landing.time))).fold(Json.Null)(text),
+      "deployment"   -> deploymentHeight.getOrElse(Json.Null),
+      "freefall"     -> freefallDuration.fold(Json.Null)(text),
+      "canopy"       -> canopyDuration.fold(Json.Null)(text),
     )
 
   private def swoopJson(data: SwoopData): Json =
     Json.obj(
       "rows" ->
-        Json.obj(
-          "patternEntry"   -> pointJson(Some(data.patternEntry)),
-          "divePoint"      -> pointJson(Some(data.divePoint)),
-          "turnInitiation" -> pointJson(Some(data.turnInitiation)),
-          "rolloutStart"   -> pointJson(Some(data.rolloutStart)),
-          "bottomOfTurn"   -> pointJson(Some(data.bottomOfTurn)),
-          "stop"           -> pointJson(Some(data.stop)),
-        ),
+      Json.obj(
+        "patternEntry"   -> pointJson(Some(data.patternEntry)),
+        "divePoint"      -> pointJson(Some(data.divePoint)),
+        "turnInitiation" -> pointJson(Some(data.turnInitiation)),
+        "rolloutStart"   -> pointJson(Some(data.rolloutStart)),
+        "bottomOfTurn"   -> pointJson(Some(data.bottomOfTurn)),
+        "stop"           -> pointJson(Some(data.stop)),
+      ),
       "rotation"  -> Json.fromDoubleOrNull(data.degreesOfRotation.value),
       "direction" -> Json.fromString(data.turnDirection.productPrefix),
     )

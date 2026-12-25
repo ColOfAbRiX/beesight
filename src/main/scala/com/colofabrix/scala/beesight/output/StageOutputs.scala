@@ -26,8 +26,11 @@ object StageOutputs {
     wind: Option[WindProfile],
     paths: WorkingPaths,
   ): IOConfig[Unit] =
-    val gps      = summon[FlysightReader[A]]
-    val position = (point: A) => Some((gps.lat(point), gps.lon(point)))
+    val gps = summon[FlysightReader[A]]
+
+    val position: A => Option[(Double, Double)] =
+      point =>
+        positionOf(gps, point)
 
     for
       config <- IOConfig.ask
@@ -35,6 +38,11 @@ object StageOutputs {
       _      <- metricsCsv(config, finalEvents, metrics, paths)
       _      <- swoopJson(config, swoop, paths)
     yield ()
+
+  private def positionOf[A](gps: FlysightReader[A], point: A): Option[(Double, Double)] =
+    val latitude  = gps.lat(point)
+    val longitude = gps.lon(point)
+    Some((latitude, longitude))
 
   private def processedOutputs[A: PointReader: CsvRowEncoder[*, String]](
     cfg: Config,
@@ -45,8 +53,7 @@ object StageOutputs {
     paths: WorkingPaths,
     position: A => Option[(Double, Double)],
   ): IOConfig[Unit] =
-    fs2.Stream
-      .emits(retained)
+    fs2.Stream.emits(retained)
       .broadcastThrough(
         OutputCsvWriter(cfg).writePipe(paths.outputFile),
         ChartGenerator(cfg).chartPipe[A](paths.chartHtml, metrics, swoop, wind, position),
@@ -62,8 +69,12 @@ object StageOutputs {
     paths: WorkingPaths,
   ): IOConfig[Unit] =
     metrics.traverse_ { computed =>
-      fs2.Stream
-        .emits[IOConfig, (FlightEvents, FlightMetric)](computed.map(finalEvents -> _))
+      val metricRows =
+        computed.map { metric =>
+          finalEvents -> metric
+        }
+
+      fs2.Stream.emits[IOConfig, (FlightEvents, FlightMetric)](metricRows)
         .through(MetricsCsvWriter(cfg).writePipe(paths.metricsCsv))
         .compile
         .drain
@@ -71,8 +82,9 @@ object StageOutputs {
 
   private def swoopJson(cfg: Config, swoop: Option[SwoopData], paths: WorkingPaths): IOConfig[Unit] =
     swoop.traverse_ { data =>
-      IOConfig
-        .blocking(Files.writeString(paths.swoopJson, SwoopReportWriter.toJson(data)))
+      val report = SwoopReportWriter.toJson(data)
+
+      IOConfig.blocking(Files.writeString(paths.swoopJson, report))
         .whenA(cfg.command.stages.contains(Stage.Swoop) && !cfg.global.dryRun)
     }
 

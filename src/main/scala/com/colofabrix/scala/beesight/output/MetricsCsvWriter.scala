@@ -37,7 +37,7 @@ final private[beesight] class MetricsCsvWriter private (config: Config) {
     stream =>
       if !config.global.dryRun && config.command.stages.contains(Stage.Metrics) then
         stream
-          .map(_._2)
+          .map { case (_, metric) => metric }
           .through(encodeUsingFirstHeaders(fullRows = true))
           .through(fs2.text.utf8.encode)
           .through(Files[IOConfig].writeAll(Fs2Path.fromNioPath(filePath)))
@@ -48,9 +48,6 @@ final private[beesight] class MetricsCsvWriter private (config: Config) {
 }
 
 private[beesight] object MetricsCsvWriter {
-
-  def apply(config: Config): MetricsCsvWriter =
-    new MetricsCsvWriter(config)
 
   val header: List[String] =
     List(
@@ -84,6 +81,9 @@ private[beesight] object MetricsCsvWriter {
       "spherical_error_probable",
       "speed_score_accuracy",
     )
+
+  def apply(config: Config): MetricsCsvWriter =
+    new MetricsCsvWriter(config)
 
   def row(metric: FlightMetric): List[String] =
     List(

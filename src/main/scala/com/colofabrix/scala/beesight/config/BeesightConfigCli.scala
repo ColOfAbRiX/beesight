@@ -30,42 +30,6 @@ object BeesightConfigCli {
   lazy val declineOpts: Opts[BeesightConfig] =
     detectionConfigPath orElse detectionConfigString orElse Opts(default)
 
-  private lazy val detectionConfigPath: Opts[BeesightConfig] =
-    Opts
-      .option[String](
-        long = "detection-config-path",
-        help = "Path to a HOCON file with override configuration for detection",
-      )
-      .mapValidated { path =>
-        fromString(Using.resource(scala.io.Source.fromFile(Paths.get(path).toFile))(_.mkString))
-      }
-
-  private lazy val detectionConfigString: Opts[BeesightConfig] =
-    Opts
-      .option[String](
-        long = "detection-config-string",
-        help = "Override configuration for the detection config, in HOCON format",
-      )
-      .mapValidated(fromString)
-
-  private def fromString(configString: String): ValidatedNel[String, BeesightConfig] =
-    val overrides = ConfigFactory.parseString(configString)
-    val defaults  = ConfigFactory.defaultReference()
-    val merged =
-      overrides
-        .withFallback(defaults)
-        .resolve()
-
-    ConfigSource
-      .fromConfig(merged)
-      .load[BeesightConfig]
-      .left
-      .map(_.prettyPrint())
-      .fold(
-        err => Validated.invalidNel(err),
-        cfg => Validated.valid(cfg),
-      )
-
   //  ConfigReader Instances  //
 
   given ConfigReader[WindowSize] =
@@ -145,5 +109,45 @@ object BeesightConfigCli {
 
   given ConfigReader[MetricsConfig] =
     ConfigReader.derived
+
+  private lazy val detectionConfigPath: Opts[BeesightConfig] =
+    Opts
+      .option[String](
+        long = "detection-config-path",
+        help = "Path to a HOCON file with override configuration for detection",
+      )
+      .mapValidated { path =>
+        val file = Paths.get(path).toFile
+        val text = Using.resource(scala.io.Source.fromFile(file))(_.mkString)
+        fromString(text)
+      }
+
+  private lazy val detectionConfigString: Opts[BeesightConfig] =
+    Opts
+      .option[String](
+        long = "detection-config-string",
+        help = "Override configuration for the detection config, in HOCON format",
+      )
+      .mapValidated(fromString)
+
+  private def fromString(configString: String): ValidatedNel[String, BeesightConfig] =
+    val overrides = ConfigFactory.parseString(configString)
+    val defaults  = ConfigFactory.defaultReference()
+
+    val merged =
+      overrides
+        .withFallback(defaults)
+        .resolve()
+
+    ConfigSource
+      .fromConfig(merged)
+      .load[BeesightConfig]
+      .left
+      .map(_.prettyPrint())
+      .fold(
+        err => Validated.invalidNel(err),
+        cfg => Validated.valid(cfg),
+      )
+
 
 }

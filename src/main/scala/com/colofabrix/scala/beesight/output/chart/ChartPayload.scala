@@ -14,23 +14,14 @@ private[chart] object ChartPayload {
 
   def roundNumbers(json: Json): Json =
     json.asNumber match
-      case Some(_) =>
-        val value =
-          json
-            .asNumber
-            .map(_.toDouble)
-            .getOrElse(0.0)
-
+      case Some(number) =>
+        val value = number.toDouble
         Json.fromDoubleOrNull(BigDecimal(value, new MathContext(6)).toDouble)
       case None =>
         json
           .asArray
           .map(arr => Json.fromValues(arr.map(roundNumbers)))
-          .orElse(
-            json
-              .asObject
-              .map(obj => Json.fromFields(obj.toList.map { case (key, value) => key -> roundNumbers(value) })),
-          )
+          .orElse(json.asObject.map(obj => roundObject(obj.toList)))
           .getOrElse(json)
 
   def gzipBase64(text: String): String =
@@ -61,4 +52,10 @@ private[chart] object ChartPayload {
 
     new String(out, StandardCharsets.UTF_8)
 
+  private def roundObject(fields: List[(String, Json)]): Json =
+    val rounded =
+      fields.map { case (key, value) =>
+        key -> roundNumbers(value)
+      }
+    Json.fromFields(rounded)
 }

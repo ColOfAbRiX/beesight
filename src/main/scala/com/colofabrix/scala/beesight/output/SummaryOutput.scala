@@ -32,14 +32,6 @@ final private[beesight] class SummaryOutput private (config: Config) {
       else
         data.drain
 
-  private def extractStages(events: FlightEvents): FlightEvents =
-    FlightEvents(
-      takeoff = events.takeoff,
-      freefall = events.freefall,
-      canopy = events.canopy,
-      landing = events.landing,
-    )
-
   //  Show Instances  //
 
   given niceOptionShow[A: Show]: Show[Option[A]] =
@@ -49,16 +41,32 @@ final private[beesight] class SummaryOutput private (config: Config) {
     value => f"${value}%.2f"
 
   given nicePoint: Show[EventPoint] =
-    point => s"point ${point.index.show} at altitude ${point.altitude.show}"
+    point =>
+      val index    = point.index.show
+      val altitude = point.altitude.show
+      s"point $index at altitude $altitude"
 
   given niceFlightPoints: Show[FlightEvents] =
     flightPoints =>
+      val takeoff  = flightPoints.takeoff.show
+      val freefall = flightPoints.freefall.show
+      val canopy   = flightPoints.canopy.show
+      val landing  = flightPoints.landing.show
+
       s"""Flight stages detected:
-         |    Takeoff:  ${flightPoints.takeoff.show}
-         |    Freefall: ${flightPoints.freefall.show}
-         |    Canopy:   ${flightPoints.canopy.show}
-         |    Landing:  ${flightPoints.landing.show}
+         |    Takeoff:  $takeoff
+         |    Freefall: $freefall
+         |    Canopy:   $canopy
+         |    Landing:  $landing
          |""".stripMargin
+
+  private def extractStages(events: FlightEvents): FlightEvents =
+    FlightEvents(
+      takeoff = events.takeoff,
+      freefall = events.freefall,
+      canopy = events.canopy,
+      landing = events.landing,
+    )
 
 }
 

@@ -11,16 +11,28 @@ import java.time.Instant
  */
 private[chart] object ChartMap {
 
-  private val stageColors = List("#7f7f7f", "#2ca02c", "#d62728", "#1f77b4", "#1f77b4")
+  /**
+   * A track point, keeping the index it had in the stream so the events can be matched against it.
+   */
+  final private[chart] case class Fix(index: Int, lat: Double, lon: Double)
 
-  private val swoopColors = List("#ff7f0e", "#e377c2", "#9467bd", "#17becf", "#8c564b")
+  private val stageColors =
+    List("#7f7f7f", "#2ca02c", "#d62728", "#1f77b4", "#1f77b4")
+
+  private val swoopColors =
+    List("#ff7f0e", "#e377c2", "#9467bd", "#17becf", "#8c564b")
+
+  private val FreefallStopSlot = 2
+  private val LandingStopSlot  = 4
+  private val EndStopSlot      = 5
 
   def payloadJson[A](state: ChartState[A], swoop: Option[SwoopData]): Option[Json] =
     val fixes = positions(state)
     Option.when(fixes.nonEmpty) {
       val stops = stageStops(state)
+
       Json.obj(
-        "track"     -> Json.fromValues(fixes.map(f => Json.arr(round(f.lat), round(f.lon)))),
+        "track"     -> Json.fromValues(fixes.map(fixJson)),
         "segments"  -> Json.fromValues(segments(stops, stageColors)),
         "swoop"     -> Json.fromValues(segments(swoopStops(state, swoop), swoopColors)),
         "events"    -> Json.fromValues(eventPins(state, swoop, fixes)),
@@ -34,35 +46,27 @@ private[chart] object ChartMap {
    */
   private def swoopSpan[A](state: ChartState[A], swoop: Option[SwoopData]): List[Int] =
     val fixes = positions(state)
-    val start = swoop.flatMap(data => trackIndexOf(state, fixes, data.turnInitiation.time)).getOrElse(0)
-    val end   = swoop.flatMap(data => trackIndexOf(state, fixes, data.stop.time)).getOrElse(fixes.size - 1)
+
+    val startFromSwoop = swoop.flatMap(data => trackIndexOf(state, fixes, data.turnInitiation.time))
+    val endFromSwoop   = swoop.flatMap(data => trackIndexOf(state, fixes, data.stop.time))
+    val start = startFromSwoop.getOrElse(0)
+    val end   = endFromSwoop.getOrElse(fixes.size - 1)
     List(math.min(start, end), math.max(start, end))
 
   /**
    * The freefall to landing span, the part of the flight worth zooming into by default.
    */
   private def flightSpan(stops: List[Option[Int]]): List[Int] =
-    val start =
-      monotonic(stops)
-        .lift(2)
-        .flatten
-        .getOrElse(0)
-    val fallback =
-      stops
-        .lift(5)
-        .flatten
-        .getOrElse(start)
-    val end =
-      stops
-        .lift(4)
-        .flatten
-        .getOrElse(fallback)
-    List(math.min(start, end), math.max(start, end))
+    val orderedStops = monotonic(stops)
+    val freefallStop = orderedStops.lift(FreefallStopSlot).flatten
+    val finalStop    = stops.lift(EndStopSlot).flatten
+    val landingStop  = stops.lift(LandingStopSlot).flatten
 
-  /**
-   * A track point, keeping the index it had in the stream so the events can be matched against it.
-   */
-  final private[chart] case class Fix(index: Int, lat: Double, lon: Double)
+    val start    = freefallStop.getOrElse(0)
+    val fallback = finalStop.getOrElse(start)
+    val end      = landingStop.getOrElse(fallback)
+
+    List(math.min(start, end), math.max(start, end))
 
   private def positions[A](state: ChartState[A]): Vector[Fix] =
     state
@@ -79,10 +83,13 @@ private[chart] object ChartMap {
         .toMap
 
     val at = state.times.indexOf(time)
-    Option.when(at >= 0)(at).flatMap(positionsOf.get)
+
+    val trackIndex = Option.when(at >= 0)(at)
+    trackIndex.flatMap(positionsOf.get)
 
   private def stageStops[A](state: ChartState[A]): List[Option[Int]] =
     val fixes = positions(state)
+
     List(
       Option.when(fixes.nonEmpty)(0),
       state.stages.takeoff.flatMap(p => trackIndexOf(state, fixes, p.time)),
@@ -110,11 +117,24 @@ private[chart] object ChartMap {
       }
 
   private def segments(stops: List[Option[Int]], colors: List[String]): List[Json] =
-    val resolved = monotonic(stops).zipWithIndex.collect { case (Some(index), slot) => (slot, index) }
+    val orderedStops = monotonic(stops)
+    val indexedStops = orderedStops.zipWithIndex
+    val resolved =
+      indexedStops.collect { case (Some(index), slot) =>
+        (slot, index)
+      }
+
     resolved
       .zip(resolved.drop(1))
-      .collect { case ((slot, from), (_, to)) if to > from =>
-        Json.obj("a" -> from.asJson, "b" -> to.asJson, "c" -> colors(Math.min(slot, colors.size - 1)).asJson)
+      .collect {
+        case ((slot, from), (_, to)) if to > from =>
+          val colourIndex = math.min(slot, colors.size - 1)
+          val colour = colors(colourIndex)
+          Json.obj(
+            "a" -> from.asJson,
+            "b" -> to.asJson,
+            "c" -> colour.asJson,
+          )
       }
 
   /**
@@ -143,6 +163,11 @@ private[chart] object ChartMap {
           )
         }
       }
+
+  private def fixJson(fix: Fix): Json =
+    val lat = round(fix.lat)
+    val lon = round(fix.lon)
+    Json.arr(lat, lon)
 
   private def round(value: Double): Json =
     Json.fromBigDecimal(BigDecimal(value).setScale(6, BigDecimal.RoundingMode.HALF_UP))

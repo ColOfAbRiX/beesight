@@ -333,7 +333,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       val input    = List("rgb(31, 119, 180)", "rgb(255, 215, 0)", "rgb(23, 190, 207)", "rgb(140, 86, 75)")
       val expected = List("rgb(31, 119, 180)", "rgb(133, 112, 0)", "rgb(16, 129, 141)", "rgb(140, 86, 75)")
 
-      val actual = input.map(ChartSeries.axisTextColor)
+      val actual = input.map(ChartStyle.axisTextColor)
 
       actual shouldBe expected
     }
@@ -1025,10 +1025,10 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
       "min"           -> bound._1.asJson,
       "max"           -> bound._2.asJson,
       "axisLine"      -> Json.obj("onZero" -> Json.False, "lineStyle" -> Json.obj("color" -> color.asJson)),
-      "axisLabel"     -> Json.obj("color" -> ChartSeries.axisTextColor(color).asJson),
+      "axisLabel"     -> Json.obj("color" -> ChartStyle.axisTextColor(color).asJson),
       "axisTick"      -> Json.obj("show" -> Json.False),
       "axisPointer"   -> Json.obj("label" -> Json.obj("show" -> Json.False)),
-      "nameTextStyle" -> Json.obj("color" -> ChartSeries.axisTextColor(color).asJson, "fontSize" -> 10.asJson),
+      "nameTextStyle" -> Json.obj("color" -> ChartStyle.axisTextColor(color).asJson, "fontSize" -> 10.asJson),
       "splitLine"     -> Json.obj("show" -> Json.False),
     )
 

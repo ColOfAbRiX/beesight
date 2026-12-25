@@ -19,7 +19,7 @@ final private[beesight] class OutputCsvWriter private (config: Config) {
     stream =>
       if !config.global.dryRun && config.command.stages.exists(_.producesProcessedCsv) then
         stream
-          .map(_._2)
+          .map { case (_, point) => point }
           .through(encodeUsingFirstHeaders(fullRows = true))
           .through(fs2.text.utf8.encode)
           .through(Files[IOConfig].writeAll(Fs2Path.fromNioPath(filePath)))

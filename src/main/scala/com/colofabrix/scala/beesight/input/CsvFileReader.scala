@@ -11,9 +11,6 @@ import java.nio.file.Path
  */
 private[beesight] object CsvFileReader {
 
-  private given ZipUnarchiver[IOConfig] =
-    ZipUnarchiver.make[IOConfig]()
-
   /**
    * Reads the header line (first non-empty, non-comment line) from a CSV or ZIP file, with trimmed fields
    */
@@ -75,7 +72,7 @@ private[beesight] object CsvFileReader {
       .readAll(Fs2Path.fromNioPath(filePath), 1024, Flags.Read)
       .through(ZipUnarchiver[IOConfig].unarchive)
       .head
-      .flatMap(_._2)
+      .flatMap { case (_, archiveEntry) => archiveEntry }
       .through(fs2.text.utf8.decode)
       .through(unixEol)
       .through(fs2.text.lines)
@@ -97,4 +94,7 @@ private[beesight] object CsvFileReader {
   private val unixEol: fs2.Pipe[IOConfig, String, String] =
     _.map(_.replace("\r\n", "\n"))
 
+
+  private given ZipUnarchiver[IOConfig] =
+    ZipUnarchiver.make[IOConfig]()
 }

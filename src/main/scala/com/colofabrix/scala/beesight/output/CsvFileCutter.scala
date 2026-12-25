@@ -26,113 +26,149 @@ final private[beesight] class CsvFileCutter private (config: Config) {
    * Cuts the given points and reports what was kept, for the metadata file.
    */
   def cutVector[A](points: Vector[RichRow[A]]): CutResult[A] =
-    val cut     = applyCutting(points)
-    val ratio   = if points.isEmpty then 1.0 else cut.size.toDouble / points.size
-    val applied = ratio >= config.dataCutterConfig.minRetainedPoints.value
+    val cut      = applyCutting(points)
+    val applied  = shouldApplyCut(points, cut)
+    val retained = retainedPoints(points, cut, applied)
+    val summary  = cutSummary(points, retained, applied)
 
-    val retained =
-      if applied then cut
-      else points.zipWithIndex.map { case (row, index) => (index.toLong, row) }
+    val rows = retained.map { case (_, row) => row }
 
-    CutResult(
-      summary = CutSummary(
-        applied = applied,
-        totalPoints = points.size.toLong,
-        retainedPoints = retained.size.toLong,
-        firstRetainedIndex =
-          retained
-            .headOption
-            .fold(0L)(_._1),
-        lastRetainedIndex =
-          retained
-            .lastOption
-            .fold(0L)(_._1),
-      ),
-      retained = retained.map(_._2),
+    CutResult(summary, rows)
+
+  private def shouldApplyCut[A](points: Vector[RichRow[A]], cut: Vector[Retained[A]]): Boolean =
+    val ratio =
+      if points.isEmpty then 1.0
+      else cut.size.toDouble / points.size
+
+    ratio >= config.dataCutterConfig.minRetainedPoints.value
+
+  private def retainedPoints[A](
+    points: Vector[RichRow[A]],
+    cut: Vector[Retained[A]],
+    applied: Boolean,
+  ): Vector[Retained[A]] =
+    if applied then
+      cut
+    else
+      points
+        .zipWithIndex
+        .map { case (row, index) =>
+          (index.toLong, row)
+        }
+
+  private def cutSummary[A](points: Vector[RichRow[A]], retained: Vector[Retained[A]], applied: Boolean): CutSummary =
+    val firstIndex =
+      retained
+        .headOption
+        .fold(0L) { case (index, _) => index }
+    val lastIndex =
+      retained
+        .lastOption
+        .fold(0L) { case (index, _) => index }
+
+    CutSummary(
+      applied = applied,
+      totalPoints = points.size.toLong,
+      retainedPoints = retained.size.toLong,
+      firstRetainedIndex = firstIndex,
+      lastRetainedIndex = lastIndex,
     )
 
   private def applyCutting[A](points: Vector[RichRow[A]]): Vector[Retained[A]] =
-    fs2.Stream
-      .emits(points)
+    fs2.Stream.emits(points)
       .zipWithNext
       .zipWithIndex
-      .mapAccumulate(CutterState.empty[A]) {
-        case (state, ((row, Some(_)), index)) =>
-          processPoint(state, row, index)
-        case (state, ((row, None), index)) =>
-          val (newState, toEmit) = processPoint(state, row, index)
-          (newState, newState.preBuffer.toVector ++ toEmit)
+      .mapAccumulate(CutterState.empty[A]) { case (state, ((row, nextRow), index)) =>
+        processStreamRow(state, row, nextRow, index)
       }
-      .flatMap { case (_, pointsToEmit) => fs2.Stream.emits(pointsToEmit) }
+      .flatMap { case (_, pointsToEmit) =>
+        fs2.Stream.emits(pointsToEmit)
+      }
       .toVector
 
+  private def processStreamRow[A](
+    state: CutterState[A],
+    row: RichRow[A],
+    nextRow: Option[RichRow[A]],
+    index: Long,
+  ): StreamState[A] =
+    val hasNextRow = nextRow.isDefined
+
+    if hasNextRow then
+      processPoint(state, row, index)
+    else
+      val (newState, emitted) = processPoint(state, row, index)
+      val flushed             = newState.preBuffer.toVector
+      (newState, flushed ++ emitted)
+
   private def processPoint[A](state: CutterState[A], row: RichRow[A], index: Long): StreamState[A] =
-    state.phase match
+    state.phase match {
       case CutterPhase.BeforeTakeoff => handleBeforeTakeoff(state, row, index)
       case CutterPhase.InFlight      => handleInFlight(state, row, index)
       case CutterPhase.AfterLanding  => handleAfterLanding(state, row, index)
       case CutterPhase.Done          => (state, Vector.empty)
+    }
 
   private def handleBeforeTakeoff[A](state: CutterState[A], row: RichRow[A], index: Long): StreamState[A] =
+    val events = row._1
     val takeoffDetected =
-      row
-        ._1
+      events
         .takeoff
         .map(_.index)
-        .exists(t => index >= t)
+        .exists(takeoffIndex => index >= takeoffIndex)
 
     val landingPassed =
-      row._1.takeoff.isEmpty &&
-      row
-        ._1
+      events.takeoff.isEmpty &&
+      events
         .landing
         .map(_.index)
-        .exists(l => index > l)
+        .exists(landingIndex => index > landingIndex)
 
     if takeoffDetected then
-      val keep =
-        config
-          .dataCutterConfig
-          .keepBeforeTakeoff
-          .value
-      val keptPoints =
-        state
-          .preBuffer
-          .toVector
-          .takeRight(keep)
-      val newState = CutterState[A](CutterPhase.InFlight, Queue.empty, afterLandingCount = 0)
-      (newState, keptPoints :+ ((index, row)))
+      val keepBefore     = config.dataCutterConfig.keepBeforeTakeoff.value
+      val bufferedPoints = state.preBuffer.toVector
+      val keptPoints     = bufferedPoints.takeRight(keepBefore)
+      val newState       = CutterState[A](CutterPhase.InFlight, Queue.empty, afterLandingCount = 0)
+      val currentPoint   = (index, row)
+      (newState, keptPoints :+ currentPoint)
     else if landingPassed then
       val keptPoints                = state.preBuffer.toVector
       val newState                  = CutterState[A](CutterPhase.AfterLanding, Queue.empty, afterLandingCount = 0)
       val (afterState, afterPoints) = handleAfterLanding(newState, row, index)
+
       (afterState, keptPoints ++ afterPoints)
     else
-      val updatedBuffer = state.preBuffer.enqueue((index, row))
+      val currentPoint  = (index, row)
+      val updatedBuffer = state.preBuffer.enqueue(currentPoint)
       val newState      = CutterState(state.phase, updatedBuffer, state.afterLandingCount)
+
       (newState, Vector.empty)
 
   private def handleInFlight[A](state: CutterState[A], row: RichRow[A], index: Long): StreamState[A] =
+    val events = row._1
     val isAfterLanding =
-      row
-        ._1
+      events
         .landing
         .map(_.index)
-        .exists(l => index > l)
+        .exists(landingIndex => index > landingIndex)
 
     if isAfterLanding then
       val newState = CutterState[A](CutterPhase.AfterLanding, Queue.empty, 0)
       handleAfterLanding(newState, row, index)
     else
-      (state, Vector((index, row)))
+      val currentPoint = (index, row)
+      (state, Vector(currentPoint))
 
   private def handleAfterLanding[A](state: CutterState[A], row: RichRow[A], index: Long): StreamState[A] =
-    if state.afterLandingCount >= config.dataCutterConfig.keepAfterLanding.value then
+    val keepAfter = config.dataCutterConfig.keepAfterLanding.value
+
+    if state.afterLandingCount >= keepAfter then
       val newState = CutterState(CutterPhase.Done, state.preBuffer, state.afterLandingCount)
       (newState, Vector.empty)
     else
-      val newState = CutterState(state.phase, state.preBuffer, state.afterLandingCount + 1)
-      (newState, Vector((index, row)))
+      val currentPoint = (index, row)
+      val newState     = CutterState(state.phase, state.preBuffer, state.afterLandingCount + 1)
+      (newState, Vector(currentPoint))
 
 }
 

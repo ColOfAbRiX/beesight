@@ -15,6 +15,8 @@ final class WorkingPaths private[beesight] (val inputFile: Path, val outputFile:
 
 object WorkingPaths {
 
+  private[beesight] final case class InputGlob(baseDir: Path, pattern: String)
+
   def apply(inputFile: Path): IOConfig[WorkingPaths] =
     computeOutputPath(inputFile).map(new WorkingPaths(inputFile, _))
 
@@ -70,11 +72,13 @@ object WorkingPaths {
       }
 
   private def outputPathFor(inputFile: Path, config: Config): Path =
-    val (inputBaseDir, _) = parseInputAsGlob(config.global.input)
+    val inputGlob        = parseInputAsGlob(config.global.input)
+    val inputBaseDir      = inputGlob.baseDir
     val parent            = Option(inputBaseDir.getParent).getOrElse(Paths.get("."))
     val inputDirName      = inputBaseDir.getFileName
     val relativePath      = inputBaseDir.relativize(inputFile.toAbsolutePath.normalize)
     val relativeDir       = Option(relativePath.getParent).getOrElse(Paths.get(""))
+
     val outputRoot =
       config
         .global
@@ -86,6 +90,7 @@ object WorkingPaths {
         .normalize
         .getParent
     val sameDirectory = outputRoot.toAbsolutePath.normalize == inputParent
+
     val resolved =
       if sameDirectory then
         outputRoot
@@ -117,7 +122,8 @@ object WorkingPaths {
         .toLowerCase
         .endsWith(".zip")
     then
-      Paths.get(name.substring(0, name.length - 4) + ".csv")
+      val baseName = name.substring(0, name.length - 4)
+      Paths.get(s"$baseName.csv")
     else
       inputFile.getFileName
 
@@ -125,12 +131,15 @@ object WorkingPaths {
    * True when the outputs are written into the input directory itself
    */
   private[beesight] def writesInPlace(config: Config): Boolean =
-    val (baseDir, _) = parseInputAsGlob(config.global.input)
+    val inputGlob = parseInputAsGlob(config.global.input)
+    val baseDir   = inputGlob.baseDir
+
     val outputRoot =
       config
         .global
         .output
         .getOrElse(Option(baseDir.getParent).getOrElse(Paths.get(".")))
+
     val normalized = outputRoot.toAbsolutePath.normalize
 
     normalized == baseDir.toAbsolutePath.normalize ||
@@ -162,25 +171,25 @@ object WorkingPaths {
         .endsWith("_output") ||
       Files.isRegularFile(file.resolveSibling(s"$stem.zip"))
 
-  private[beesight] def parseInputAsGlob(input: Path): (Path, String) =
+  private[beesight] def parseInputAsGlob(input: Path): InputGlob =
     val absoluteInput = input.toAbsolutePath.normalize
     val inputStr      = absoluteInput.toString
 
     if Files.isRegularFile(absoluteInput) then
       val parent = Option(absoluteInput.getParent).getOrElse(Paths.get("."))
-      (parent, absoluteInput.getFileName.toString)
+      InputGlob(parent, absoluteInput.getFileName.toString)
     else if Files.isDirectory(absoluteInput) then
-      (absoluteInput, "{*.csv,*.zip,**/*.csv,**/*.zip}")
+      InputGlob(absoluteInput, "{*.csv,*.zip,**/*.csv,**/*.zip}")
     else if inputStr.contains("*") || inputStr.contains("?") then
       val idx     = inputStr.indexWhere(c => c == '*' || c == '?')
       val lastSep = inputStr.lastIndexOf(FileSystems.getDefault.getSeparator, idx)
 
       if lastSep >= 0 then
-        (Paths.get(inputStr.substring(0, lastSep)), inputStr.substring(lastSep + 1))
+        InputGlob(Paths.get(inputStr.substring(0, lastSep)), inputStr.substring(lastSep + 1))
       else
-        (Paths.get(".").toAbsolutePath.normalize, inputStr)
+        InputGlob(Paths.get(".").toAbsolutePath.normalize, inputStr)
     else
       val parent = Option(absoluteInput.getParent).getOrElse(Paths.get("."))
-      (parent, absoluteInput.getFileName.toString)
+      InputGlob(parent, absoluteInput.getFileName.toString)
 
 }

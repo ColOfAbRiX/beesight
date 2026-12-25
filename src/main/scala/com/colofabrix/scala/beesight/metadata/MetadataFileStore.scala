@@ -42,6 +42,7 @@ object MetadataFileStore {
       .ask
       .flatMap { config =>
         val metrics = config.detectionConfig.metrics
+
         val updated =
           MetadataFile(
             version,

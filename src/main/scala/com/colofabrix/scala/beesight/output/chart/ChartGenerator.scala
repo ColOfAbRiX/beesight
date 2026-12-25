@@ -30,7 +30,8 @@ final private[beesight] class ChartGenerator private (config: Config) {
         chartHtml
           .getFileName
           .toString
-      val fileName = chartName.stripSuffix(".html") + ".csv"
+      val baseName = chartName.stripSuffix(".html")
+      val fileName = s"$baseName.csv"
 
       if config.command.stages.contains(Stage.Charts) && !config.global.dryRun then
         stream
@@ -73,6 +74,9 @@ final private[beesight] class ChartGenerator private (config: Config) {
 
 private[beesight] object ChartGenerator {
 
+  def apply(config: Config): ChartGenerator =
+    new ChartGenerator(config)
+
   private[chart] def alignMetrics(
     metrics: Option[Vector[FlightMetric]],
     times: Vector[Instant],
@@ -82,10 +86,9 @@ private[beesight] object ChartGenerator {
         case None       => Vector.empty
         case Some(from) =>
           val to = times.last
-          rows.filter(row => !row.time.isBefore(from) && !row.time.isAfter(to))
+          rows.filter { row =>
+            !row.time.isBefore(from) && !row.time.isAfter(to)
+          }
     }
-
-  def apply(config: Config): ChartGenerator =
-    new ChartGenerator(config)
 
 }
