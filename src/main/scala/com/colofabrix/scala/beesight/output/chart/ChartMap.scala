@@ -156,8 +156,8 @@ private[chart] object ChartMap {
       .flatMap { marker =>
         trackIndexOf(state, fixes, marker.time).map { index =>
           Json.obj(
-            "n" -> marker.name.asJson,
-            "i" -> index.asJson,
+            "id"         -> marker.id.asJson,
+            "i"          -> index.asJson,
             "c" -> marker.color.asJson,
             "g" -> Json.fromValues(marker.groups.toList.sorted.map(_.asJson)),
           )

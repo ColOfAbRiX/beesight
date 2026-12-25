@@ -117,7 +117,7 @@ Cut options are accepted by `jumpevents`, `analyse` and `cut` — the commands t
 |-------------------------|---------------------------------------------------------|---------|
 | `--keep-before-takeoff` | Number of points to keep before a detected takeoff      | `500`   |
 | `--keep-after-landing`  | Number of points to keep after a detected landing       | `500`   |
-| `--min-retain-points`   | Minimum fraction of points to retain (0.0–1.0); below it the file is kept uncut | `0.1` |
+| `--min-retain-points`   | Minimum fraction of points to retain (0.0-1.0); below it the file is kept uncut | `0.1` |
 
 Detection options are accepted by `jumpevents`, `analyse`, `cut`, `metrics` and `swoop`: they override the
 detection configuration (thresholds and window sizes) with a HOCON file or HOCON string, falling back to the

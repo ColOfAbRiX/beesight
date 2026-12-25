@@ -11,7 +11,7 @@ import java.time.{ Duration, Instant }
 private[chart] object ChartSeries {
 
   final private[chart] case class TraceSpec(
-    name: String,
+    id: String,
     values: Vector[Double],
     unit: String,
     color: String,
@@ -19,7 +19,7 @@ private[chart] object ChartSeries {
   )
 
   final private[chart] case class MarkerSpec(
-    name: String,
+    id: String,
     time: Instant,
     altitude: Double,
     symbol: String,
@@ -35,27 +35,27 @@ private[chart] object ChartSeries {
         val values = (select: FlightMetric => Double) => series.map(select)
 
         List(
-          TraceSpec("Altitude (m)", values(_.altitude), "m", blue, on = true),
-          TraceSpec("Vertical speed (m/s)", values(_.verticalSpeed), "m/s", orange, on = true),
-          TraceSpec("Horizontal speed (m/s)", values(_.horizontalSpeed), "m/s", green, on = false),
-          TraceSpec("Total speed (m/s)", values(_.totalSpeed), "m/s", red, on = false),
-          TraceSpec("Course (deg)", values(_.course), "deg", purple, on = false),
-          TraceSpec("Course rate (deg/s)", values(_.courseRate), "deg/s", brown, on = false),
-          TraceSpec("Glide ratio", values(_.glideRatio), "ratio / coeff", pink, on = false),
-          TraceSpec("Lift coefficient", values(_.liftCoefficient), "ratio / coeff", grey, on = false),
-          TraceSpec("Drag coefficient", values(_.dragCoefficient), "ratio / coeff", olive, on = false),
-          TraceSpec("Dive angle (deg)", values(_.diveAngle), "deg", cyan, on = false),
-          TraceSpec("Dive rate (deg/s)", values(_.diveRate), "deg/s", indigo, on = false),
-          TraceSpec("Turn rate (deg/s)", values(_.turnRate), "deg/s", gold, on = false),
-          TraceSpec("Acceleration H (m/s²)", values(_.acceleration.horizontal), "m/s²", teal, on = false),
-          TraceSpec("Acceleration V (m/s²)", values(_.acceleration.vertical), "m/s²", rose, on = false),
-          TraceSpec("Total energy (J/kg)", values(_.totalEnergy), "J/kg", sky, on = false),
+          TraceSpec("altitude", values(_.altitude), "m", blue, on = true),
+          TraceSpec("verticalSpeed", values(_.verticalSpeed), "m/s", orange, on = true),
+          TraceSpec("horizontalSpeed", values(_.horizontalSpeed), "m/s", green, on = false),
+          TraceSpec("totalSpeed", values(_.totalSpeed), "m/s", red, on = false),
+          TraceSpec("course", values(_.course), "deg", purple, on = false),
+          TraceSpec("courseRate", values(_.courseRate), "deg/s", brown, on = false),
+          TraceSpec("glideRatio", values(_.glideRatio), "ratio / coeff", pink, on = false),
+          TraceSpec("liftCoefficient", values(_.liftCoefficient), "ratio / coeff", grey, on = false),
+          TraceSpec("dragCoefficient", values(_.dragCoefficient), "ratio / coeff", olive, on = false),
+          TraceSpec("diveAngle", values(_.diveAngle), "deg", cyan, on = false),
+          TraceSpec("diveRate", values(_.diveRate), "deg/s", indigo, on = false),
+          TraceSpec("turnRate", values(_.turnRate), "deg/s", gold, on = false),
+          TraceSpec("accelerationH", values(_.acceleration.horizontal), "m/s²", teal, on = false),
+          TraceSpec("accelerationV", values(_.acceleration.vertical), "m/s²", rose, on = false),
+          TraceSpec("totalEnergy", values(_.totalEnergy), "J/kg", sky, on = false),
         )
 
       case None =>
         List(
-          TraceSpec("Altitude (m)", state.altitudes, "m", blue, on = true),
-          TraceSpec("Vertical speed (m/s)", state.velDs, "m/s", orange, on = true),
+          TraceSpec("altitude", state.altitudes, "m", blue, on = true),
+          TraceSpec("verticalSpeed", state.velDs, "m/s", orange, on = true),
         )
     }
 
@@ -63,10 +63,10 @@ private[chart] object ChartSeries {
     jumpMarkers(stages) ++ swoopMarkers(swoop)
 
   def legendJson(traces: List[TraceSpec]): Json =
-    val names = traces.map(_.name.asJson)
+    val names = traces.map(_.id.asJson)
     val selected =
       traces.map { trace =>
-        trace.name -> trace.on.asJson
+        trace.id -> trace.on.asJson
       }
 
     Json.obj(
@@ -95,20 +95,20 @@ private[chart] object ChartSeries {
     val jumpPoints = Set("jump")
 
     List(
-      jumpMarker("Takeoff", stages.takeoff, green, jumpPoints),
-      jumpMarker("Exit", stages.freefall, red, jumpPoints),
-      jumpMarker("Canopy", stages.canopy, purple, jumpPoints),
-      jumpMarker("Landing", stages.landing, brown, Set("jump", "swoop")),
+      jumpMarker("takeoff", stages.takeoff, green, jumpPoints),
+      jumpMarker("exit", stages.freefall, red, jumpPoints),
+      jumpMarker("canopy", stages.canopy, purple, jumpPoints),
+      jumpMarker("landing", stages.landing, brown, Set("jump", "swoop")),
     ).flatten
 
   private def jumpMarker(
-    name: String,
+    id: String,
     point: Option[EventPoint],
     color: String,
     groups: Set[String],
   ): Option[MarkerSpec] =
     point.map { event =>
-      MarkerSpec(name, event.time, event.altitude, jumpMarkerSymbol, color, groups)
+      MarkerSpec(id, event.time, event.altitude, jumpMarkerSymbol, color, groups)
     }
 
   private def swoopMarkers(swoop: Option[SwoopData]): List[MarkerSpec] =
@@ -118,15 +118,15 @@ private[chart] object ChartSeries {
         val toMsl = (point: EventPoint) => point.altitude + data.ground.value
 
         List(
-          swoopMarker("Dive point", data.divePoint, toMsl, orange),
-          swoopMarker("Turn initiation", data.turnInitiation, toMsl, pink),
-          swoopMarker("Rollout start", data.rolloutStart, toMsl, cyan),
-          swoopMarker("Bottom of turn", data.bottomOfTurn, toMsl, olive),
+          swoopMarker("divePoint", data.divePoint, toMsl, orange),
+          swoopMarker("turnInitiation", data.turnInitiation, toMsl, pink),
+          swoopMarker("rolloutStart", data.rolloutStart, toMsl, cyan),
+          swoopMarker("bottomOfTurn", data.bottomOfTurn, toMsl, olive),
         )
       }
 
-  private def swoopMarker(name: String, point: EventPoint, altitude: EventPoint => Double, color: String): MarkerSpec =
-    MarkerSpec(name, point.time, altitude(point), swoopMarkerSymbol, color, Set("swoop"))
+  private def swoopMarker(id: String, point: EventPoint, altitude: EventPoint => Double, color: String): MarkerSpec =
+    MarkerSpec(id, point.time, altitude(point), swoopMarkerSymbol, color, Set("swoop"))
 
   private def seriesEntryJson(trace: TraceSpec, index: Int, data: Json): Json =
     val color       = trace.color.asJson
@@ -135,7 +135,7 @@ private[chart] object ChartSeries {
     val lineStyle   = Json.obj("color" -> color, "width" -> lineWidth.asJson)
 
     Json.obj(
-      "name"        -> trace.name.asJson,
+      "name"        -> trace.id.asJson,
       "type"        -> "line".asJson,
       "symbol"      -> "none".asJson,
       "yAxisIndex"  -> index.asJson,
@@ -203,7 +203,7 @@ private[chart] object ChartSeries {
         .map(_.asJson)
 
     val labelPosition =
-      if marker.name == "Takeoff" then "right" else "bottom"
+      if marker.id == "takeoff" then "right" else "bottom"
 
     val label =
       Json.obj(
@@ -214,7 +214,7 @@ private[chart] object ChartSeries {
 
     val json =
       Json.obj(
-        "name"       -> marker.name.asJson,
+        "id"         -> marker.id.asJson,
         "value"      -> Json.arr(x.asJson, altitude.asJson),
         "symbol"     -> marker.symbol.asJson,
         "symbolSize" -> markerSize.asJson,

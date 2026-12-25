@@ -349,6 +349,9 @@
       __MEASURE__;
     </script>
     <script>
+      __LABELS__;
+    </script>
+    <script>
       __UNITS__;
     </script>
     <script>
@@ -413,6 +416,7 @@
           });
           var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
           var option = JSON.parse(await new Response(stream).text());
+          option = window.beesightLabels.normalizeOption(option);
           var chartTimes = option.times || [];
           window.chartTimes = chartTimes;
           delete option.times;

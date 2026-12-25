@@ -809,7 +809,7 @@
         text +=
           ' · measured ' +
           Number((state.heldRange.low * factors.height).toFixed(0)) +
-          '–' +
+          '-' +
           Number((state.heldRange.high * factors.height).toFixed(0)) +
           ' ' +
           units().heightUnit;

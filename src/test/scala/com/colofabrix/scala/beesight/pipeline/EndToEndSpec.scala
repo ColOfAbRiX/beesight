@@ -261,7 +261,7 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
       .getOrElse(Nil)
       .flatMap(_.hcursor.downField("data").as[List[Json]].getOrElse(Nil))
       .filter(_.isObject)
-      .filter(_.hcursor.get[String]("name").contains("Landing"))
+      .filter(_.hcursor.get[String]("id").contains("landing"))
       .flatMap(_.hcursor.downField("value").as[List[Double]].toOption)
       .headOption
       .flatMap(_.lift(1))
@@ -272,7 +272,7 @@ class EndToEndSpec extends AnyFreeSpec with Matchers {
       .downField("series")
       .as[List[Json]]
       .getOrElse(Nil)
-      .find(_.hcursor.get[String]("name").contains("Altitude (m)"))
+      .find(_.hcursor.get[String]("name").contains("altitude"))
       .flatMap(_.hcursor.downField("data").as[List[Json]].toOption)
       .flatMap(_.filter(_.isArray).lastOption)
       .flatMap(_.asArray.flatMap(_.lift(1)))

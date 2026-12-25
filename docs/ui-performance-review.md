@@ -6,11 +6,11 @@ Scope: the generated single-file report (browser JS/CSS/HTML, 2.23 MB page) on `
 
 | Area | Evidence | Cause |
 |---|---|---|
-| Page boot 997 ms; 610 ms long task | CDP: `initChart` 492–610 ms: initial `setOption` 222 ms, `applyPoints` 72 ms, `applyAxes` 40 ms, separate guide-line `setOption` 43 ms, `setMode` 125 ms; async scoring positions repaint 83 ms | Four redundant chart `setOption` passes at boot; guides and tooltip applied separately; positions decoded eagerly |
-| Timeline hover 43 ms avg / 117 ms max per frame; 65 ms long task each frame | Tooltip observer `MutationObserver(body childList/subtree)` rescanned the whole document (`labelsOf` 50–123 ms per render) on tooltip DOM updates | `tooltips.js` full-document `apply()` per mutation |
-| Data tab first open 560 ms, revisit 430–605 ms, units switch 775–1090 ms | CDP `fit` forced layout 271–316 ms; tooltip scan 50–63 ms; render 48–103 ms | 5,474-row table without containment; timestamps/units re-parsed per render; whole-document tooltip rescan after `innerHTML` |
+| Page boot 997 ms; 610 ms long task | CDP: `initChart` 492-610 ms: initial `setOption` 222 ms, `applyPoints` 72 ms, `applyAxes` 40 ms, separate guide-line `setOption` 43 ms, `setMode` 125 ms; async scoring positions repaint 83 ms | Four redundant chart `setOption` passes at boot; guides and tooltip applied separately; positions decoded eagerly |
+| Timeline hover 43 ms avg / 117 ms max per frame; 65 ms long task each frame | Tooltip observer `MutationObserver(body childList/subtree)` rescanned the whole document (`labelsOf` 50-123 ms per render) on tooltip DOM updates | `tooltips.js` full-document `apply()` per mutation |
+| Data tab first open 560 ms, revisit 430-605 ms, units switch 775-1090 ms | CDP `fit` forced layout 271-316 ms; tooltip scan 50-63 ms; render 48-103 ms | 5,474-row table without containment; timestamps/units re-parsed per render; whole-document tooltip rescan after `innerHTML` |
 | Swoop tab first open 640 ms; 40 hover moves 346 ms | Render built 8 charts with redundant `resize()` + `getOption()` deep clones; hover cloned `getOption()` per move per panel | `swoop-plots.js` render/hover paths |
-| Polarity: East (`Polar`) tab open 333 ms, range select 115–136 ms, resize recompute | `draw()` called `compute()` and repainted while tab hidden; resize handler computed twice; tooltip scans | `polar.js` eager/hidden work |
+| Polarity: East (`Polar`) tab open 333 ms, range select 115-136 ms, resize recompute | `draw()` called `compute()` and repainted while tab hidden; resize handler computed twice; tooltip scans | `polar.js` eager/hidden work |
 | Wind mode/range 81 / 66 / 154 / 193 ms | `corrections()` called `tableForMode()` (filter+slice+sort of up to 16 levels) per sample (5,474×); wind apply repainted hidden Data/Swoop/Polar | `wind.js`, fan-out renders |
 | Code structure | Unit factors/physics/format helpers duplicated in 7 modules; `syncTableUnits` lived in `swoop-plots.js` (missing when no swoop); dead duplicate `percentile`; duplicate/stale tooltip key | Structural drift |
 
@@ -78,5 +78,5 @@ Structural changes delivered: one shared `units.js` module (units, factors, ISA 
 - `chart-init.js` (~1,055 lines) still owns interaction state plus chart API; `swoop-plots.js` (~1,036 lines) still mixes plot option building and cursor linking.
 - Duplicate render/resize listeners remain in Wind/Polar altitude-strip paths (Polar/Wind units handlers and altitude-strip's own `beesight-units` render); a single units/resize dispatcher per strip would remove double paints. `chartKit.gunzipBase64` could dedupe the four decompression copies.
 - Per-mousemove swoop `showTip` across 8 panels and Data table full layout (~270 ms `fit`) remain; data virtualization or viewport windowing is the next Data scaling step.
-- Map hidden full-track redraw on every lock sync; Timeline `applyAxes` per-frame overhead; remaining scoring positions eager decode (~40–80 ms boot).
+- Map hidden full-track redraw on every lock sync; Timeline `applyAxes` per-frame overhead; remaining scoring positions eager decode (~40-80 ms boot).
 - Pre-existing Swoop tooltip label mismatch and polar range harness failures need their own fix (not introduced here).

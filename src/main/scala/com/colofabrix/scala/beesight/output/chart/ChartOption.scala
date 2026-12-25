@@ -77,8 +77,6 @@ private[chart] object ChartOption {
   private def ariaJson: Json =
     Json.obj(
       "enabled" -> Json.True,
-      "description" ->
-      "Traces of altitude, speeds, coefficients and flight metrics over elapsed time, with detected event markers.".asJson,
     )
 
   private def gridJson(traces: List[ChartSeries.TraceSpec]): Json =
@@ -103,7 +101,6 @@ private[chart] object ChartOption {
       Json.obj(
         "type"         -> "value".asJson,
         "position"     -> "bottom".asJson,
-        "name"         -> "Time from exit (mm:ss)".asJson,
         "nameLocation" -> "middle".asJson,
         "nameGap"      -> 24.asJson,
         "min"          -> 0.0.asJson,

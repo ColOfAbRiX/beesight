@@ -43,6 +43,26 @@ function initSwoopPlots(payload) {
     });
   }
 
+  /** Degrees unwrapped so a heading that crosses north draws one continuous line. */
+  function unwrapDegrees(values) {
+    var offset = 0;
+    var previous = null;
+    return values.map(function (value) {
+      if (previous !== null) {
+        var step = value - previous;
+        if (step > 180) offset -= 360;
+        else if (step < -180) offset += 360;
+      }
+      previous = value;
+      return value + offset;
+    });
+  }
+
+  /** The drawn heading can sit outside 0-360; reads show the real compass value. */
+  function normaliseDegrees(value) {
+    return ((value % 360) + 360) % 360;
+  }
+
   function axis(name) {
     return {
       type: 'value',
@@ -82,7 +102,9 @@ function initSwoopPlots(payload) {
       if (!params || params.length === 0) return '';
       var lines = [xName + ': ' + sig4(params[0].axisValue)];
       params.forEach(function (item) {
-        lines.push(item.marker + item.seriesName + ': ' + sig4(item.value[1]));
+        var value = item.value[1];
+        if (item.seriesName === 'Heading (deg)') value = normaliseDegrees(value);
+        lines.push(item.marker + item.seriesName + ': ' + sig4(value));
       });
       return lines.join('<br/>');
     };
@@ -265,7 +287,7 @@ function initSwoopPlots(payload) {
       xData = altitude;
       xName = 'Altitude (' + hUnit + ')';
       yName = 'Heading (deg)';
-      series = [line('Heading (deg)', '#8c564b', xData, payload.course)];
+      series = [line('Heading (deg)', '#8c564b', xData, unwrapDegrees(payload.course))];
     }
 
     series.forEach(function (item) {

@@ -60,41 +60,36 @@ private[chart] object ChartSwoopPlots {
       val dist      = distances(rows, landing - window.from)
       val path      = groundPath(state, rows, landing - window.from)
 
-
       val markColours =
         ChartSeries.markerSpecs(state.stages, Some(swoop))
-          .map(spec => spec.name -> spec.color)
+          .map(spec => spec.id -> spec.color)
           .toMap
-      val fallbackColour = markColours.getOrElse("Landing", "rgb(214, 39, 40)")
-
+      val fallbackColour = markColours.getOrElse("landing", "rgb(214, 39, 40)")
 
       val markPositions =
         List(
-          (swoop.divePoint, "Dive point"),
-          (swoop.turnInitiation, "Turn initiation"),
-          (swoop.rolloutStart, "Rollout start"),
-          (swoop.bottomOfTurn, "Bottom of turn"),
-          (swoop.stop, "Landing"),
+          (swoop.divePoint, "divePoint"),
+          (swoop.turnInitiation, "turnInitiation"),
+          (swoop.rolloutStart, "rolloutStart"),
+          (swoop.bottomOfTurn, "bottomOfTurn"),
+          (swoop.stop, "landing"),
         )
-        .map { case (point, name) =>
+        .map { case (point, id) =>
           val index  = positionOf(metrics, point.time) - window.from
-          val colour = markColours.getOrElse(name, fallbackColour)
+          val colour = markColours.getOrElse(id, fallbackColour)
           index -> colour
         }
         .filter { case (index, _) =>
           index > 0 && index < rows.size
         }
 
-
       val markEntries =
         markPositions.map { case (index, colour) =>
           markJson(index, colour)
         }
 
-
       val speedFromIndex =
         math.max(0, math.min(rows.size - 1, swoop.maxHorizontalSpeed.idx.toInt - idxOffset - window.from))
-
 
       val altitudes =
         rows.map { row =>

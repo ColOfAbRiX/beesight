@@ -1003,7 +1003,7 @@
     var model = result.model;
     var rows = [
       ['Samples', grouped(result.samples.length) + ' of ' + grouped(result.stageCount) + ' steady'],
-      ['Range', clockText(result.range.from) + '–' + clockText(result.range.to) + ' from exit'],
+      ['Range', clockText(result.range.from) + '-' + clockText(result.range.to) + ' from exit'],
       ['Mean altitude', altitudeText(coeffs.altitude)],
       ['L/D', fixed(model.maxLD, 1)],
       ['Min drag', fixed(model.cd0, 2)],

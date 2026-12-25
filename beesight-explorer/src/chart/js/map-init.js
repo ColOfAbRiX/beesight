@@ -216,7 +216,7 @@ window.showTrackMap = function () {
   new Response(stream)
     .text()
     .then(function (text) {
-      window.trackMap = initTrackMap(JSON.parse(text));
+      window.trackMap = initTrackMap(window.beesightLabels.normalizeMap(JSON.parse(text)));
       if (typeof window.syncMapWindow === 'function') window.syncMapWindow();
       return null;
     })

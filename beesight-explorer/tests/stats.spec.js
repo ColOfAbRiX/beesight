@@ -11,6 +11,7 @@ test('Stats shows vital figures and follows the Settings height unit', async ({ 
   await expect(page.locator('#stats-vital')).toContainText('Exit altitude');
   await expect(page.locator('#stats-vital')).toContainText('Deployment height (AGL)');
   await expect(page.locator('#stats-vital')).toContainText('Time in freefall');
+  await expect(page.locator('#stats-vital')).not.toContainText('[object Object]');
 
   const before = await page.locator('#stats-vital [data-m]').first().textContent();
   await openTab(page, 'settings');
