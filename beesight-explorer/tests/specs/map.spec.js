@@ -1,5 +1,17 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab } from './flight-view.js';
+import { openFlightView, openTab, expectedMarkerLabels } from '../support/flight-view.js';
+
+/** Reads the map zoom until two consecutive reads agree, so fit animations are never raced. */
+async function settledZoom(page) {
+  let previous = null;
+  for (let attempt = 0; attempt < 24; attempt += 1) {
+    await page.waitForTimeout(250);
+    const zoom = await page.evaluate(() => window.mapValues().zoom);
+    if (previous !== null && zoom === previous) return zoom;
+    previous = zoom;
+  }
+  return previous;
+}
 
 test('Maps draws the offline track, pins and stage buttons', async ({ page }) => {
   const pageErrors = await openFlightView(page);
@@ -7,7 +19,8 @@ test('Maps draws the offline track, pins and stage buttons', async ({ page }) =>
   await page.waitForFunction(() => window.mapValues && window.mapValues().loaded);
 
   const map = await page.evaluate(() => window.mapValues());
-  expect(map.pins).toBe(8);
+  const expected = await expectedMarkerLabels(page);
+  expect(map.pins).toBe(expected.all.length);
   expect(map.lines.length).toBeGreaterThanOrEqual(2);
   expect(map.window.stages).toBe(true);
   await expect(page.locator('#tab-maps canvas').first()).toBeVisible();
@@ -38,6 +51,7 @@ test('Maps toggles stage colours and fits the flight sections', async ({ page })
   const pageErrors = await openFlightView(page);
   await openTab(page, 'maps');
   await page.waitForFunction(() => window.mapValues && window.mapValues().loaded);
+  await settledZoom(page);
   const initial = await page.evaluate(() => window.mapValues());
   const initialColours = initial.lines.map((line) => line.color);
 
@@ -56,19 +70,19 @@ test('Maps toggles stage colours and fits the flight sections', async ({ page })
   await expect.poll(async () => (await page.evaluate(() => window.mapValues())).lines.length).toBe(initial.lines.length);
 
   await page.locator('#map-fit-all').click();
-  const allZoom = await expect
-    .poll(async () => (await page.evaluate(() => window.mapValues())).zoom)
-    .not.toBe(initial.zoom)
-    .then(() => page.evaluate(() => window.mapValues().zoom));
+  const allZoom = await settledZoom(page);
+  expect(allZoom).not.toBe(initial.zoom);
+
   await page.locator('#map-fit-jump').click();
-  await expect.poll(async () => (await page.evaluate(() => window.mapValues())).zoom).toBe(initial.zoom);
+  expect(await settledZoom(page)).toBe(initial.zoom);
+
   await page.locator('#map-fit-canopy').click();
-  const canopyZoom = await expect
-    .poll(async () => (await page.evaluate(() => window.mapValues())).zoom)
-    .toBeGreaterThan(allZoom)
-    .then(() => page.evaluate(() => window.mapValues().zoom));
+  const canopyZoom = await settledZoom(page);
+  expect(canopyZoom).toBeGreaterThan(allZoom);
+
   await page.locator('#map-fit-freefall').click();
-  await expect.poll(async () => (await page.evaluate(() => window.mapValues())).zoom).toBeGreaterThan(allZoom);
+  const freefallZoom = await settledZoom(page);
+  expect(freefallZoom).toBeGreaterThan(allZoom);
   expect(canopyZoom).toBeGreaterThan(allZoom);
   expect(pageErrors).toEqual([]);
 });

@@ -29,7 +29,7 @@ export default [
     },
   },
   {
-    files: ['tests/**/*.js', 'playwright.config.js', 'scripts/**/*.mjs', 'tests/flight-view.js', 'eslint.config.js'],
+    files: ['tests/**/*.js', 'playwright.config.js', 'scripts/**/*.mjs', 'tests/support/flight-view.js', 'eslint.config.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

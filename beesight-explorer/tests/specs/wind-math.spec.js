@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab } from './flight-view.js';
+import { openFlightView, openTab } from '../support/flight-view.js';
 
 const SERIES = {
   altitude: 'Altitude (m)',

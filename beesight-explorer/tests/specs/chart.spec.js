@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab, chartInformation, tabNames } from './flight-view.js';
+import { openFlightView, openTab, chartInformation, expectedMarkerLabels, tabNames } from '../support/flight-view.js';
 
 test('the flight view opens Timeline with its chart, legend and jump markers', async ({ page }) => {
   const pageErrors = await openFlightView(page);
@@ -7,11 +7,11 @@ test('the flight view opens Timeline with its chart, legend and jump markers', a
   await expect(page).toHaveTitle(/^Beesight · .+\.csv$/);
   await expect(page.locator('#chart canvas').first()).toBeVisible();
   const chart = await chartInformation(page);
+  const expected = await expectedMarkerLabels(page);
 
   expect(chart.seriesCount).toBe(15);
   expect(chart.legendNames).toContain('Altitude (m)');
-  expect(chart.markers).toEqual(expect.arrayContaining(['Takeoff', 'Exit', 'Canopy', 'Turn initiation', 'Landing']));
-  expect(chart.markers.length).toBeGreaterThanOrEqual(8);
+  expect([...chart.markers].sort()).toEqual([...expected.all].sort());
   expect(chart.mode).toBe('z');
 
   await page.locator('#pill-measure').click();

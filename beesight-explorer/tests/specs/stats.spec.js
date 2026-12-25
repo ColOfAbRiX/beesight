@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab } from './flight-view.js';
+import { openFlightView, openTab } from '../support/flight-view.js';
 
 test('Stats shows vital figures and follows the Settings height unit', async ({ page }) => {
   const pageErrors = await openFlightView(page);

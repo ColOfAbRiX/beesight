@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab, chartInformation } from './flight-view.js';
+import { openFlightView, openTab, chartInformation, expectedMarkerLabels } from '../support/flight-view.js';
 
 test('Settings controls units, point visibility and the timeline lock', async ({ page }) => {
   const pageErrors = await openFlightView(page);
   await openTab(page, 'settings');
+  const expected = await expectedMarkerLabels(page);
 
   await expect(page.locator('#unit-height')).toHaveValue('ft');
   await expect(page.locator('#unit-speed')).toHaveValue('mph');
@@ -13,9 +14,9 @@ test('Settings controls units, point visibility and the timeline lock', async ({
   await page.locator('#swoop-points-toggle').uncheck();
   await expect.poll(async () => (await chartInformation(page)).markers.length).toBe(0);
   await page.locator('#points-toggle').check();
-  await expect.poll(async () => (await chartInformation(page)).markers.length).toBe(4);
+  await expect.poll(async () => (await chartInformation(page)).markers.length).toBe(expected.jump.length);
   await page.locator('#swoop-points-toggle').check();
-  await expect.poll(async () => (await chartInformation(page)).markers.length).toBe(8);
+  await expect.poll(async () => (await chartInformation(page)).markers.length).toBe(expected.all.length);
 
   await page.locator('#unit-height').selectOption('m');
   await page.locator('#unit-speed').selectOption('km/h');

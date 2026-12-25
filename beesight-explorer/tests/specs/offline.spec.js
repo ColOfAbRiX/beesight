@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab } from './flight-view.js';
+import { openFlightView, openTab, expectedMarkerLabels } from '../support/flight-view.js';
 
 test('the flight view stays usable with every external request blocked', async ({ page }) => {
   const externalRequests = [];
@@ -11,8 +11,9 @@ test('the flight view stays usable with every external request blocked', async (
   await openTab(page, 'maps');
   await page.waitForFunction(() => window.mapValues && window.mapValues().loaded);
   const map = await page.evaluate(() => window.mapValues());
+  const expected = await expectedMarkerLabels(page);
   expect(map.tiles).toBe(0);
-  expect(map.pins).toBe(8);
+  expect(map.pins).toBe(expected.all.length);
   expect(map.lines.length).toBeGreaterThanOrEqual(2);
 
   await openTab(page, 'wind');
