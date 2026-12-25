@@ -330,7 +330,7 @@ private[beesight] object ChartHtml {
        |    <div class="toolbar" id="polar-wind-row">${windChip("polar")}</div>
        |    <div class="card" id="polar-calibration">
        |      <h3>Coefficient model</h3>
-       |      <p class="card-note">Assumed jumper mass and planform area turn speed into lift and drag coefficients. This is not the fitted polar.</p>
+       |      <p class="card-note">Assumed jumper mass and planform area turn speed into lift and drag coefficients. Min drag, max L/D and max lift set the model curve on both graphs.</p>
        |      <div class="pill-row" style="margin:6px 0;">
        |        <button class="pill mode-z active" id="polar-source-auto">Auto fit</button>
        |        <button class="pill mode-z" id="polar-source-manual">Manual</button>

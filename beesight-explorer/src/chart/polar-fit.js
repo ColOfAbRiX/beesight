@@ -1,45 +1,9 @@
 /**
- * Pure aerodynamic model for the Aerodynamics tab: glide polar fit, calibration numbers,
+ * Pure aerodynamic model for the Aerodynamics tab: coefficient calibration, model curve,
  * operating points and wind-corrected glide geometry. No DOM, chart or page state here.
  */
 (function () {
   var GRAVITY = window.beesightUnits.GRAVITY;
-
-  function fitPolar(samples) {
-    var s11 = 0;
-    var s12 = 0;
-    var s22 = 0;
-    var s1y = 0;
-    var s2y = 0;
-    var count = 0;
-    var vMin = Infinity;
-    var vMax = -Infinity;
-    samples.forEach(function (sample) {
-      var v = sample.v;
-      if (!(v > 0) || !(sample.vh > 0)) return;
-      var v2 = v * v;
-      var x1 = v2;
-      var x2 = 1 / v2;
-      var y = sample.vs / sample.vh;
-      if (!isFinite(x1) || !isFinite(x2) || !isFinite(y)) return;
-      s11 += x1 * x1;
-      s12 += x1 * x2;
-      s22 += x2 * x2;
-      s1y += x1 * y;
-      s2y += x2 * y;
-      count += 1;
-      if (v < vMin) vMin = v;
-      if (v > vMax) vMax = v;
-    });
-    if (count < 12) return { error: 'fewer than 12 steady samples' };
-    if (!(vMax - vMin >= 2)) return { error: 'speed range too narrow' };
-    var det = s11 * s22 - s12 * s12;
-    if (!(det > 0)) return { error: 'fit is not a glide polar (A or B not positive)' };
-    var a = (s22 * s1y - s12 * s2y) / det;
-    var b = (s11 * s2y - s12 * s1y) / det;
-    if (!(a > 0) || !(b > 0)) return { error: 'fit is not a glide polar (A or B not positive)' };
-    return { a: a, b: b, count: count };
-  }
 
   function bestGlideSpeed(fit) {
     return Math.pow(fit.b / fit.a, 0.25);
@@ -90,13 +54,27 @@
     return measuredCalibration(samples);
   }
 
-  function curveFromCalibration(calibration) {
+  /** The glide-polar model `tan gamma = A v^2 + B / v^2` that a coefficient calibration (min drag, max L/D) implies. */
+  function modelFromCalibration(calibration, coeffs) {
+    if (!calibration || !coeffs) return null;
+    var cd0 = calibration.cd0;
+    var maxLD = calibration.maxLD;
+    if (!(cd0 > 0) || !(maxLD > 0)) return null;
+    if (!(coeffs.mass > 0) || !(coeffs.area > 0) || !(coeffs.rho > 0)) return null;
+    var k = 1 / (maxLD * maxLD * 4 * cd0);
+    var scale = (2 * coeffs.mass * GRAVITY) / (coeffs.rho * coeffs.area);
+    if (!(scale > 0)) return null;
+    return { a: cd0 / scale, b: k * scale, cd0: cd0, k: k, maxLD: maxLD };
+  }
+
+  function curveFromCalibration(calibration, clTop) {
     if (!calibration) return [];
     var m = 1 / calibration.maxLD;
     var a = (m * m) / (4 * calibration.cd0);
+    var top = isFinite(clTop) && clTop > 0 ? clTop : calibration.clMax;
     var points = [];
     for (var i = 0; i <= 60; i++) {
-      var cl = (calibration.clMax * i) / 60;
+      var cl = (top * i) / 60;
       points.push([calibration.cd0 + a * cl * cl, cl]);
     }
     return points;
@@ -133,12 +111,6 @@
       }
     }
     return best;
-  }
-
-  function withFitCoefficients(coeffs, fit) {
-    if (!coeffs || !fit) return;
-    coeffs.cd0 = (2 * fit.a * coeffs.mass * GRAVITY) / (coeffs.rho * coeffs.area);
-    coeffs.k = (fit.b * coeffs.rho * coeffs.area) / (2 * coeffs.mass * GRAVITY);
   }
 
   function describe(fit, coeffs, v) {
@@ -207,7 +179,9 @@
 
   function percentile(values, fraction) {
     if (values.length === 0) return NaN;
-    var sorted = values.slice().sort(function (a, b) { return a - b; });
+    var sorted = values.slice().sort(function (a, b) {
+      return a - b;
+    });
     var index = (sorted.length - 1) * fraction;
     var low = Math.floor(index);
     var high = Math.ceil(index);
@@ -216,7 +190,6 @@
   }
 
   window.polarFit = {
-    fitPolar: fitPolar,
     bestGlideSpeed: bestGlideSpeed,
     minSinkSpeed: minSinkSpeed,
     glideRatio: glideRatio,
@@ -224,9 +197,9 @@
     geometryAt: geometryAt,
     measuredCalibration: measuredCalibration,
     autoCalibration: autoCalibration,
+    modelFromCalibration: modelFromCalibration,
     curveFromCalibration: curveFromCalibration,
     intoWindPoint: intoWindPoint,
-    withFitCoefficients: withFitCoefficients,
     describe: describe,
     operatingPoints: operatingPoints,
     percentile: percentile,
