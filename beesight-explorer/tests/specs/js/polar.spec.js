@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab } from '../support/flight-view.js';
+import { openFlightView, openTab } from '../../support/flight-view.js';
 
 test('Aerodynamics draws a fitted polar and switches between views', async ({ page }) => {
   const pageErrors = await openFlightView(page);

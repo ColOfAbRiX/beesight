@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab, expectedMarkerLabels } from '../support/flight-view.js';
+import { openFlightView, openTab, expectedMarkerLabels } from '../../support/flight-view.js';
 
 test('the flight view stays usable with every external request blocked', async ({ page }) => {
   const externalRequests = [];

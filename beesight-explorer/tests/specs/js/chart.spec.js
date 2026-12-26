@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab, chartInformation, expectedMarkerLabels, tabNames } from '../support/flight-view.js';
+import { openFlightView, openTab, chartInformation, expectedMarkerLabels, tabNames } from '../../support/flight-view.js';
 
 test('the flight view opens Timeline with its chart, legend and jump markers', async ({ page }) => {
   const pageErrors = await openFlightView(page);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab } from '../support/flight-view.js';
+import { openFlightView, openTab } from '../../support/flight-view.js';
 
 async function lockState(page) {
   return page.evaluate(() => {

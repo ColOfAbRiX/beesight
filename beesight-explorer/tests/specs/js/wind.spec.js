@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab } from '../support/flight-view.js';
+import { openFlightView, openTab } from '../../support/flight-view.js';
 
 test('Wind correction applies and removes stored layered and uniform winds', async ({ page }) => {
   const pageErrors = await openFlightView(page);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab, tabNames } from '../support/flight-view.js';
+import { openFlightView, openTab, tabNames } from '../../support/flight-view.js';
 
 /**
  * Ported from the tooltips coverage probe: every visible control explains itself — either with a

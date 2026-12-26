@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab } from '../support/flight-view.js';
+import { openFlightView, openTab } from '../../support/flight-view.js';
 
 test('Aerodynamics controls change stage, steady filter and calibration', async ({ page }) => {
   const pageErrors = await openFlightView(page);

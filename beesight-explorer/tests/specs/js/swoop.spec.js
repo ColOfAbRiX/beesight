@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab } from '../support/flight-view.js';
+import { openFlightView, openTab } from '../../support/flight-view.js';
 
 test('Swoop renders the eight plots and expands one plot to close it with Escape', async ({ page }) => {
   const pageErrors = await openFlightView(page);

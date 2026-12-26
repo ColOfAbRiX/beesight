@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFlightView, openTab, expectedMarkerLabels } from '../support/flight-view.js';
+import { openFlightView, openTab, expectedMarkerLabels } from '../../support/flight-view.js';
 
 /** Reads the map zoom until two consecutive reads agree, so fit animations are never raced. */
 async function settledZoom(page) {
