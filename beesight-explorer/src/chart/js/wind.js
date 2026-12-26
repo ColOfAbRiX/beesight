@@ -22,6 +22,7 @@
 
   var SPEED_SERIES = 'Horizontal speed (m/s)';
   var TOTAL_SERIES = 'Total speed (m/s)';
+  var windChips = [];
   var LIFT_SERIES = 'Lift coefficient';
   var DRAG_SERIES = 'Drag coefficient';
   var ALTITUDE_SERIES = 'Altitude (m)';
@@ -278,7 +279,9 @@
       window.applySwoopWind(corrected ? corrected.horizontal : null, corrected ? corrected.total : null);
     }
     state.active = !!corrected;
-    refreshChips();
+    windChips.forEach(function (chip) {
+      chip.refresh(state);
+    });
     window.dispatchEvent(new Event('beesight-wind'));
   }
 
@@ -297,14 +300,6 @@
     node.textContent = text || '';
     node.hidden = !text;
     node.classList.toggle('wind-notice-info', tone === 'info');
-  }
-
-  function refreshChips() {
-    document.querySelectorAll('.wind-chip').forEach(function (chip) {
-      chip.hidden = state.mode === 'none';
-      chip.textContent = state.active ? 'Wind correction' : 'Apply wind correction';
-      chip.classList.toggle('off', !state.active);
-    });
   }
 
   //  Wind tab controls  //
@@ -439,7 +434,9 @@
       applyToPage(true);
     }
     syncEditors();
-    refreshChips();
+    windChips.forEach(function (chip) {
+      chip.refresh(state);
+    });
     refreshToolState();
     if (previous !== mode && tool.ready && tool.band && (mode === 'single' || mode === 'layered')) {
       storeSelection();
@@ -1227,11 +1224,17 @@
       });
     }
 
+    document.querySelectorAll('.wind-chip-host').forEach(function (host) {
+      windChips.push(
+        window.windChip.create({
+          host: host,
+          tabId: host.dataset.windChip,
+          onChange: toggleCorrection,
+        }),
+      );
+    });
     var toggle = document.getElementById('wind-toggle');
     if (toggle) toggle.addEventListener('click', toggleCorrection);
-    document.addEventListener('click', function (event) {
-      if (event.target && event.target.closest && event.target.closest('.wind-chip')) toggleCorrection();
-    });
 
     var fetchButton = document.getElementById('wind-fetch');
     if (fetchButton) fetchButton.addEventListener('click', onFetch);
@@ -1250,7 +1253,9 @@
     }
 
     syncEditors();
-    refreshChips();
+    windChips.forEach(function (chip) {
+      chip.refresh(state);
+    });
     refreshToolState();
     fitStatsText();
 

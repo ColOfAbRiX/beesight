@@ -32,7 +32,7 @@
         <span class="toolbar-sep" aria-hidden="true"></span>
         <button id="pill-exit" class="pill set">Set Exit time (X)</button>
         <button id="pill-ground" class="pill set">Set Ground (N)</button>
-        <button type="button" class="wind-chip" data-wind-chip="swoop" hidden>Apply wind correction</button>
+        <div class="wind-chip-host" data-wind-chip="swoop"></div>
         <div id="timeline-sections" class="sections"></div>
       </div>
       <div id="chart"></div>
@@ -130,7 +130,7 @@
         </div>
         <div id="polar-right">
           <div class="toolbar" id="polar-wind-row">
-            <button type="button" class="wind-chip" data-wind-chip="polar" hidden>Apply wind correction</button>
+            <div class="wind-chip-host" data-wind-chip="polar"></div>
           </div>
           <div class="card" id="polar-calibration">
             <h3>Coefficient model</h3>
@@ -232,7 +232,7 @@
         <div id="data-columns"></div>
         <div id="data-pills-row">
           <div id="data-pills"></div>
-          <button type="button" class="wind-chip" data-wind-chip="data" hidden>Apply wind correction</button>
+          <div class="wind-chip-host" data-wind-chip="data"></div>
         </div>
         <div id="data-table-wrap"></div>
       </div>
@@ -377,6 +377,9 @@
     </script>
     <script>
       __WIND_FIT__;
+    </script>
+    <script>
+      __WIND_CHIP__;
     </script>
     <script>
       __WIND__;

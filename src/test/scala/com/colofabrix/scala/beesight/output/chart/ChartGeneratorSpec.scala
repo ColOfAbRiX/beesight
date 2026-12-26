@@ -927,7 +927,7 @@ class ChartGeneratorSpec extends AnyFreeSpec with Matchers {
         "window.initWind = function",
       ).foreach(fragment => page should include(fragment))
 
-      page.split("class=\"wind-chip\"").length - 1 shouldBe 4
+      page.split("data-wind-chip").length - 1 shouldBe 4
     }
 
     "embeds the map in the Maps tab" in {
