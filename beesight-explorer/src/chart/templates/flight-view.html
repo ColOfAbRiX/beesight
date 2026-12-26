@@ -46,20 +46,6 @@
       <div class="card" id="wind-card">
         <h3>Wind correction</h3>
         <div id="wind-layout">
-          <div id="wind-tool-left">
-            <div id="wind-wheel"></div>
-            <div id="wind-picker" class="range-picker">
-              <div class="range-graph">
-                <div class="range-head">
-                  <p class="range-caption">Altitude over time — drag to set the wind fit range.</p>
-                </div>
-                <div id="wind-alt-strip"></div>
-              </div>
-              <div class="range-side">
-                <div id="wind-stage-buttons" class="sections"></div>
-              </div>
-            </div>
-          </div>
           <div id="wind-tool-right">
             <div id="wind-modes">
               <label class="setting-row"><input type="radio" name="wind-mode" value="none" checked> <span>None</span></label>
@@ -80,7 +66,7 @@
               <label class="setting-row"
                 ><span>From (degrees)</span><input type="number" id="wind-single-from" min="0" max="359" step="1" value="0"
              ></label>
-            </div>
+              </div>
             <div id="wind-layers" hidden>
               <table class="wind-table">
                 <thead>
@@ -97,6 +83,20 @@
               <p class="wind-hint" id="wind-table-legend">HELD repeats the nearest measured wind; rows inside the measured band are fitted.</p>
             </div>
             <p class="wind-notice" id="wind-notice" hidden></p>
+          </div>
+          <div id="wind-tool-left">
+            <div id="wind-wheel"></div>
+            <div id="wind-picker" class="range-picker">
+              <div class="range-graph">
+                <div class="range-head">
+                  <p class="range-caption">Altitude over time — drag to set the wind fit range.</p>
+                </div>
+                <div id="wind-alt-strip"></div>
+              </div>
+              <div class="range-side">
+                <div id="wind-stage-buttons" class="sections"></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

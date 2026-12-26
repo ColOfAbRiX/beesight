@@ -214,7 +214,7 @@ body.has-expanded-panel {
 }
 #wind-layout {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(430px, 1fr);
+  grid-template-columns: minmax(430px, 1fr) minmax(0, 2fr);
   column-gap: 28px;
   align-items: start;
   padding: 14px 18px 18px;
@@ -255,7 +255,6 @@ body.has-expanded-panel {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  justify-content: flex-end;
 }
 #wind-tool-left,
 #wind-tool-right {
@@ -278,13 +277,14 @@ body.has-expanded-panel {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+  justify-content: flex-end;
 }
 #wind-tool-right .wind-table {
   width: 100%;
 }
 @media (max-width: 1100px) and (min-width: 901px) {
   #wind-layout {
-    grid-template-columns: minmax(0, 1.6fr) minmax(430px, 1fr);
+    grid-template-columns: minmax(430px, 1fr) minmax(0, 1.6fr);
   }
   #wind-card .wind-table input {
     width: 46px;
