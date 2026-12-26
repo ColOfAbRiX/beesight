@@ -1,6 +1,6 @@
 # Browser UI performance and structure assessment
 
-Scope: the generated single-file report (browser JS/CSS/HTML, 2.23 MB page) on `15-25-03_output.html`, Chromium headless 1280×1000, locale `en-US`, measured 2026-12-23. Scala backend excluded. Harnesses: `.chart-e2e/perf-baseline.js`, `.chart-e2e/perf-profile.js` (CDP sampling) and Playwright E2E suites.
+Scope: the generated single-file report (browser JS/CSS/HTML, 2.23 MB page) on `15-25-03_output.html`, Chromium headless 1280×1000, locale `en-US`, measured 2026-12-23. Scala backend excluded. Harnesses: CDP sampling scripts and Playwright E2E suites.
 
 ## Baseline findings (before this pass)
 

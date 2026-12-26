@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { openFlightView, openTab, tabNames } from '../../support/flight-view.js';
 
 /**
- * Ported from the .chart-e2e layout reviews: the page must never scroll sideways, no visible
+ * Ported from the chart review tests: the page must never scroll sideways, no visible
  * element may be cut off by an overflow-hidden ancestor, and cards keep breathing room around
  * their content at every responsive width (including the 200% zoom proxy at 640px).
  */
