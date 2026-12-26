@@ -1025,6 +1025,11 @@
     var card = document.getElementById('wind-card');
     var enabled = toolEnabled();
     if (card) card.classList.toggle('wind-tool-off', !enabled);
+    var toolLeft = document.getElementById('wind-tool-left');
+    if (toolLeft) {
+      toolLeft.hidden = state.mode === 'none';
+      if (!toolLeft.hidden) toolLeft.style.height = '';
+    }
     if (tool.picker) tool.picker.setEnabled(enabled);
     else if (tool.strip) tool.strip.setEnabled(enabled);
   }
