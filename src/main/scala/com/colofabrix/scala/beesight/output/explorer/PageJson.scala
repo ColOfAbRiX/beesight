@@ -1,4 +1,4 @@
-package com.colofabrix.scala.beesight.output.chart
+package com.colofabrix.scala.beesight.output.explorer
 
 import io.circe.Json
 
@@ -6,9 +6,9 @@ import io.circe.Json
  * Chart-level JSON utilities: position encoding, coordinate rounding, string encoding,
  * wind site info, and gzip+base64 wrapping. Used by ChartHtml when assembling the page.
  */
-object ChartJson {
+object PageJson {
 
-  def positionsJson[A](state: ChartState[A]): Option[Json] =
+  def positionsJson[A](state: ReportState[A]): Option[Json] =
     Option.when(state.times.nonEmpty) {
       Json.obj(
         "lat" -> Json.fromValues(state.lats.map(roundCoordinate)),
@@ -21,9 +21,9 @@ object ChartJson {
 
   def encoded(value: String): String = Json.fromString(value).noSpaces
 
-  def windSiteJson[A](state: ChartState[A]): Json =
+  def windSiteJson[A](state: ReportState[A]): Json =
     val site =
-      ChartState
+      ReportState
         .track(state)
         .find { (lat, lon) =>
           lat != 0.0 && lon != 0.0
@@ -46,7 +46,7 @@ object ChartJson {
 
   def gzipJson(json: Json): String =
     val text       = json.noSpaces
-    val compressed = ChartPayload.gzipBase64(text)
+    val compressed = OptionEncoder.gzipBase64(text)
     encoded(compressed)
 
   def gzipOptional(json: Option[Json]): String =

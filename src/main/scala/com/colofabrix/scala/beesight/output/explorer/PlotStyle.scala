@@ -1,9 +1,9 @@
-package com.colofabrix.scala.beesight.output.chart
+package com.colofabrix.scala.beesight.output.explorer
 
 /**
  * Colours, marker styles and contrast rules shared by the chart series.
  */
-private[chart] object ChartStyle {
+private[explorer] object PlotStyle {
 
   val blue   = "rgb(31, 119, 180)"
   val orange = "rgb(255, 127, 14)"

@@ -1,4 +1,4 @@
-package com.colofabrix.scala.beesight.output.chart
+package com.colofabrix.scala.beesight.output.explorer
 
 import com.colofabrix.scala.beesight.detection.model.*
 import io.circe.Json
@@ -9,9 +9,9 @@ import java.time.{ Duration, Instant }
  * Builds the data payload the flight view renders around the chart: summary, vital stats, stage and swoop tables.
  * Every value here is raw data — instants, seconds and metres; the page owns all formatting and labelling.
  */
-private[chart] object ChartInfoPayload {
+private[explorer] object InfoPayload {
 
-  def json(state: ChartState[?], swoop: Option[SwoopData]): Json =
+  def json(state: ReportState[?], swoop: Option[SwoopData]): Json =
     Json.obj(
       "summary" -> summaryJson(state),
       "vital"   -> vitalJson(state),
@@ -19,7 +19,7 @@ private[chart] object ChartInfoPayload {
       "swoop"   -> swoop.fold(Json.Null)(swoopJson),
     )
 
-  private def stagesJson(state: ChartState[?]): Json =
+  private def stagesJson(state: ReportState[?]): Json =
     val stages = state.stages
 
     Json.obj(
@@ -29,7 +29,7 @@ private[chart] object ChartInfoPayload {
       "landing"  -> pointJson(state.stages.landing),
     )
 
-  private def summaryJson(state: ChartState[?]): Json =
+  private def summaryJson(state: ReportState[?]): Json =
     val stages = state.stages
     val start =
       stages
@@ -50,7 +50,7 @@ private[chart] object ChartInfoPayload {
       "canopy"       -> secondsBetween(stages.canopy, stages.landing),
     )
 
-  private def vitalJson(state: ChartState[?]): Json =
+  private def vitalJson(state: ReportState[?]): Json =
     val stages = state.stages
     val start  = state.times.headOption
     val end    = state.times.lastOption

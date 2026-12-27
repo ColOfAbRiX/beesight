@@ -1,4 +1,4 @@
-package com.colofabrix.scala.beesight.output.chart
+package com.colofabrix.scala.beesight.output.explorer
 
 import com.colofabrix.scala.beesight.detection.model.{ EventPoint, SwoopData }
 import io.circe.Json
@@ -9,12 +9,12 @@ import java.time.Instant
  * Builds the payload of the map tab: the GPS track split into the flight stages, the swoop path when it was detected,
  * and the event pins.
  */
-private[chart] object ChartMap {
+private[explorer] object MapPayload {
 
   /**
    * A track point, keeping the index it had in the stream so the events can be matched against it.
    */
-  final private[chart] case class Fix(index: Int, lat: Double, lon: Double)
+  final private[explorer] case class Fix(index: Int, lat: Double, lon: Double)
 
   private val stageColors =
     List("#7f7f7f", "#2ca02c", "#d62728", "#1f77b4", "#1f77b4")
@@ -26,7 +26,7 @@ private[chart] object ChartMap {
   private val LandingStopSlot  = 4
   private val EndStopSlot      = 5
 
-  def payloadJson[A](state: ChartState[A], swoop: Option[SwoopData]): Option[Json] =
+  def payloadJson[A](state: ReportState[A], swoop: Option[SwoopData]): Option[Json] =
     val fixes = positions(state)
     Option.when(fixes.nonEmpty) {
       val stops = stageStops(state)
@@ -44,7 +44,7 @@ private[chart] object ChartMap {
   /**
    * The swoop itself, from the turn initiation to the stop, which is what the Swoop area button frames.
    */
-  private def swoopSpan[A](state: ChartState[A], swoop: Option[SwoopData]): List[Int] =
+  private def swoopSpan[A](state: ReportState[A], swoop: Option[SwoopData]): List[Int] =
     val fixes = positions(state)
 
     val startFromSwoop = swoop.flatMap(data => trackIndexOf(state, fixes, data.turnInitiation.time))
@@ -68,14 +68,14 @@ private[chart] object ChartMap {
 
     List(math.min(start, end), math.max(start, end))
 
-  private def positions[A](state: ChartState[A]): Vector[Fix] =
+  private def positions[A](state: ReportState[A]): Vector[Fix] =
     state
       .lats
       .zip(state.lons)
       .zipWithIndex
       .collect { case ((lat, lon), index) if lat != 0.0 && lon != 0.0 => Fix(index, lat, lon) }
 
-  private def trackIndexOf[A](state: ChartState[A], fixes: Vector[Fix], time: Instant): Option[Int] =
+  private def trackIndexOf[A](state: ReportState[A], fixes: Vector[Fix], time: Instant): Option[Int] =
     val positionsOf =
       fixes
         .zipWithIndex
@@ -87,7 +87,7 @@ private[chart] object ChartMap {
     val trackIndex = Option.when(at >= 0)(at)
     trackIndex.flatMap(positionsOf.get)
 
-  private def stageStops[A](state: ChartState[A]): List[Option[Int]] =
+  private def stageStops[A](state: ReportState[A]): List[Option[Int]] =
     val fixes = positions(state)
 
     List(
@@ -99,7 +99,7 @@ private[chart] object ChartMap {
       Option.when(fixes.nonEmpty)(fixes.size - 1),
     )
 
-  private def swoopStops[A](state: ChartState[A], swoop: Option[SwoopData]): List[Option[Int]] =
+  private def swoopStops[A](state: ReportState[A], swoop: Option[SwoopData]): List[Option[Int]] =
     val fixes                              = positions(state)
     def at(event: EventPoint): Option[Int] = trackIndexOf(state, fixes, event.time)
 
@@ -150,8 +150,8 @@ private[chart] object ChartMap {
       }
       ._1
 
-  private def eventPins[A](state: ChartState[A], swoop: Option[SwoopData], fixes: Vector[Fix]): List[Json] =
-    ChartSeries
+  private def eventPins[A](state: ReportState[A], swoop: Option[SwoopData], fixes: Vector[Fix]): List[Json] =
+    PlotSeries
       .markerSpecs(state.stages, swoop)
       .flatMap { marker =>
         trackIndexOf(state, fixes, marker.time).map { index =>

@@ -1,4 +1,4 @@
-package com.colofabrix.scala.beesight.output.chart
+package com.colofabrix.scala.beesight.output.explorer
 
 import io.circe.Json
 import java.io.{ ByteArrayInputStream, ByteArrayOutputStream }
@@ -10,7 +10,7 @@ import java.util.zip.{ GZIPInputStream, GZIPOutputStream }
 /**
  * Prepares the ECharts option for embedding in the page: rounded numbers, compressed and base64 encoded.
  */
-private[chart] object ChartPayload {
+private[explorer] object OptionEncoder {
 
   def roundNumbers(json: Json): Json =
     json.asNumber match

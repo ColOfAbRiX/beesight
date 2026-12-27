@@ -1,4 +1,4 @@
-package com.colofabrix.scala.beesight.output.chart
+package com.colofabrix.scala.beesight.output.explorer
 
 
 import com.colofabrix.scala.beesight.detection.model.{ FlightMetric, SwoopData }
@@ -12,10 +12,10 @@ import java.time.{ Duration, Instant }
  * the quantities the swoopers read on the gswoop plots, with the altitude rebased to the ground and the distances
  * measured from the landing point.
  */
-private[chart] object ChartSwoopPlots {
+private[explorer] object SwoopPlots {
 
 
-  final private[chart] case class Window(from: Int, to: Int)
+  final private[explorer] case class Window(from: Int, to: Int)
 
 
   def windowOf(metrics: Vector[FlightMetric], swoop: SwoopData): Option[Window] =
@@ -27,7 +27,7 @@ private[chart] object ChartSwoopPlots {
       .filter(window => window.to > window.from)
 
 
-  def payloadJson[A](metrics: Vector[FlightMetric], swoop: Option[SwoopData], state: ChartState[A]): Option[Json] =
+  def payloadJson[A](metrics: Vector[FlightMetric], swoop: Option[SwoopData], state: ReportState[A]): Option[Json] =
     for
       data   <- swoop
       window <- windowOf(metrics, data)
@@ -48,7 +48,7 @@ private[chart] object ChartSwoopPlots {
     metrics: Vector[FlightMetric],
     swoop: SwoopData,
     window: Window,
-    state: ChartState[A],
+    state: ReportState[A],
   ): Option[Json] =
     val rows   = metrics.slice(window.from, window.to + 1)
     val ground = swoop.ground.value
@@ -61,7 +61,7 @@ private[chart] object ChartSwoopPlots {
       val path      = groundPath(state, rows, landing - window.from)
 
       val markColours =
-        ChartSeries.markerSpecs(state.stages, Some(swoop))
+        PlotSeries.markerSpecs(state.stages, Some(swoop))
           .map(spec => spec.id -> spec.color)
           .toMap
       val fallbackColour = markColours.getOrElse("landing", "rgb(214, 39, 40)")
@@ -118,7 +118,7 @@ private[chart] object ChartSwoopPlots {
   /**
    * The landing point, or the last point of the window when the landing was not detected.
    */
-  private def landingIndex[A](metrics: Vector[FlightMetric], state: ChartState[A], window: Window): Int =
+  private def landingIndex[A](metrics: Vector[FlightMetric], state: ReportState[A], window: Window): Int =
     state
       .stages
       .landing
@@ -156,7 +156,7 @@ private[chart] object ChartSwoopPlots {
    * The ground path in the landing frame: the x axis runs along the landing direction and the y axis is orthogonal to
    * it, both measured from the landing point.
    */
-  private def groundPath[A](state: ChartState[A], rows: Vector[FlightMetric], landing: Int): Vector[(Double, Double)] =
+  private def groundPath[A](state: ReportState[A], rows: Vector[FlightMetric], landing: Int): Vector[(Double, Double)] =
     val positions    = positionsByTime(state)
     val (lat0, lon0) = origin(positions)
     val local        = localPositions(rows, positions, lat0, lon0)
@@ -179,7 +179,7 @@ private[chart] object ChartSwoopPlots {
     }
 
 
-  private def positionsByTime[A](state: ChartState[A]): Map[Instant, (Double, Double)] =
+  private def positionsByTime[A](state: ReportState[A]): Map[Instant, (Double, Double)] =
     state
       .times
       .zip(state.lats.zip(state.lons))

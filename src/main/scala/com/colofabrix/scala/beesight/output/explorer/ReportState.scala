@@ -1,4 +1,4 @@
-package com.colofabrix.scala.beesight.output.chart
+package com.colofabrix.scala.beesight.output.explorer
 
 import com.colofabrix.scala.beesight.detection.model.FlightEvents
 import java.time.Instant
@@ -6,7 +6,7 @@ import java.time.Instant
 /**
  * The data collected while streaming the points, enough to render the chart.
  */
-final private[beesight] case class ChartState[A](
+final private[beesight] case class ReportState[A](
   times: Vector[Instant],
   altitudes: Vector[Double],
   velDs: Vector[Double],
@@ -15,15 +15,15 @@ final private[beesight] case class ChartState[A](
   stages: FlightEvents,
 )
 
-private[beesight] object ChartState {
+private[beesight] object ReportState {
 
-  def empty[A]: ChartState[A] =
-    ChartState(Vector.empty, Vector.empty, Vector.empty, Vector.empty, Vector.empty, FlightEvents.empty)
+  def empty[A]: ReportState[A] =
+    ReportState(Vector.empty, Vector.empty, Vector.empty, Vector.empty, Vector.empty, FlightEvents.empty)
 
   /**
    * Coordinates of the flight, dropping the empty fixes the devices report before the first lock.
    */
-  def track(state: ChartState[?]): Vector[(Double, Double)] =
+  def track(state: ReportState[?]): Vector[(Double, Double)] =
     state
       .lats
       .zip(state.lons)

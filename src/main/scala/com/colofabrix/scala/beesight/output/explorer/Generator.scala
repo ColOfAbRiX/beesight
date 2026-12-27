@@ -1,4 +1,4 @@
-package com.colofabrix.scala.beesight.output.chart
+package com.colofabrix.scala.beesight.output.explorer
 
 import com.colofabrix.scala.beesight.config.Config
 import com.colofabrix.scala.beesight.detection.model.*
@@ -12,7 +12,7 @@ import java.time.Instant
 /**
  * Generates an interactive HTML chart showing the flight traces with toggleable lines and the detected points.
  */
-final private[beesight] class ChartGenerator private (config: Config) {
+final private[beesight] class Generator private (config: Config) {
 
   /**
    * Returns a pipe that generates an HTML chart from the stream of points, enriched with the flight metrics and the
@@ -35,9 +35,9 @@ final private[beesight] class ChartGenerator private (config: Config) {
 
       if config.command.stages.contains(Stage.Charts) && !config.global.dryRun then
         stream
-          .fold(ChartState.empty[A])(updateChartState[A](position))
+          .fold(ReportState.empty[A])(updateChartState[A](position))
           .evalMap { state =>
-            val alignedMetrics = ChartGenerator.alignMetrics(metrics, state.times)
+            val alignedMetrics = Generator.alignMetrics(metrics, state.times)
             val airData        = AirData(
               wind,
               Some(config.detectionConfig.metrics.mass.value),
@@ -46,7 +46,7 @@ final private[beesight] class ChartGenerator private (config: Config) {
             )
             for
               _    <- IOConfig.blocking(Files.createDirectories(chartHtml.getParent))
-              html <- IOConfig.blocking(ChartHtml.build(state, alignedMetrics, swoop, airData, fileName))
+              html <- IOConfig.blocking(HtmlBuilder.build(state, alignedMetrics, swoop, airData, fileName))
               _    <- IOConfig.blocking(Files.writeString(chartHtml, html))
             yield ()
           }
@@ -56,12 +56,12 @@ final private[beesight] class ChartGenerator private (config: Config) {
 
   private def updateChartState[A: PointReader](
     position: A => Option[(Double, Double)],
-  )(state: ChartState[A],
+  )(state: ReportState[A],
     data: (FlightEvents, A),
-  ): ChartState[A] =
+  ): ReportState[A] =
     val (events, point) = data
     val (lat, lon)      = position(point).getOrElse((0.0, 0.0))
-    ChartState(
+    ReportState(
       times = state.times :+ point.time,
       altitudes = state.altitudes :+ point.altitude,
       velDs = state.velDs :+ point.speed.vertical,
@@ -72,12 +72,12 @@ final private[beesight] class ChartGenerator private (config: Config) {
 
 }
 
-private[beesight] object ChartGenerator {
+private[beesight] object Generator {
 
-  def apply(config: Config): ChartGenerator =
-    new ChartGenerator(config)
+  def apply(config: Config): Generator =
+    new Generator(config)
 
-  private[chart] def alignMetrics(
+  private[explorer] def alignMetrics(
     metrics: Option[Vector[FlightMetric]],
     times: Vector[Instant],
   ): Option[Vector[FlightMetric]] =

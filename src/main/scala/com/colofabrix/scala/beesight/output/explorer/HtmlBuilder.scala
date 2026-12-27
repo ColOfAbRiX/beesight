@@ -1,4 +1,4 @@
-package com.colofabrix.scala.beesight.output.chart
+package com.colofabrix.scala.beesight.output.explorer
 
 import com.colofabrix.scala.beesight.detection.model.*
 import com.colofabrix.scala.beesight.model.AirData
@@ -8,7 +8,7 @@ import io.circe.syntax.*
  * Assembles the flight view: loads the page template and assets from the explorer resources and fills them with the
  * generated data payloads.
  */
-private[beesight] object ChartHtml {
+private[beesight] object HtmlBuilder {
 
   // Internal constants — classpath resources loaded once
   private lazy val template        = resource("/chart/templates/flight-view.html")
@@ -46,20 +46,20 @@ private[beesight] object ChartHtml {
   private lazy val infoJs          = resource("/chart/js/info.js")
 
   def build[A](
-    state: ChartState[A],
+    state: ReportState[A],
     metrics: Option[Vector[FlightMetric]],
     swoop: Option[SwoopData],
     airData: AirData,
     fileName: String,
   ): String =
-    val mapJson      = ChartMap.payloadJson(state, swoop)
-    val swoopJson    = ChartSwoopPlots.payloadJson(metrics.getOrElse(Vector.empty), swoop, state)
-    val infoData     = ChartInfoPayload.json(state, swoop)
-    val optionJson   = ChartOption.option(state, metrics, swoop)
-    val defaultsJson = ChartOption.chartDefaultsJson(state, metrics)
+    val mapJson      = MapPayload.payloadJson(state, swoop)
+    val swoopJson    = SwoopPlots.payloadJson(metrics.getOrElse(Vector.empty), swoop, state)
+    val infoData     = InfoPayload.json(state, swoop)
+    val optionJson   = PlotOptions.option(state, metrics, swoop)
+    val defaultsJson = PlotOptions.chartDefaultsJson(state, metrics)
 
-    val windSite    = ChartJson.windSiteJson(state)
-    val positionsGz = ChartJson.positionsJson(state)
+    val windSite    = PageJson.windSiteJson(state)
+    val positionsGz = PageJson.positionsJson(state)
     val swoopInfo   = if swoop.isDefined then swoopTable else swoopEmpty
 
     val withAssets =
@@ -102,16 +102,16 @@ private[beesight] object ChartHtml {
     withAssets
       .replace("__INFO_DATA__", infoData.noSpaces)
       .replace("__CHART_DEFAULTS__", defaultsJson.noSpaces)
-      .replace("__MAP_GZ__", ChartJson.gzipOptional(mapJson))
-      .replace("__SWOOP_GZ__", ChartJson.gzipOptional(swoopJson))
+      .replace("__MAP_GZ__", PageJson.gzipOptional(mapJson))
+      .replace("__SWOOP_GZ__", PageJson.gzipOptional(swoopJson))
       .replace("__AIR_DATA__", airData.asJson.dropNullValues.noSpaces)
       .replace("__WIND_SITE__", windSite.noSpaces)
-      .replace("__POSITIONS_GZ__", ChartJson.gzipOptional(positionsGz))
-      .replace("__OPTION_GZ__", ChartJson.gzipJson(ChartPayload.roundNumbers(optionJson)))
+      .replace("__POSITIONS_GZ__", PageJson.gzipOptional(positionsGz))
+      .replace("__OPTION_GZ__", PageJson.gzipJson(OptionEncoder.roundNumbers(optionJson)))
 
   private def resource(name: String): String =
     // Resource loading happens inside IOConfig.blocking at the call site
-    // (ChartGenerator.scala:49), so blocking I/O is already in the right context.
+    // (HtmlBuilder.scala:49), so blocking I/O is already in the right context.
     val stream =
       Option(getClass.getResourceAsStream(name))
         .getOrElse(sys.error(s"$name is missing from the classpath"))

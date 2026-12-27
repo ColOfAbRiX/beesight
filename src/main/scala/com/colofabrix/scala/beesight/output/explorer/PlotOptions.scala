@@ -1,4 +1,4 @@
-package com.colofabrix.scala.beesight.output.chart
+package com.colofabrix.scala.beesight.output.explorer
 
 import com.colofabrix.scala.beesight.detection.model.*
 import io.circe.Json
@@ -8,9 +8,9 @@ import java.time.{ Duration, Instant }
 /**
  * Builds the ECharts option of the chart: layout, axes, legend, zoom and the series of the traces.
  */
-private[chart] object ChartOption {
+private[explorer] object PlotOptions {
 
-  def option[A](state: ChartState[A], metrics: Option[Vector[FlightMetric]], swoop: Option[SwoopData]): Json =
+  def option[A](state: ReportState[A], metrics: Option[Vector[FlightMetric]], swoop: Option[SwoopData]): Json =
     val t0 =
       state
         .times
@@ -22,8 +22,8 @@ private[chart] object ChartOption {
         .times
         .map(t => Duration.between(t0, t).toMillis / 1000.0)
 
-    val traces  = ChartSeries.traceSpecs(state, metrics)
-    val markers = ChartSeries.markerSpecs(state.stages, swoop)
+    val traces  = PlotSeries.traceSpecs(state, metrics)
+    val markers = PlotSeries.markerSpecs(state.stages, swoop)
 
     val xMax =
       xs
@@ -34,7 +34,7 @@ private[chart] object ChartOption {
     Json.obj(
       "animation" -> Json.False,
       "tooltip"   -> tooltipJson,
-      "legend"    -> ChartSeries.legendJson(traces),
+      "legend"    -> PlotSeries.legendJson(traces),
       "aria"      -> ariaJson,
       "grid"      -> gridJson(traces),
       "toolbox"   -> Json.obj("show" -> Json.False),
@@ -42,13 +42,13 @@ private[chart] object ChartOption {
       "yAxis"     -> yAxesJson(traces),
       "dataZoom"  -> dataZoomJson,
       "brush"     -> brushJson,
-      "series"    -> Json.fromValues(ChartSeries.seriesJson(traces, markers, xs, t0)),
+      "series"    -> Json.fromValues(PlotSeries.seriesJson(traces, markers, xs, t0)),
       "times" -> Json.fromValues(
         state.times.map(_.toString.asJson),
       ),
     )
 
-  def chartDefaultsJson[A](state: ChartState[A], metrics: Option[Vector[FlightMetric]]): Json =
+  def chartDefaultsJson[A](state: ReportState[A], metrics: Option[Vector[FlightMetric]]): Json =
     val t0 =
       state
         .times
@@ -59,7 +59,7 @@ private[chart] object ChartOption {
         .times
         .map(t => Duration.between(t0, t).toMillis / 1000.0)
     val traced =
-      ChartSeries.traceSpecs(state, metrics)
+      PlotSeries.traceSpecs(state, metrics)
         .find(_.unit == "m")
     val exitX   = stageOffset(state, t0, _.freefall).getOrElse(0.0)
     val landing = stageOffset(state, t0, _.landing)
@@ -79,7 +79,7 @@ private[chart] object ChartOption {
       "enabled" -> Json.True,
     )
 
-  private def gridJson(traces: List[ChartSeries.TraceSpec]): Json =
+  private def gridJson(traces: List[PlotSeries.TraceSpec]): Json =
     Json.obj(
       "left"         -> (traces.count(_.on) * 60).asJson,
       "right"        -> 30.asJson,
@@ -111,7 +111,7 @@ private[chart] object ChartOption {
       ),
     )
 
-  private def yAxesJson(traces: List[ChartSeries.TraceSpec]): Json =
+  private def yAxesJson(traces: List[PlotSeries.TraceSpec]): Json =
     Json.arr(
       traces.map { trace =>
         val (axisMin, axisMax) = axisBounds(trace.values)
@@ -125,10 +125,10 @@ private[chart] object ChartOption {
           "min" -> axisMin.asJson,
           "max" -> axisMax.asJson,
           "axisLine" -> Json.obj("onZero" -> Json.False, "lineStyle" -> Json.obj("color" -> trace.color.asJson)),
-          "axisLabel" -> Json.obj("color" -> ChartStyle.axisTextColor(trace.color).asJson),
+          "axisLabel" -> Json.obj("color" -> PlotStyle.axisTextColor(trace.color).asJson),
           "axisTick" -> Json.obj("show" -> Json.False),
           "axisPointer" -> Json.obj("label" -> Json.obj("show" -> Json.False)),
-          "nameTextStyle" -> Json.obj("color" -> ChartStyle.axisTextColor(trace.color).asJson, "fontSize" -> 10.asJson),
+          "nameTextStyle" -> Json.obj("color" -> PlotStyle.axisTextColor(trace.color).asJson, "fontSize" -> 10.asJson),
           "splitLine" -> Json.obj("show" -> Json.False),
         )
       }*,
@@ -157,14 +157,14 @@ private[chart] object ChartOption {
     )
 
   private def stageOffset[A](
-    state: ChartState[A],
+    state: ReportState[A],
     t0: Instant,
     point: FlightEvents => Option[EventPoint],
   ): Option[Double] =
     point(state.stages)
       .map(p => Duration.between(t0, p.time).toMillis / 1000.0)
 
-  private def groundAt(clock: Double, traced: Option[ChartSeries.TraceSpec], xs: Vector[Double]): Option[Double] =
+  private def groundAt(clock: Double, traced: Option[PlotSeries.TraceSpec], xs: Vector[Double]): Option[Double] =
     traced
       .map(_.values)
       .flatMap { values =>

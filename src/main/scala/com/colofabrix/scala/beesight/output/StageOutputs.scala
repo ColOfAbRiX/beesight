@@ -6,7 +6,7 @@ import com.colofabrix.scala.beesight.detection.model.*
 import com.colofabrix.scala.beesight.detection.readers.*
 import com.colofabrix.scala.beesight.model.{ WindProfile, WorkingPaths }
 import com.colofabrix.scala.beesight.output.MetricsCsvWriter.given
-import com.colofabrix.scala.beesight.output.chart.ChartGenerator
+import com.colofabrix.scala.beesight.output.explorer.Generator
 import com.colofabrix.scala.beesight.pipeline.Stage
 import com.colofabrix.scala.beesight.{ IOConfig, * }
 import fs2.data.csv.CsvRowEncoder
@@ -56,7 +56,7 @@ object StageOutputs {
     fs2.Stream.emits(retained)
       .broadcastThrough(
         OutputCsvWriter(cfg).writePipe(paths.outputFile),
-        ChartGenerator(cfg).chartPipe[A](paths.chartHtml, metrics, swoop, wind, position),
+        Generator(cfg).chartPipe[A](paths.chartHtml, metrics, swoop, wind, position),
         SummaryOutput(cfg).printStagesPipe,
       )
       .compile

@@ -1,4 +1,4 @@
-package com.colofabrix.scala.beesight.output.chart
+package com.colofabrix.scala.beesight.output.explorer
 
 import com.colofabrix.scala.beesight.detection.model.*
 import io.circe.Json
@@ -8,9 +8,9 @@ import java.time.{ Duration, Instant }
 /**
  * Builds the series of the chart: one line for each trace and one marker for each detected point.
  */
-private[chart] object ChartSeries {
+private[explorer] object PlotSeries {
 
-  final private[chart] case class TraceSpec(
+  final private[explorer] case class TraceSpec(
     id: String,
     values: Vector[Double],
     unit: String,
@@ -18,7 +18,7 @@ private[chart] object ChartSeries {
     on: Boolean,
   )
 
-  final private[chart] case class MarkerSpec(
+  final private[explorer] case class MarkerSpec(
     id: String,
     time: Instant,
     altitude: Double,
@@ -27,9 +27,9 @@ private[chart] object ChartSeries {
     groups: Set[String],
   )
 
-  import ChartStyle.*
+  import PlotStyle.*
 
-  def traceSpecs[A](state: ChartState[A], metrics: Option[Vector[FlightMetric]]): List[TraceSpec] =
+  def traceSpecs[A](state: ReportState[A], metrics: Option[Vector[FlightMetric]]): List[TraceSpec] =
     metrics match {
       case Some(series) =>
         val values = (select: FlightMetric => Double) => series.map(select)
