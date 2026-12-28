@@ -32,17 +32,29 @@ swoop reports and an interactive HTML report that opens in any browser, fully of
 
 A jump analysed with `analyse`, opened from the generated HTML file:
 
-![Flight Data tab](docs/screenshots/flight.png)
-*Flight Data — traces, detected markers and stages over elapsed time*
+![Stats tab](docs/screenshots/stats.png)
+*Stats — vital stats, detected flight stages and swoop summary*
 
-![Maps tab](docs/screenshots/maps.jpg)
+![Timeline tab](docs/screenshots/timeline.png)
+*Timeline — traces, detected markers and stages over elapsed time*
+
+![Maps tab](docs/screenshots/maps.png)
 *Maps — the track coloured by flight stage, with event pins*
 
 ![Swoop tab](docs/screenshots/swoop.png)
 *Swoop — the eight plots and the analysis table*
 
+![Wind tab](docs/screenshots/wind.png)
+*Wind — wind correction: uniform or by altitude, with hodograph and altitude fit range*
+
+![Aerodynamics tab](docs/screenshots/aerodynamics.png)
+*Aerodynamics — drag and speed polar, operating points and coefficient model*
+
 ![Data tab](docs/screenshots/data.png)
 *Data — every charted series as a table at full sample resolution*
+
+![Settings tab](docs/screenshots/settings.png)
+*Settings — points toggles, timeline lock and units of measure*
 
 ## Installation
 
@@ -181,7 +193,7 @@ output files.
 
 The report is one self-contained page — no network access is needed — with a tab per view:
 
-- **Flight Data** — the flight profile over elapsed time. A legend toggles each trace: altitude,
+- **Timeline** — the flight profile over elapsed time. A legend toggles each trace: altitude,
   vertical/horizontal/total speed, course and course rate, glide ratio, lift and drag coefficients, dive
   angle and rate, turn rate, horizontal and vertical acceleration and total energy. Altitude and vertical
   speed are shown on load; the remaining traces are switched on from the legend.
@@ -204,7 +216,7 @@ The report is one self-contained page — no network access is needed — with a
   correction rebuilds every velocity-derived measure from the air vector — speeds, course, course rate, glide ratio,
   dive angle and rate, turn rate, accelerations, energy and the lift/drag coefficients — while recorded positions
   and distances stay on the ground.
-- **Aerodynamic** — the glide polar of the flight in two views: the drag polar plots lift coefficient against drag
+- **Aerodynamics** — the glide polar of the flight in two views: the drag polar plots lift coefficient against drag
   coefficient with the fitted curve and its tangent from the origin, and the speed polar plots sink rate against
   horizontal speed with the same curve, the best-glide tangent and, with a wind correction applied, the wind tangent.
   A stage picker and an altitude band brushed on the time strip choose the window, a steady-samples filter keeps only
