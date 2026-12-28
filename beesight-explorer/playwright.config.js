@@ -10,7 +10,7 @@ export default defineConfig({
   use: {
     browserName: 'chromium',
     headless: true,
-    viewport: { width: 1280, height: 1000 },
+    viewport: { width: 1600, height: 1000 },
     locale: 'en-US',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

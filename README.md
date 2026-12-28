@@ -53,39 +53,6 @@ A jump analysed with `analyse`, opened from the generated HTML file:
 ![Data tab](docs/screenshots/data.png)
 *Data — every charted series as a table at full sample resolution*
 
-![Settings tab](docs/screenshots/settings.png)
-*Settings — points toggles, timeline lock and units of measure*
-
-## Installation
-
-### Prerequisites
-
-- **JDK 21+** (plus [GraalVM](https://www.graalvm.org/) if you want the native binary)
-- **sbt 2.x**
-
-### Run from source
-
-```bash
-# Compile
-sbt compile
-
-# Show the help
-sbt "run --help"
-
-# Run the tool with the same arguments as the beesight executable
-sbt "run --input /path/to/data analyse"
-```
-
-### Native binary
-
-```bash
-sbt beesight/nativeImage
-```
-
-The executable is built as `native/beesight` and the build log prints its full path
-(`building …/beesight/native/beesight`). `GRAALVM_HOME` must point at a GraalVM installation with a
-`native-image` tool.
-
 ## Usage
 
 The command line is structured as `beesight <global options> <command> <command options>`: global options go
