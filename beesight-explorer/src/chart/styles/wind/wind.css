@@ -1,0 +1,254 @@
+.wind-chip {
+  display: inline-block;
+  margin-left: auto;
+  padding: 4px 14px;
+  border: none;
+  border-radius: 14px;
+  background: #ff0000;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  align-self: center;
+  cursor: pointer;
+}
+.wind-chip.off {
+  background: #a00000;
+}
+#wind-layout {
+  display: grid;
+  grid-template-columns: minmax(430px, 1fr) minmax(0, 2fr);
+  column-gap: 28px;
+  align-items: start;
+  padding: 14px 18px 18px;
+}
+#wind-layers {
+  overflow-x: auto;
+}
+#wind-card .wind-table tr.held input {
+  color: #888;
+}
+#wind-card .wind-table tr.held td:first-child::after {
+  content: ' held';
+  font-size: 9px;
+  color: #999;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+@media (max-width: 900px) {
+  #wind-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 14px 14px 16px;
+  }
+  #wind-card > h3 {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  #wind-tool-left {
+    height: auto !important;
+  }
+  #wind-wheel {
+    flex: none;
+    height: 340px;
+  }
+}
+#wind-tool-left {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+#wind-tool-left,
+#wind-tool-right {
+  min-width: 0;
+}
+#wind-alt-strip {
+  height: 153px;
+}
+#wind-wheel {
+  flex: none;
+  height: 520px;
+}
+@media (max-width: 900px) {
+  #wind-wheel {
+    height: 340px;
+  }
+}
+#wind-tool-right {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  justify-content: flex-end;
+}
+#wind-tool-right .wind-table {
+  width: 100%;
+}
+@media (max-width: 1100px) and (min-width: 901px) {
+  #wind-layout {
+    grid-template-columns: minmax(430px, 1fr) minmax(0, 1.6fr);
+  }
+  #wind-card .wind-table input {
+    width: 46px;
+  }
+  #wind-card .wind-table .pill {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  #wind-card .wind-table th,
+  #wind-card .wind-table td {
+    padding: 2px 4px;
+  }
+}
+#wind-tool-right h3 {
+  margin-top: 0;
+}
+#wind-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+#wind-tool-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  border-top: 1px solid #eee;
+  padding-top: 8px;
+}
+.sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#wind-stage-buttons .pill {
+  margin: 0;
+}
+.range-picker .range-side {
+  padding-top: 29px;
+}
+@media (max-width: 700px) {
+  .range-picker .range-side {
+    padding-top: 0;
+  }
+  .range-picker .range-side .sections {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+.wind-tool-off #wind-wheel,
+.wind-tool-off #wind-alt-strip,
+.wind-tool-off #wind-fit {
+  opacity: 0.45;
+}
+.wind-tool-off #wind-wheel,
+.wind-tool-off #wind-alt-strip,
+.wind-tool-off #wind-fit {
+  pointer-events: none;
+}
+.wind-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #555;
+}
+.wind-notice {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #b00020;
+}
+.wind-notice-info {
+  color: #555;
+}
+.wind-notice[hidden] {
+  display: none;
+}
+#wind-modes {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+#wind-card .pill {
+  margin: 4px 6px 4px 0;
+}
+#wind-card .wind-table .pill {
+  margin: 0;
+}
+#wind-single input,
+#wind-layers input[type='number'] {
+  width: 46px;
+  padding: 1px 4px;
+  text-align: right;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+#wind-single input::-webkit-outer-spin-button,
+#wind-single input::-webkit-inner-spin-button,
+#wind-layers input::-webkit-outer-spin-button,
+#wind-layers input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+#wind-card .wind-table {
+  border-collapse: collapse;
+  margin: 6px 0;
+}
+#wind-card .wind-table th,
+#wind-card .wind-table td {
+  padding: 2px 8px;
+  text-align: left;
+  font-size: 12px;
+}
+#wind-card .wind-table input {
+  width: 76px;
+}
+@media (max-width: 560px) {
+  #wind-card .wind-table {
+    width: 100%;
+    margin: 4px 0;
+  }
+  #wind-card .wind-table th,
+  #wind-card .wind-table td {
+    padding: 2px 6px;
+  }
+  #wind-card .wind-table input {
+    width: 52px;
+  }
+  #wind-card .wind-table .pill {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  #wind-actions .pill {
+    white-space: nowrap;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
+#wind-actions {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+#wind-toggle {
+  margin: 6px 0 8px;
+}
+#wind-toggle.wind-on {
+  background: #ff0000;
+  border-color: #ff0000;
+  color: #fff;
+}
+#wind-toggle.wind-off {
+  background: #a00000;
+  border-color: #a00000;
+  color: #fff;
+}
+#wind-fetch.wind-online {
+  background: #1565c0;
+  border-color: #1565c0;
+  color: #fff;
+}
+.wind-tool-online #wind-wheel,
+.wind-tool-online #wind-alt-strip {
+  pointer-events: none;
+  opacity: 0.45;
+}

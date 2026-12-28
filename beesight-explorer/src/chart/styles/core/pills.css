@@ -1,0 +1,57 @@
+.pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 12px;
+  color: #1a1a1a;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.pill:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.mode-z {
+  background: #eceff1;
+  border: 1px solid #b0bec5;
+}
+.mode-z.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a1a1a;
+}
+.mode-m {
+  background: #eceff1;
+  border: 1px solid #b0bec5;
+}
+.mode-m.active {
+  background: #ff7f0e;
+  border-color: #ff7f0e;
+  color: #1a1a1a;
+}
+.set {
+  background: #eceff1;
+  color: #1a1a1a;
+  border: 1px solid #b0bec5;
+}
+.set.armed {
+  background: #c0392b;
+  color: #fff;
+}
+.pill.toggled {
+  background: #d6e4f0;
+  border-color: #90b4d6;
+}
+.toolbar-sep {
+  display: inline-block;
+  width: 1px;
+  height: 18px;
+  background: #d5d5d5;
+  margin: 0 2px;
+}
+@media (max-width: 560px) {
+  #toolbar .toolbar-sep {
+    display: none;
+  }
+}

@@ -40,7 +40,6 @@
     <section id="tab-maps" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-maps">__MAP_FRAGMENT__</section>
     <section id="tab-swoop" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-swoop">
       __SWOOP_PLOTS_FRAGMENT__
-      <div id="swoop-info">__SWOOP_INFO_FRAGMENT__</div>
     </section>
     <section id="tab-wind" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-wind">
       <div class="card" id="wind-card">
@@ -447,6 +446,7 @@
             initSwoopPlots(JSON.parse(await new Response(swoopStream).text()));
           }
           if (typeof window.syncTableUnits === 'function') window.syncTableUnits();
+          window.dispatchEvent(new Event('beesight:inits-done'));
         } catch (error) {
           document.getElementById('chart').textContent = 'Failed to load chart data: ' + error;
         }

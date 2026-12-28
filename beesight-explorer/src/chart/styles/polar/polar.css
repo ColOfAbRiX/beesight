@@ -1,0 +1,159 @@
+#polar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(460px, 1fr);
+  column-gap: 28px;
+  align-items: start;
+  padding: 0 18px 18px;
+}
+#polar-left {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+#polar-right {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  #polar-layout {
+    grid-template-columns: 1fr;
+    row-gap: 14px;
+    padding: 0 14px 14px;
+  }
+  #polar-chart {
+    height: min(54vh, 480px);
+  }
+}
+@media (max-width: 700px) {
+  .range-picker {
+    flex-direction: column;
+  }
+  .range-graph {
+    flex: none;
+  }
+  #polar-chart {
+    height: 360px;
+  }
+}
+#polar-strip {
+  height: 153px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+.polar-sep {
+  width: 10px;
+}
+#polar-calibration label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin: 3px 0;
+  padding: 0 18px;
+}
+#polar-calibration input {
+  width: 90px;
+  text-align: right;
+}
+#polar-calibration input:disabled {
+  color: #666;
+  background: #f5f5f5;
+}
+#polar-calibration .pill-row {
+  padding: 0 18px;
+}
+#polar-calibration .pill-row:last-child {
+  padding-bottom: 12px;
+}
+.card-note {
+  margin: 8px 0 0;
+  padding: 0 18px 6px;
+  font-size: 12px;
+  color: #555;
+}
+#polar-fit {
+  padding: 8px 18px 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #333;
+}
+.fit-rows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 12px;
+  margin: 0;
+}
+.fit-rows > div {
+  display: contents;
+}
+.fit-rows dt {
+  color: #666;
+}
+.fit-rows dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fit-note {
+  margin: 8px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid #eee;
+  font-size: 12px;
+  color: #666;
+}
+.fit-failure {
+  margin: 0;
+  color: #555;
+}
+#polar-card table {
+  font-size: 12px;
+}
+#polar-card th,
+#polar-card td {
+  padding: 5px 6px;
+}
+#polar-card th:first-child,
+#polar-card td:first-child {
+  padding-left: 18px;
+}
+#polar-card th:last-child,
+#polar-card td:last-child {
+  padding-right: 18px;
+  min-width: 104px;
+}
+#polar-card th {
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  #polar-readout {
+    overflow-x: auto;
+  }
+  #polar-card table {
+    font-size: 11px;
+  }
+  #polar-card th,
+  #polar-card td {
+    padding: 4px 4px;
+  }
+  #polar-card th:first-child,
+  #polar-card td:first-child {
+    padding-left: 14px;
+  }
+  #polar-card th:last-child,
+  #polar-card td:last-child {
+    padding-right: 14px;
+    min-width: 0;
+  }
+  #polar-card th {
+    white-space: normal;
+  }
+}
+#polar-card td {
+  white-space: nowrap;
+}

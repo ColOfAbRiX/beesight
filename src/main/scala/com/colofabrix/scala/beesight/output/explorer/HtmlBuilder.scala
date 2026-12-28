@@ -18,32 +18,48 @@ private[beesight] object HtmlBuilder {
   private lazy val swoopTable      = resource("/chart/templates/swoop-table.html")
   private lazy val swoopEmpty      = resource("/chart/templates/swoop-empty.html")
   private lazy val echartsLib      = resource("/chart/vendor/echarts.min.js")
-  private lazy val chartInitJs     = resource("/chart/js/chart-init.js")
+  private lazy val chartInitJs     = resource("/chart/js/timeline/chart-init.js")
   private lazy val leafletLib      = resource("/chart/vendor/leaflet.js")
   private lazy val leafletCss      = resource("/chart/vendor/leaflet.css")
-  private lazy val mapInitJs       = resource("/chart/js/map-init.js")
-  private lazy val swoopPlotsJs    = resource("/chart/js/swoop-plots.js")
-  private lazy val dataTableJs     = resource("/chart/js/data-table.js")
-  private lazy val airStripJs      = resource("/chart/js/altitude-strip.js")
-  private lazy val windJs          = resource("/chart/js/wind.js")
-  private lazy val windChipJs      = resource("/chart/js/wind-chip.js")
-  private lazy val windFitJs       = resource("/chart/js/wind-fit.js")
-  private lazy val polarJs         = resource("/chart/js/polar.js")
-  private lazy val polarFitJs      = resource("/chart/js/polar-fit.js")
-  private lazy val windMathJs      = resource("/chart/js/wind-math.js")
-  private lazy val scoringJs       = resource("/chart/js/scoring.js")
-  private lazy val tooltipsJs      = resource("/chart/js/tooltips.js")
-  private lazy val measureJs       = resource("/chart/js/measure.js")
-  private lazy val unitsJs         = resource("/chart/js/units.js")
-  private lazy val chartKitJs      = resource("/chart/js/chart-kit.js")
-  private lazy val labelsJs        = resource("/chart/js/labels.js")
-  private lazy val sectionsJs      = resource("/chart/js/sections.js")
-  private lazy val rangePickerJs   = resource("/chart/js/range-picker.js")
+  private lazy val mapInitJs       = resource("/chart/js/map/map-init.js")
+  private lazy val swoopPlotsJs    = resource("/chart/js/swoop/swoop-plots.js")
+  private lazy val dataTableJs     = resource("/chart/js/data/data-table.js")
+  private lazy val airStripJs      = resource("/chart/js/wind/altitude-strip.js")
+  private lazy val windJs          = resource("/chart/js/wind/wind.js")
+  private lazy val windChipJs      = resource("/chart/js/wind/wind-chip.js")
+  private lazy val windFitJs       = resource("/chart/js/wind/wind-fit.js")
+  private lazy val polarJs         = resource("/chart/js/polar/polar.js")
+  private lazy val polarFitJs      = resource("/chart/js/polar/polar-fit.js")
+  private lazy val windMathJs      = resource("/chart/js/wind/wind-math.js")
+  private lazy val scoringJs       = resource("/chart/js/scoring/scoring.js")
+  private lazy val tooltipsJs      = resource("/chart/js/timeline/tooltips.js")
+  private lazy val measureJs       = resource("/chart/js/timeline/measure.js")
+  private lazy val unitsJs         = resource("/chart/js/core/units.js")
+  private lazy val chartKitJs      = resource("/chart/js/core/chart-kit.js")
+  private lazy val labelsJs        = resource("/chart/js/core/labels.js")
+  private lazy val sectionsJs      = resource("/chart/js/layout/sections.js")
+  private lazy val rangePickerJs   = resource("/chart/js/wind/range-picker.js")
   private lazy val logo            = resource("/chart/assets/logo.svg")
-  private lazy val timelineLockJs  = resource("/chart/js/timeline-lock.js")
-  private lazy val reportCss       = resource("/chart/styles/report.css")
-  private lazy val reportTabsJs    = resource("/chart/js/report-tabs.js")
-  private lazy val infoJs          = resource("/chart/js/info.js")
+  private lazy val timelineLockJs  = resource("/chart/js/layout/timeline-lock.js")
+  private lazy val reportCss = List(
+    resource("/chart/styles/core/base.css"),
+    resource("/chart/styles/core/layout.css"),
+    resource("/chart/styles/core/pills.css"),
+    resource("/chart/styles/core/card.css"),
+    resource("/chart/styles/timeline/timeline.css"),
+    resource("/chart/styles/swoop/swoop.css"),
+    resource("/chart/styles/wind/wind.css"),
+    resource("/chart/styles/wind/range-picker.css"),
+    resource("/chart/styles/stats/settings.css"),
+    resource("/chart/styles/stats/stats.css"),
+    resource("/chart/styles/data/data.css"),
+    resource("/chart/styles/timeline/chart.css"),
+    resource("/chart/styles/polar/polar.css"),
+    resource("/chart/styles/scoring/scoring.css"),
+    resource("/chart/styles/map/map.css"),
+  ).mkString("\n")
+  private lazy val reportTabsJs    = resource("/chart/js/core/report-tabs.js")
+  private lazy val infoJs          = resource("/chart/js/data/info.js")
 
   def build[A](
     state: ReportState[A],
@@ -71,8 +87,8 @@ private[beesight] object HtmlBuilder {
         .replace("__SWOOP_DISABLED__", if swoop.isEmpty then " disabled" else "")
         .replace("__POLAR_DISABLED__", if metrics.exists(_.nonEmpty) then "" else " disabled")
         .replace("__MAP_FRAGMENT__", if mapJson.isEmpty then noMapFragment else mapFragment)
-        .replace("__SWOOP_PLOTS_FRAGMENT__", if swoopJson.isEmpty then "" else swoopFragment)
-        .replace("__SWOOP_INFO_FRAGMENT__", swoopInfo)
+        .replace("__MAP_FRAGMENT__", if mapJson.isEmpty then noMapFragment else mapFragment)
+        .replace("__SWOOP_PLOTS_FRAGMENT__", if swoopJson.isEmpty then swoopEmpty else swoopFragment)
         .replace("__SWOOP_STATS_FRAGMENT__", swoopInfo)
         .replace("__REPORT_TABS__", reportTabsJs)
         .replace("__ECHARTS__", echartsLib)

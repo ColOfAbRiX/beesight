@@ -1,0 +1,28 @@
+#toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  row-gap: 6px;
+  margin-bottom: 8px;
+}
+#timeline-sections {
+  margin-left: auto;
+  align-items: center;
+  gap: 6px;
+}
+#timeline-sections .section-button {
+  margin: 0;
+  white-space: nowrap;
+}
+#toolbar label {
+  font-size: 13px;
+  color: #333;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#toolbar select {
+  font-size: 13px;
+  font-family: inherit;
+}

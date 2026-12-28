@@ -602,7 +602,7 @@ class GeneratorSpec extends AnyFreeSpec with Matchers {
           page should include(fragment),
       )
       val tableJs =
-        Option(getClass.getResourceAsStream("/chart/js/data-table.js"))
+        Option(getClass.getResourceAsStream("/chart/js/data/data-table.js"))
           .map(stream => scala.io.Source.fromInputStream(stream).mkString)
           .getOrElse(fail("chart/data-table.js resource missing"))
       tableJs should include("data-pill")
