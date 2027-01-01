@@ -6,7 +6,7 @@ import org.openjdk.jmh.annotations.*
 import scala.compiletime.uninitialized
 
 /**
- * JMH microbenchmarks for NonEmptyWindow operations — measuring the cost of buffer cloning.
+ * JMH microbenchmarks for NonEmptyWindow operations  measuring the cost of buffer cloning.
  *
  * Run from sbt:
  *   sbt "beesightDetection/Jmh/run -i 10 -wi 5 -f 2 -t 1 .*NonEmptyWindowBenchmark.*"

@@ -1,4 +1,4 @@
-// C4 model of beesight. Excluded: tests, the JMH benchmarks module and the Playwright harness —
+// C4 model of beesight. Excluded: tests, the JMH benchmarks module and the Playwright harness 
 // see docs/architecture/README.md for the coverage table and exclusion rules.
 workspace "beesight" "CLI tool analysing skydiving flight data and generating an offline HTML report" {
 
@@ -253,30 +253,30 @@ workspace "beesight" "CLI tool analysing skydiving flight data and generating an
     systemContext beesight {
       include *
       autolayout lr
-      title "beesight — system context"
+      title "beesight  system context"
     }
 
     container beesight {
       include *
       autolayout lr
-      title "beesight — containers"
+      title "beesight  containers"
     }
 
     component cli {
       include *
       autolayout lr
-      title "beesight CLI — components"
+      title "beesight CLI  components"
     }
 
     component reportPage {
       include *
       autolayout lr
-      title "Flight report page — components"
+      title "Flight report page  components"
     }
 
     // One dynamic view per runtime flow.
     dynamic cli flowAnalyse {
-      title "beesight analyse — full flight analysis"
+      title "beesight analyse  full flight analysis"
       cliApp -> config "parses global options and the analyse command"
       cliApp -> input "discovers CSV/ZIP inputs"
       cliApp -> formats "detects the input format and decodes device points"
@@ -299,7 +299,7 @@ workspace "beesight" "CLI tool analysing skydiving flight data and generating an
     }
 
     dynamic cli flowEvents {
-      title "beesight jumpevents — detection and trimmed CSV"
+      title "beesight jumpevents  detection and trimmed CSV"
       cliApp -> config "parses options and the jumpevents command"
       cliApp -> input "discovers CSV/ZIP inputs"
       cliApp -> formats "detects format and decodes device points"
@@ -313,7 +313,7 @@ workspace "beesight" "CLI tool analysing skydiving flight data and generating an
     }
 
     dynamic cli flowCut {
-      title "beesight cut — trimmed CSV only"
+      title "beesight cut  trimmed CSV only"
       cliApp -> input "discovers CSV/ZIP inputs"
       cliApp -> pipeline "runs the stage pipeline"
       pipeline -> metadata "loads the cached detection when the configuration hash matches"
@@ -325,7 +325,7 @@ workspace "beesight" "CLI tool analysing skydiving flight data and generating an
     }
 
     dynamic cli flowMetrics {
-      title "beesight metrics — per-point metrics CSV"
+      title "beesight metrics  per-point metrics CSV"
       cliApp -> input "discovers CSV/ZIP inputs"
       cliApp -> pipeline "runs the stage pipeline"
       pipeline -> metadata "loads the cached detection when the configuration hash matches"
@@ -338,7 +338,7 @@ workspace "beesight" "CLI tool analysing skydiving flight data and generating an
     }
 
     dynamic cli flowSwoop {
-      title "beesight swoop — swoop report"
+      title "beesight swoop  swoop report"
       cliApp -> input "discovers CSV/ZIP inputs"
       cliApp -> pipeline "runs the stage pipeline"
       pipeline -> metadata "loads the cached detection when the configuration hash matches"
@@ -351,7 +351,7 @@ workspace "beesight" "CLI tool analysing skydiving flight data and generating an
     }
 
     dynamic cli flowCharts {
-      title "beesight charts — HTML report"
+      title "beesight charts  HTML report"
       cliApp -> input "discovers CSV/ZIP inputs"
       cliApp -> pipeline "runs the stage pipeline"
       pipeline -> metadata "loads the cached detection when the configuration hash matches"
@@ -366,7 +366,7 @@ workspace "beesight" "CLI tool analysing skydiving flight data and generating an
     }
 
     dynamic cli flowConvert {
-      title "beesight convert — FlySight CSV"
+      title "beesight convert  FlySight CSV"
       cliApp -> input "discovers CSV/ZIP inputs"
       cliApp -> formats "detects the input format and decodes device points"
       cliApp -> outputs "converts the rows to the FlySight CSV format"
@@ -376,7 +376,7 @@ workspace "beesight" "CLI tool analysing skydiving flight data and generating an
     }
 
     dynamic reportPage openReport {
-      title "Open the offline report — page modules"
+      title "Open the offline report  page modules"
       reportCore -> reportTimeline "builds the timeline tab chart"
       reportTimeline -> reportCore "reads shared units and the timeline lock"
       reportMap -> reportCore "builds the track map"
@@ -390,7 +390,7 @@ workspace "beesight" "CLI tool analysing skydiving flight data and generating an
     deployment * local {
       include *
       autolayout lr
-      title "beesight — deployment (local user machine)"
+      title "beesight  deployment (local user machine)"
     }
 
     styles {

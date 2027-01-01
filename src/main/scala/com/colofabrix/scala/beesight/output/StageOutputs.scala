@@ -26,20 +26,14 @@ object StageOutputs {
     wind: Option[WindProfile],
     paths: WorkingPaths,
   ): IOConfig[Unit] =
-    val gps = summon[FlysightReader[A]]
-
-    val position: A => Option[(Double, Double)] =
-      point =>
-        positionOf(gps, point)
-
     for
       config <- IOConfig.ask
-      _      <- processedOutputs[A](config, retained, metrics, swoop, wind, paths, position)
+      _      <- processedOutputs[A](config, retained, metrics, swoop, wind, paths, positionOf)
       _      <- metricsCsv(config, finalEvents, metrics, paths)
       _      <- swoopJson(config, swoop, paths)
     yield ()
 
-  private def positionOf[A](gps: FlysightReader[A], point: A): Option[(Double, Double)] =
+  private def positionOf[A](point: A)(using gps: FlysightReader[A]): Option[(Double, Double)] =
     val latitude  = gps.lat(point)
     val longitude = gps.lon(point)
     Some((latitude, longitude))

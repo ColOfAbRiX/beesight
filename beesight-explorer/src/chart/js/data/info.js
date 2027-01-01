@@ -23,7 +23,7 @@
     return value < 10 ? '0' + value : String(value);
   }
 
-  /** "17 Aug202417:40:16" — the stamp the stats tables have always shown. */
+  /** "17 Aug202417:40:16"  the stamp the stats tables have always shown. */
   function stampText(iso, withSeconds) {
     var date = new Date(iso);
     var text =
@@ -32,7 +32,7 @@
     return text;
   }
 
-  /** "18min14sec", "1h23min05sec", "45sec" — the vital-stats duration style. */
+  /** "18min14sec", "1h23min05sec", "45sec"  the vital-stats duration style. */
   function statsDuration(seconds) {
     var total = Math.max(0, Number(seconds));
     var hours = Math.floor(total / 3600);
@@ -42,7 +42,7 @@
     return minutes + 'min ' + pad2(rest) + 'sec';
   }
 
-  /** "18 min14 s", "1 h23 min", "45 s" — the summary-line duration style. */
+  /** "18 min14 s", "1 h23 min", "45 s"  the summary-line duration style. */
   function durationText(seconds) {
     var total = Math.max(0, Number(seconds));
     var hours = Math.floor(total / 3600);

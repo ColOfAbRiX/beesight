@@ -10,7 +10,7 @@ import io.circe.syntax.*
  */
 private[beesight] object HtmlBuilder {
 
-  // Internal constants — classpath resources loaded once
+  // Internal constants  classpath resources loaded once
   private lazy val template        = resource("/chart/templates/flight-view.html")
   private lazy val mapFragment     = resource("/chart/templates/map.html")
   private lazy val noMapFragment   = resource("/chart/templates/no-map.html")

@@ -48,9 +48,9 @@ Scope: the generated single-file report (browser JS/CSS/HTML, 2.23 MB page) on `
 
 - `ChartGeneratorSpec` 54/54; full suite 335 / 375 / 96, zero failures.
 - Chart E2E ALL PASS on `15-25-03` and `14-53-36`; Map E2E ALL PASS on `14-53-36` and `17-58-14`; Scoring E2E ALL PASS.
-- Polar E2E: 141 PASS / 22 FAIL, Swoop E2E: 3 FAIL — identical failure sets reproduced on a clean HEAD build (`/tmp/opencode/head-out`) before these changes (pre-existing harness/source drift, not regressions).
+- Polar E2E: 141 PASS / 22 FAIL, Swoop E2E: 3 FAIL  identical failure sets reproduced on a clean HEAD build (`/tmp/opencode/head-out`) before these changes (pre-existing harness/source drift, not regressions).
 - No page errors in perf runs; pages regenerated in place for all Desktop flysight flights.
-- Oracle pass gate: **GO** (1/3) — no correctness regression; runtime probes covered boot, wind-layer add, tab/unit/wind/toggle flows with 0 page errors and 0 controls missing titles. Known accepted residuals: scoring distance still inlines 3.28084/5280 (same value); applyChartWind re-adding hidden markers (pre-existing); polar/swoop harness drift pre-exists.
+- Oracle pass gate: **GO** (1/3)  no correctness regression; runtime probes covered boot, wind-layer add, tab/unit/wind/toggle flows with 0 page errors and 0 controls missing titles. Known accepted residuals: scoring distance still inlines 3.28084/5280 (same value); applyChartWind re-adding hidden markers (pre-existing); polar/swoop harness drift pre-exists.
 
 ## Structure assessment
 
@@ -61,7 +61,7 @@ Scope: the generated single-file report (browser JS/CSS/HTML, 2.23 MB page) on `
 | `swoop-plots.js` | 1,041 | Eight plot option builders, cursor/hover sync, measure tooltips, zoom/rescale, fullscreen overlay and unit table helper (`syncTableUnits` lived here, so tables lost unit sync without swoop data); hover handlers cloned `chart.getOption()`. |
 | `chart-init.js` | 1,033 | Chart lifecycle, unit/axis conversion, markers/guides/scoring overlay, dataZoom-map sync, brush/measure/pan/keyboard state machine and timeline range buttons; `setMode` duplicated boot-time option work. |
 | `tooltips.js` | 192 | Tooltip copy table + a whole-document mutation observer. The observer made every dynamic render scan all controls; stale duplicate key remained. |
-| `ChartHtml.scala` UI section | — | ~220 lines of CSS, markup, tab activation and bootstrap inline in Scala string; CSS selector overrides repeated. |
+| `ChartHtml.scala` UI section |  | ~220 lines of CSS, markup, tab activation and bootstrap inline in Scala string; CSS selector overrides repeated. |
 
 Structural changes delivered: one shared `units.js` module (units, factors, ISA density, constants, `pad2`, `grouped`, `syncTableUnits`) consumed by seven modules; `syncTableUnits` now always present even without swoop data; dead duplicate `percentile` and stale `polar-stage-swoop`/duplicate `polar-stage-all` tooltip keys removed; per-module unit/physics copies removed. Deliberately preserved existing global test hooks and its seams (`polarDebug`, `windFit`, `mapValues`, `swoopValues`, etc.) and left the large file splits for the next pass to avoid a risky rewrite alongside performance work.
 

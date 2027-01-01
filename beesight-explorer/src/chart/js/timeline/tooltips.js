@@ -14,7 +14,7 @@
     'tabbtn-polar': 'Aerodynamics: the glide polar of the canopy, sink rate against speed. Choose the range to fit, then read the fit.',
     'tabbtn-data': 'Data: the raw numbers behind the chart, one row per sample. Tick the columns to show; the event pills jump to a point.',
     'tabbtn-stats':
-      'Stats: the jump at a glance — exit time, recording duration, exit altitude, freefall and canopy times, plus the detected stages and swoop analysis tables.',
+      'Stats: the jump at a glance  exit time, recording duration, exit altitude, freefall and canopy times, plus the detected stages and swoop analysis tables.',
     'tabbtn-settings': 'Settings: show or hide jump and swoop points, and choose the units used everywhere. These apply to every tab.',
     'pill-zoom': 'Zoom mode: drag a range on the chart to zoom in, double-click to go back to the full flight.',
     'pill-measure': 'Measure mode: drag a range to read start, end, change, min, max and mean, plus the value under the cursor.',

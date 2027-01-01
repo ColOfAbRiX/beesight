@@ -16,9 +16,9 @@ is architectural. Small local choices belong in the narrative page only.
 
 ## Index
 
-- [ADR-0001](0001-pipeline-stage-prerequisites.md) — Pipeline stages resolve prerequisites automatically
-- [ADR-0002](0002-metadata-caches-detection-only.md) — The metadata sidecar caches detection, not outputs
-- [ADR-0003](0003-self-contained-offline-html-report.md) — The HTML report is one self-contained offline file
-- [ADR-0004](0004-client-side-wind-correction.md) — Wind is fetched once and corrected client-side
-- [ADR-0005](0005-module-direction-and-page-assets.md) — One-way module dependencies and a single page-asset source
-- [ADR-0006](0006-optional-graalvm-native-image.md) — GraalVM native image is an optional packaging target
+- [ADR-0001](0001-pipeline-stage-prerequisites.md)  Pipeline stages resolve prerequisites automatically
+- [ADR-0002](0002-metadata-caches-detection-only.md)  The metadata sidecar caches detection, not outputs
+- [ADR-0003](0003-self-contained-offline-html-report.md)  The HTML report is one self-contained offline file
+- [ADR-0004](0004-client-side-wind-correction.md)  Wind is fetched once and corrected client-side
+- [ADR-0005](0005-module-direction-and-page-assets.md)  One-way module dependencies and a single page-asset source
+- [ADR-0006](0006-optional-graalvm-native-image.md)  GraalVM native image is an optional packaging target

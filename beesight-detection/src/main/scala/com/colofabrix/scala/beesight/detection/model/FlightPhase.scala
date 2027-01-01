@@ -3,11 +3,11 @@ package com.colofabrix.scala.beesight.detection.model
 /**
  * Represents the sequential phases of a skydiving jump.
  *
- *   - `BeforeTakeoff` (0) — on the ground or preparing for the jump
- *   - `Climbing` (1) — in the aircraft, gaining altitude
- *   - `Freefall` (2) — after exit, in free fall
- *   - `UnderCanopy` (3) — after deployment, descending under canopy
- *   - `Landed` (4) — on the ground after landing
+ *   - `BeforeTakeoff` (0)  on the ground or preparing for the jump
+ *   - `Climbing` (1)  in the aircraft, gaining altitude
+ *   - `Freefall` (2)  after exit, in free fall
+ *   - `UnderCanopy` (3)  after deployment, descending under canopy
+ *   - `Landed` (4)  on the ground after landing
  */
 private[beesight] enum FlightPhase(val sequence: Int) {
   case BeforeTakeoff extends FlightPhase(0)

@@ -12,8 +12,8 @@ command line or the report page.
 
 ## Inputs
 
-A stream of points from one device — FlySight, Airlog One, Dekunu or the generic
-CSV shape — in the order recorded, plus a typed configuration of thresholds,
+A stream of points from one device  FlySight, Airlog One, Dekunu or the generic
+CSV shape  in the order recorded, plus a typed configuration of thresholds,
 window sizes, air data and the optional detected ground level. Device rows are
 accessed through reader interfaces that expose time, altitude, speed, position
 and derived quantities, so the same analyses run over every supported format.

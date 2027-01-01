@@ -76,5 +76,5 @@ never blocks the report: map tiles and online winds degrade to absent data.
 
 ## How to verify
 
-- Run the page's browser suite: `npm test` under `beesight-explorer` — it generates the flight
+- Run the page's browser suite: `npm test` under `beesight-explorer`  it generates the flight
   view and runs Playwright with network access blocked.

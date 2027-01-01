@@ -3,7 +3,7 @@
 The architecture is documented in layers, each answering a different question.
 The Structurizr checks are manual (no CI yet). Run them after every edit.
 
-- **Model (C4)** — source: `workspace.dsl` (this directory). Update when a part,
+- **Model (C4)**  source: `workspace.dsl` (this directory). Update when a part,
   external system, data store, flow or deployment node is added, removed or
   re-wired.
   Commands: `structurizr validate -workspace docs/architecture/workspace.dsl`, then
@@ -11,16 +11,16 @@ The Structurizr checks are manual (no CI yet). Run them after every edit.
   docs/architecture/export` and `structurizr export -workspace docs/architecture/workspace.dsl
   -format static -output docs/architecture/export/static`.
   Verify: `validate` exits 0; both exports regenerated; every rendered view inspected.
-- **Narrative** — source: `overview.md` and `parts/` (this directory). Update
+- **Narrative**  source: `overview.md` and `parts/` (this directory). Update
   when processing, data flow, features or invariants change. Verify: page shape
   holds (see "Narrative pages" below); prose audit passes.
-- **ADRs** — source: `../adr/`. Update when a decision is made, reversed or
+- **ADRs**  source: `../adr/`. Update when a decision is made, reversed or
   superseded. Verify: record and linked page agree; `../adr/README.md` updated.
 
 ## Coverage table (the no-miss invariant)
 
 Every project item has exactly one status. Scope: the runtime architecture the
-Phase 0 survey derives from the code — modules, subsystems, entry points, stores,
+Phase 0 survey derives from the code  modules, subsystems, entry points, stores,
 externals, flows and cross-cutting concerns. Repo-level tooling and meta files
 are excluded (see the table). Reconcile: items = modelled + narrated + excluded.
 Counts: **45 items = 35 modelled + 2 narrated + 8 excluded.**
@@ -64,14 +64,14 @@ Counts: **45 items = 35 modelled + 2 narrated + 8 excluded.**
 | Runtime command flows (analyse, jumpevents, cut, metrics, swoop, charts, convert, open report) | modelled as dynamic views | Dynamic views `flowAnalyse`, `flowEvents`, `flowCut`, `flowMetrics`, `flowSwoop`, `flowCharts`, `flowConvert`, `openReport`; `overview.md` |
 | Native-image metadata resources (`META-INF/native-image/jni-config.json`, `proxy-config.json`, `reflect-config.json`, `resource-config.json`, `serialization-config.json`) | narrated in `parts/operations.md` | `src/main/resources/META-INF/native-image/` |
 | Cross-cutting behaviour (configuration resolution, error/exit model, caching, concurrency, packaging) | narrated in `parts/operations.md` | `overview.md`; `parts/operations.md` |
-| Scala test suites (`src/test/`, `beesight-detection/src/test/`, `beesight-formats/src/test/`) | excluded — test tooling | rule: test tooling |
-| Explorer Playwright suite, fixtures, generator script and tooling config (`beesight-explorer/tests/`, `scripts/`, `package.json`, `playwright.config.js`, `eslint.config.js`, `.generated/`) | excluded — test tooling | rule: test tooling |
-| `beesight-benchmarks` JMH module | excluded — traffic generation | rule: traffic generation |
-| Build files and plugins (`build.sbt`, `project/`, `.dixtra.conf`, `.scalafix.conf`, `.gitattributes`, `.gitignore`) | excluded — build machinery | rule: build machinery |
-| IDE and tooling state (`.bloop`, `.metals`, `.bsp`, `.history`, `.vscode`, `.slim`, `.unslop-anything`) | excluded — build machinery | rule: build machinery |
-| Generated output (`target/`, `dist/`, `docs/architecture/export/`, `docs/architecture/workspace.json`) | excluded — generated output | rule: generated output |
-| Documentation (`README.md`, `detection_algorithm.md`, `TODO.md`, `docs/**`, `docs/adr/**`) | excluded — documentation | rule: documentation |
-| `gswoop/` reverse-engineering scripts, decompiled notes and transcripts | excluded — research tooling | rule: research tooling |
+| Scala test suites (`src/test/`, `beesight-detection/src/test/`, `beesight-formats/src/test/`) | excluded  test tooling | rule: test tooling |
+| Explorer Playwright suite, fixtures, generator script and tooling config (`beesight-explorer/tests/`, `scripts/`, `package.json`, `playwright.config.js`, `eslint.config.js`, `.generated/`) | excluded  test tooling | rule: test tooling |
+| `beesight-benchmarks` JMH module | excluded  traffic generation | rule: traffic generation |
+| Build files and plugins (`build.sbt`, `project/`, `.dixtra.conf`, `.scalafix.conf`, `.gitattributes`, `.gitignore`) | excluded  build machinery | rule: build machinery |
+| IDE and tooling state (`.bloop`, `.metals`, `.bsp`, `.history`, `.vscode`, `.slim`, `.unslop-anything`) | excluded  build machinery | rule: build machinery |
+| Generated output (`target/`, `dist/`, `docs/architecture/export/`, `docs/architecture/workspace.json`) | excluded  generated output | rule: generated output |
+| Documentation (`README.md`, `detection_algorithm.md`, `TODO.md`, `docs/**`, `docs/adr/**`) | excluded  documentation | rule: documentation |
+| `gswoop/` reverse-engineering scripts, decompiled notes and transcripts | excluded  research tooling | rule: research tooling |
 
 ## Exclusion rules used
 
@@ -92,8 +92,8 @@ page is a modelled container, not an exclusion).
 Each part page under `parts/` answers, in order: **Purpose → Inputs → Processing
 → Outputs → Failure modes → Invariants → How to verify.** Invariants are stated
 as what a change must not break, in imperative form. The overview tells the
-system story and links the parts. Prose is architecture-level — data flow,
-processing, features, state, invariants, failure behaviour — never an English
+system story and links the parts. Prose is architecture-level  data flow,
+processing, features, state, invariants, failure behaviour  never an English
 replica of the code (no class/method/file names as sentence subjects, no API
 listings, no call-graph tracing).
 
@@ -102,7 +102,7 @@ in it is an identifier from the codebase, when it lists signatures, or when it
 traces calls without a transformation. Rewrite at the level of what the data does
 and what must hold.
 
-**The survey (re-run on module/flow changes):** a mechanical scan of the code —
+**The survey (re-run on module/flow changes):** a mechanical scan of the code 
 build modules, main source directories, entry points, outbound calls,
 stores/config, CI/release jobs, cross-cutting concerns, and test/bench/docs
 candidates. Every item it finds must land in the coverage table above.
@@ -134,14 +134,14 @@ candidates. Every item it finds must land in the coverage table above.
 - `beesight-benchmarks` depends on `beesight-detection` (`compile->test`).
 - `beesight-explorer/src` is mounted into the CLI build as an unmanaged resource directory.
 
-Enforced by: review only — the module edges are set in `build.sbt`; no automated boundary check
+Enforced by: review only  the module edges are set in `build.sbt`; no automated boundary check
 exists.
 
 ## Files
 
-- `workspace.dsl` — hand-edited model source (the truth).
-- `overview.md`, `parts/` — hand-edited narrative (the truth).
-- `export/`, `export/static/` — **generated, gitignored, never hand-edited.** Also
+- `workspace.dsl`  hand-edited model source (the truth).
+- `overview.md`, `parts/`  hand-edited narrative (the truth).
+- `export/`, `export/static/`  **generated, gitignored, never hand-edited.** Also
   gitignored: `workspace.json`, `.structurizr/`. Regenerate with the commands
   above.
 

@@ -494,8 +494,8 @@
   function valueTooltip(xLabel, yLabel) {
     return function (info) {
       var value = Array.isArray(info.value) ? info.value : [info.value];
-      var x = isFinite(value[0]) ? Number(value[0].toPrecision(3)) : '—';
-      var y = isFinite(value[1]) ? Number(value[1].toPrecision(3)) : '—';
+      var x = isFinite(value[0]) ? Number(value[0].toPrecision(3)) : '';
+      var y = isFinite(value[1]) ? Number(value[1].toPrecision(3)) : '';
       return info.seriesName + '<br/>' + xLabel + ' ' + x + '<br/>' + yLabel + ' ' + y;
     };
   }
@@ -512,8 +512,8 @@
       var data = info && info.data && !Array.isArray(info.data) ? info.data : null;
       if (!data || !isFinite(data.x)) return plain(info);
       var value = Array.isArray(info.value) ? info.value : [info.value];
-      var x = isFinite(value[0]) ? Number(value[0].toPrecision(3)) : '—';
-      var y = isFinite(value[1]) ? Number(value[1].toPrecision(3)) : '—';
+      var x = isFinite(value[0]) ? Number(value[0].toPrecision(3)) : '';
+      var y = isFinite(value[1]) ? Number(value[1].toPrecision(3)) : '';
       var lines = [
         'Time from exit: ' + clockText(data.x),
         'Altitude: ' + altitudeText(data.altitude - groundOffset()),
@@ -949,18 +949,18 @@
   //  Readout  //
 
   function fixed(value, digits) {
-    return isFinite(value) ? value.toFixed(digits) : '—';
+    return isFinite(value) ? value.toFixed(digits) : '';
   }
 
   function gainText(value, suffix) {
-    return isFinite(value) ? grouped(value) + ' ' + suffix : '—';
+    return isFinite(value) ? grouped(value) + ' ' + suffix : '';
   }
 
   var grouped = UNITS.grouped;
   var pad2 = UNITS.pad2;
 
   function clockText(seconds) {
-    if (!isFinite(seconds)) return '—';
+    if (!isFinite(seconds)) return '';
     var exit = 0;
     if (typeof window.chartValues === 'function') {
       var values = window.chartValues();
@@ -977,17 +977,17 @@
   }
 
   function altitudeText(metres) {
-    if (!isFinite(metres)) return '—';
+    if (!isFinite(metres)) return '';
     return grouped(metres * heightFactor()) + ' ' + units().heightUnit;
   }
 
   function speedCell(value) {
-    if (!isFinite(value)) return '—';
+    if (!isFinite(value)) return '';
     return Number((value * speedFactor()).toPrecision(4)) + ' ' + units().speedUnit;
   }
 
   function glideCell(value) {
-    return isFinite(value) ? value.toFixed(1) : '—';
+    return isFinite(value) ? value.toFixed(1) : '';
   }
 
   function paintFit(result) {
@@ -1014,7 +1014,7 @@
       html += '<div><dt>' + row[0] + '</dt><dd>' + row[1] + '</dd></div>';
     });
     html += '</dl>';
-    if (!windOn()) html += '<p class="fit-note">Ground data — apply wind on the Wind tab.</p>';
+    if (!windOn()) html += '<p class="fit-note">Ground data  apply wind on the Wind tab.</p>';
     node.innerHTML = html;
   }
 
@@ -1062,7 +1062,7 @@
   function gainCell(point, unit) {
     if (point.id === 'sink') return gainText((1000 * (unit === 'ft' ? 0.3048 : 1)) / point.vs, 's');
     if (point.id === 'wind') return gainText(point.gain, unit);
-    if (point.id === 'speed') return '—';
+    if (point.id === 'speed') return '';
     return gainText(point.gain, unit);
   }
 

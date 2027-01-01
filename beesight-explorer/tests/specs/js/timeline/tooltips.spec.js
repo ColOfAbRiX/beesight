@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { openFlightView, openTab, tabNames } from '../../../support/flight-view.js';
 
 /**
- * Ported from the tooltips coverage probe: every visible control explains itself — either with a
+ * Ported from the tooltips coverage probe: every visible control explains itself  either with a
  * title tooltip or with its own text (or the text of the label wrapping it). Table headers always
  * carry a title because their meaning lives in the tooltip, not in the header word alone.
  */

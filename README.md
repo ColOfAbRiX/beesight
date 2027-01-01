@@ -2,61 +2,61 @@
 
 **Beesight** is a command-line tool that analyses skydiving flight data recorded by
 [FlySight](https://flysight.ca/), [Airlog One](https://airlog.one/) and [Dekunu](https://dekunu.tech/) devices.
-It detects the key flight stages of a jump — takeoff, freefall exit, canopy deployment and landing — computes
+It detects the key flight stages of a jump  takeoff, freefall exit, canopy deployment and landing  computes
 per-point flight metrics, analyses swoop landings, and produces trimmed CSV files, per-point metrics exports,
 swoop reports and an interactive HTML report that opens in any browser, fully offline.
 
 ## Features
 
-- **Seven commands** — `jumpevents`, `analyse`, `metrics`, `swoop`, `charts`, `convert`, `cut`, arranged as a
+- **Seven commands**  `jumpevents`, `analyse`, `metrics`, `swoop`, `charts`, `convert`, `cut`, arranged as a
   pipeline: the command you run automatically performs the detection it depends on, and `analyse` runs
   everything
-- **Automatic stage detection** — takeoff, freefall, canopy and landing detected from the telemetry, with a
+- **Automatic stage detection**  takeoff, freefall, canopy and landing detected from the telemetry, with a
   summary of the detected points printed by `jumpevents` and `analyse`
-- **Per-point flight metrics** — vertical, horizontal and total speed, course and course rate, glide ratio,
+- **Per-point flight metrics**  vertical, horizontal and total speed, course and course rate, glide ratio,
   lift and drag coefficients, dive angle and rate, turn rate, accelerations, energy, and GPS accuracy fields
-- **Swoop landing analysis** — pattern entry, dive point, turn initiation, rollout start, bottom of turn,
+- **Swoop landing analysis**  pattern entry, dive point, turn initiation, rollout start, bottom of turn,
   stop, peak vertical/total/horizontal speeds with their altitude, degrees of rotation, turn direction and
   turn duration
-- **Interactive HTML report** — a single self-contained file with the flight chart, a satellite track map,
+- **Interactive HTML report**  a single self-contained file with the flight chart, a satellite track map,
   swoop plots, a numeric data table and page-wide settings (see [The HTML Report](#the-html-report))
-- **Metadata cache** — detection results are cached per file and reused only while the configuration that
+- **Metadata cache**  detection results are cached per file and reused only while the configuration that
   produced them is unchanged, so repeated or chained commands skip recomputation
-- **Multi-format support** — FlySight, Airlog One and Dekunu data, plain or zipped, with the format detected
+- **Multi-format support**  FlySight, Airlog One and Dekunu data, plain or zipped, with the format detected
   from the file header and conversion to the FlySight CSV format
-- **Batch processing** — a file, a directory or a glob as input, with a file limit, configurable concurrency
+- **Batch processing**  a file, a directory or a glob as input, with a file limit, configurable concurrency
   and a dry-run mode that writes nothing
-- **Native binary** — optional GraalVM native image build for fast startup
+- **Native binary**  optional GraalVM native image build for fast startup
 
 ## Screenshots
 
 A jump analysed with `analyse`, opened from the generated HTML file:
 
 ![Stats tab](docs/screenshots/stats.png)
-*Stats — vital stats, detected flight stages and swoop summary*
+*Stats  vital stats, detected flight stages and swoop summary*
 
 ![Timeline tab](docs/screenshots/timeline.png)
-*Timeline — traces, detected markers and stages over elapsed time*
+*Timeline  traces, detected markers and stages over elapsed time*
 
 ![Maps tab](docs/screenshots/maps.png)
-*Maps — the track coloured by flight stage, with event pins*
+*Maps  the track coloured by flight stage, with event pins*
 
 ![Swoop tab](docs/screenshots/swoop.png)
-*Swoop — the eight plots and the analysis table*
+*Swoop  the eight plots and the analysis table*
 
 ![Wind tab](docs/screenshots/wind.png)
-*Wind — wind correction: uniform or by altitude, with hodograph and altitude fit range*
+*Wind  wind correction: uniform or by altitude, with hodograph and altitude fit range*
 
 ![Aerodynamics tab](docs/screenshots/aerodynamics.png)
-*Aerodynamics — drag and speed polar, operating points and coefficient model*
+*Aerodynamics  drag and speed polar, operating points and coefficient model*
 
 ![Data tab](docs/screenshots/data.png)
-*Data — every charted series as a table at full sample resolution*
+*Data  every charted series as a table at full sample resolution*
 
 ## Usage
 
 The command line is structured as `beesight <global options> <command> <command options>`: global options go
-before the command, and each command accepts only its own options — an option given to a command that does
+before the command, and each command accepts only its own options  an option given to a command that does
 not take it is an error.
 
 ### Commands
@@ -90,7 +90,7 @@ Global options apply to every command and go before the command name.
 
 ### Command Options
 
-Cut options are accepted by `jumpevents`, `analyse` and `cut` — the commands that write the processed CSV.
+Cut options are accepted by `jumpevents`, `analyse` and `cut`  the commands that write the processed CSV.
 
 | Option                  | Description                                             | Default |
 |-------------------------|---------------------------------------------------------|---------|
@@ -158,40 +158,40 @@ output files.
 
 ## The HTML Report
 
-The report is one self-contained page — no network access is needed — with a tab per view:
+The report is one self-contained page  no network access is needed  with a tab per view:
 
-- **Timeline** — the flight profile over elapsed time. A legend toggles each trace: altitude,
+- **Timeline**  the flight profile over elapsed time. A legend toggles each trace: altitude,
   vertical/horizontal/total speed, course and course rate, glide ratio, lift and drag coefficients, dive
   angle and rate, turn rate, horizontal and vertical acceleration and total energy. Altitude and vertical
   speed are shown on load; the remaining traces are switched on from the legend.
-  Detected points — takeoff, exit, canopy, landing and the swoop points — are marked on the plot and can be
+  Detected points  takeoff, exit, canopy, landing and the swoop points  are marked on the plot and can be
   hidden from Settings. The toolbar offers Zoom (Z) and Measure (M) mouse modes, Set Exit time (X), Set
   Ground (N) and a tooltip toggle; a stages table lists the detected stages. Zooming and panning rescales
   every y-axis to the visible window.
-- **Maps** — for flights with GPS: a satellite map with the track coloured by flight stage, pins for the
+- **Maps**  for flights with GPS: a satellite map with the track coloured by flight stage, pins for the
   detected events and the swoop pass, fit buttons for the whole flight, the flight area and the swoop area,
   and colour-only checkboxes for the stage and swoop overlays.
-- **Swoop** — a swoop statistics table plus eight plots in this order: Overhead, Front view, Side view, Dive
+- **Swoop**  a swoop statistics table plus eight plots in this order: Overhead, Front view, Side view, Dive
   Speed, Swoop Speed, Dive Angle, Turn Rate, Heading. The three path views are drawn in the landing frame,
   with distances and altitude measured from the landing point, and redraw for the selected sample window;
   every swoop plot supports Zoom (Z) and Measure (M) modes and can be expanded.
-- **Wind** — wind correction for the flight: `None`, `Uniform wind` or `Wind by altitude` (one row per 1,000 ft),
+- **Wind**  wind correction for the flight: `None`, `Uniform wind` or `Wind by altitude` (one row per 1,000 ft),
   applied by one toggle and shown by a red pill on the Timeline, Swoop and Data tabs. Online winds come from the
   profile stored at processing time first and the archive only when the page carries none. The tool card plots the
   altitude profile and a velocity hodograph: pick a range by dragging or by stage, and the drift model is fitted,
   stored in the chosen mode (clamped to the nearest measured value above and below) and waits for Apply. The
-  correction rebuilds every velocity-derived measure from the air vector — speeds, course, course rate, glide ratio,
-  dive angle and rate, turn rate, accelerations, energy and the lift/drag coefficients — while recorded positions
+  correction rebuilds every velocity-derived measure from the air vector  speeds, course, course rate, glide ratio,
+  dive angle and rate, turn rate, accelerations, energy and the lift/drag coefficients  while recorded positions
   and distances stay on the ground.
-- **Aerodynamics** — the glide polar of the flight in two views: the drag polar plots lift coefficient against drag
+- **Aerodynamics**  the glide polar of the flight in two views: the drag polar plots lift coefficient against drag
   coefficient with the fitted curve and its tangent from the origin, and the speed polar plots sink rate against
   horizontal speed with the same curve, the best-glide tangent and, with a wind correction applied, the wind tangent.
   A stage picker and an altitude band brushed on the time strip choose the window, a steady-samples filter keeps only
-  the settled part of the flight, and four operating points — best glide, min sink, max speed and into wind — are
+  the settled part of the flight, and four operating points  best glide, min sink, max speed and into wind  are
   marked on the chart and tabulated with their speeds, sink rates, glide ratios and gains.
-- **Data** — the numeric twin of the chart: every charted series as columns at full sample resolution, with
+- **Data**  the numeric twin of the chart: every charted series as columns at full sample resolution, with
   the jump and swoop rows highlighted and the units following Settings.
-- **Settings** — the page-wide controls: show/hide jump points, show/hide swoop points, and the height unit
+- **Settings**  the page-wide controls: show/hide jump points, show/hide swoop points, and the height unit
   (m/ft) and speed unit (m/s, km/h, mph) selects, honoured by every surface of the page.
 
 ## Supported Data Formats
@@ -215,4 +215,4 @@ Beesight is released under the MIT license. See [LICENSE](LICENSE) for details.
 
 ## Documentation
 
-- [Detection Algorithm](detection_algorithm.md) — detailed description of how the flight stage detection works
+- [Detection Algorithm](detection_algorithm.md)  detailed description of how the flight stage detection works

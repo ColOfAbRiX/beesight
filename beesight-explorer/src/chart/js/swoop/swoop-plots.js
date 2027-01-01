@@ -1016,7 +1016,7 @@ function initSwoopPlots(payload) {
       if (!chart) chart = window.chartKit.init(node);
       charts[panel.id] = chart;
       var option = optionFor(panel, u);
-      option.aria = { enabled: true, description: panel.title + ' — swoop analysis plot' };
+      option.aria = { enabled: true, description: panel.title + '  swoop analysis plot' };
       panel.tooltipSpec = option.tooltip;
       panel.measure = null;
       chart.setOption(option, true);

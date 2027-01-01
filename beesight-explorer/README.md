@@ -32,14 +32,14 @@ The tests block all `http` and `https` requests, so the flight view is exercised
 
 ## Files
 
-- `src/chart/templates/` — page and fragment HTML templates.
-- `src/chart/styles/` — page stylesheet.
-- `src/chart/js/` — page scripts.
-- `src/chart/vendor/` — vendored ECharts and Leaflet assets.
-- `src/chart/assets/` — page images.
-- `playwright.config.js` — Chromium, 1280×1000 viewport, one worker, trace on failure.
-- `scripts/generate-flight-view.mjs` — builds `.generated/flight-view.html` from the committed sample CSV.
-- `tests/specs/` — the Playwright specs, one file per area: `chart`, `consistency`, `data`, `layout`, `map`, `offline`, `polar`, `scoring`, `settings`, `stats`, `swoop`, `timeline-workflow`, `tooltips`, `wind`, `wind-math`, `wind-tool`, `aerodynamics-math`, `aerodynamics-controls`.
+- `src/chart/templates/`  page and fragment HTML templates.
+- `src/chart/styles/`  page stylesheet.
+- `src/chart/js/`  page scripts.
+- `src/chart/vendor/`  vendored ECharts and Leaflet assets.
+- `src/chart/assets/`  page images.
+- `playwright.config.js`  Chromium, 1280×1000 viewport, one worker, trace on failure.
+- `scripts/generate-flight-view.mjs`  builds `.generated/flight-view.html` from the committed sample CSV.
+- `tests/specs/`  the Playwright specs, one file per area: `chart`, `consistency`, `data`, `layout`, `map`, `offline`, `polar`, `scoring`, `settings`, `stats`, `swoop`, `timeline-workflow`, `tooltips`, `wind`, `wind-math`, `wind-tool`, `aerodynamics-math`, `aerodynamics-controls`.
   `wind-math` and `aerodynamics-math` check the pure formulas against independent closed-form calculations and synthetic wind/polar inputs; `layout` and `tooltips` hold the responsive and tooltip-coverage invariants.
-- `tests/support/flight-view.js` — opens the flight view, switches tabs and reads chart state.
-- `tests/fixtures/` — committed metadata fixture used to generate the test flight view without network access.
+- `tests/support/flight-view.js`  opens the flight view, switches tabs and reads chart state.
+- `tests/fixtures/`  committed metadata fixture used to generate the test flight view without network access.

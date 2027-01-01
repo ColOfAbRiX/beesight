@@ -6,7 +6,7 @@ import org.openjdk.jmh.annotations.*
 import scala.compiletime.uninitialized
 
 /**
- * JMH microbenchmarks for GeoVector operations — comparing sqrt+pow vs squared comparisons.
+ * JMH microbenchmarks for GeoVector operations  comparing sqrt+pow vs squared comparisons.
  *
  * Run from sbt:
  *   sbt "beesightDetection/Jmh/run -i 10 -wi 5 -f 2 -t 1 .*GeoVectorBenchmark.*"

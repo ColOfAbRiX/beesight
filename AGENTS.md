@@ -1,6 +1,6 @@
 # Project instructions
 
-## Architecture documentation — what to keep in sync, and how
+## Architecture documentation  what to keep in sync, and how
 
 Architecture docs live in `docs/` (index: [`docs/README.md`](docs/README.md)): a
 C4 model (`docs/architecture/workspace.dsl`), a narrative
@@ -8,7 +8,7 @@ C4 model (`docs/architecture/workspace.dsl`), a narrative
 (`docs/architecture/README.md`), and ADRs (`docs/adr/`). Generated output is
 gitignored: regenerate, never hand-edit or commit.
 
-Before changing an area, read its page first — each part page states what a
+Before changing an area, read its page first  each part page states what a
 change must preserve and how to verify it:
 
 | Area (change keywords) | Read first |
@@ -47,7 +47,7 @@ are in the "Narrative pages" section of `docs/architecture/README.md`.
 ### Rules
 
 - Generated outputs (`docs/architecture/export/`) are gitignored and reproducible
-  from their sources — never hand-edit or commit them.
+  from their sources  never hand-edit or commit them.
 - The narrative pages are hand-edited sources; keep the coverage table in
   `docs/architecture/README.md` reconciled after any module or flow change.
 - Layout: tooling docs and files under `docs/architecture/`; `AGENTS.md` stays at

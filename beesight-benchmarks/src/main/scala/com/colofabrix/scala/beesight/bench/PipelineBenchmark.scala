@@ -80,7 +80,7 @@ object PipelineBenchmark {
     val zipFiles = collectZipFiles()
 
     if zipFiles.isEmpty then
-      println("No jump files found — nothing to benchmark.")
+      println("No jump files found  nothing to benchmark.")
       return
 
     println(s"Found ${zipFiles.size} jump files to benchmark")
@@ -182,7 +182,7 @@ object PipelineBenchmark {
           val comparison = BaselineStore.compare(baseline, run, tolerancePercent = TolerancePct)
           BaselineStore.printComparison(comparison)
           if comparison.hasRegression then
-            println("\nREGRESSION DETECTED — exiting with error")
+            println("\nREGRESSION DETECTED  exiting with error")
             sys.exit(1)
         case None =>
           println("No baseline found. Run with --save-baseline first.")

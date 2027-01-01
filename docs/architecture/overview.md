@@ -1,10 +1,10 @@
-# beesight — architecture overview
+# beesight  architecture overview
 
 ## What the product does
 
 Beesight turns raw skydiving flight logs recorded by FlySight, Airlog One and
 Dekunu devices into an analysed jump. A single command can detect the flight
-stages — takeoff, freefall exit, canopy deployment and landing — compute
+stages  takeoff, freefall exit, canopy deployment and landing  compute
 per-point flight metrics, identify the landmarks of a swoop landing, trim the
 log to the jump, fetch the winds aloft, and assemble an interactive report that
 opens as one self-contained HTML file without a network connection.
@@ -22,11 +22,11 @@ The repository builds one deployable program from three Scala 3 modules and one
 frontend asset tree:
 
 - the root CLI owns the command line, input discovery, the stage pipeline, the
-  output writers, the wind lookup and the report assembler — see
+  output writers, the wind lookup and the report assembler  see
   [parts/cli.md](parts/cli.md), [parts/pipeline.md](parts/pipeline.md) and
   [parts/report.md](parts/report.md);
 - the detection library owns stage detection, per-point metrics, swoop analysis
-  and the shared math — see [parts/detection.md](parts/detection.md);
+  and the shared math  see [parts/detection.md](parts/detection.md);
 - the formats library owns device-format detection, decoding and conversion to
   the FlySight CSV format;
 - `beesight-explorer/src` supplies the page template, styles, vanilla JavaScript
@@ -65,7 +65,7 @@ input, together with a hash of the configuration that produced them. A later run
 whose configuration hash still matches reuses the stored events and rebuilds the
 per-point view from them without re-running the detector; a missing, stale or
 corrupt sidecar is treated as an empty cache and rebuilt. Metrics and swoop
-analyses are never cached — they are recomputed from the input on every run.
+analyses are never cached  they are recomputed from the input on every run.
 
 ### The stage pipeline and outputs
 

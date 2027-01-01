@@ -7,7 +7,7 @@ import java.time.{ Duration, Instant }
 
 /**
  * Builds the data payload the flight view renders around the chart: summary, vital stats, stage and swoop tables.
- * Every value here is raw data — instants, seconds and metres; the page owns all formatting and labelling.
+ * Every value here is raw data  instants, seconds and metres; the page owns all formatting and labelling.
  */
 private[explorer] object InfoPayload {
 
