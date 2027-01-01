@@ -34,6 +34,11 @@ metals.sbt
 # Native image binaries
 dist/
 
+# Architecture docs generated output
+docs/architecture/export/
+docs/architecture/.structurizr/
+docs/architecture/workspace.json
+
 # Other
 real_data/
 processed/
